@@ -2,7 +2,7 @@
 
 ## Software Requirements and Technical Specification
 
-**Version:** 1.1
+**Version:** 1.3
 **Status:** Proposed implementation baseline
 **Target:** Single-user experience per account, supporting multiple independent user accounts
 
@@ -210,7 +210,7 @@ ApplicationUser
 
 Every company and job application belongs to one authenticated user.
 
-Child records are accessed through the owning job application.
+Child records are accessed through the owning job application. Business entities may have navigation properties to other **domain entities**, but they do not reference `ApplicationUser`, which resides in `RolePath.Infrastructure`. Ownership relationships use scalar `UserId` foreign keys and navigation-free EF Core mappings. Navigation properties are for ORM relationship traversal, not for bypassing ownership checks.
 
 ### 4.2 Entity: ApplicationUser
 
@@ -227,6 +227,8 @@ Passwords and authentication credentials are managed by Identity.
 
 Each user's job-search information is private.
 
+**Navigation properties:** None are required between `ApplicationUser` and the business entities. The `Company.UserId` and `JobApplication.UserId` foreign keys are mapped to `ApplicationUser.Id` in Infrastructure using navigation-free relationships, preserving the Domain project's independence from ASP.NET Core Identity.
+
 ### 4.3 Entity: Company
 
 Represents an employer or recruitment organisation associated with job opportunities.
@@ -242,6 +244,14 @@ Represents an employer or recruitment organisation associated with job opportuni
 | Notes          | string?  | No       | Maximum 2,000 characters      |
 | CreatedAtUtc   | DateTime | Yes      | UTC                           |
 | UpdatedAtUtc   | DateTime | Yes      | UTC                           |
+
+**Navigation properties**
+
+| Property | Type | Relationship |
+| --- | --- | --- |
+| JobApplications | `ICollection<JobApplication>` | One company to many job applications; initialise to an empty collection |
+
+No `ApplicationUser` navigation property is defined. `UserId` is the required owner foreign key.
 
 **Business rules**
 
@@ -276,6 +286,38 @@ The central entity of the system.
 | CreatedAtUtc    | DateTime          | Yes      | UTC                                               |
 | UpdatedAtUtc    | DateTime          | Yes      | UTC                                               |
 | Version         | Guid              | Yes      | Optimistic concurrency token                      |
+
+**Navigation properties**
+
+| Property | Type | Relationship |
+| --- | --- | --- |
+| Company | `Company` | Required reference; `CompanyId` is the foreign key |
+| StatusHistory | `ICollection<ApplicationStatusHistory>` | One application to many history entries |
+| Interviews | `ICollection<Interview>` | One application to many interviews |
+| FollowUps | `ICollection<FollowUp>` | One application to many follow-ups |
+
+Use `= null!;` for the required `Company` reference when using EF Core materialisation, and initialise each collection to an empty collection. Do not define an `ApplicationUser` navigation property: `UserId` identifies the owner.
+
+**ApplicationStatus**
+
+`ApplicationStatus` is a domain enum defined in `RolePath.Domain/Enums/ApplicationStatus.cs`. The same type is used by `JobApplication.Status`, `ApplicationStatusHistory.FromStatus` and `ApplicationStatusHistory.ToStatus`.
+
+```csharp
+namespace RolePath.Domain.Enums;
+
+public enum ApplicationStatus
+{
+    Interested = 0,
+    Applied = 1,
+    Interviewing = 2,
+    Offered = 3,
+    Accepted = 4,
+    Rejected = 5,
+    Withdrawn = 6
+}
+```
+
+`Interested` is the default for a new application. `Accepted`, `Rejected` and `Withdrawn` are terminal statuses. Valid transitions, including reopening terminal applications, are defined in Section 5; the numeric enum values do not determine permitted transitions. The REST API represents these values as strings, as specified in Section 6.1; use a consistent JSON enum naming policy.
 
 **WorkArrangement**
 
@@ -324,6 +366,14 @@ Preserves the history of recruitment status changes.
 | ChangedAtUtc     | DateTime           | Yes      | UTC timestamp            |
 | Note             | string?            | No       | Maximum 1,000 characters |
 
+**Navigation properties**
+
+| Property | Type | Relationship |
+| --- | --- | --- |
+| JobApplication | `JobApplication` | Required reference to the parent; `JobApplicationId` is the foreign key |
+
+Use `= null!;` for the required reference when using EF Core materialisation.
+
 **Business rules**
 
 - Creating an application creates an initial history entry.
@@ -352,6 +402,14 @@ Represents a scheduled or completed recruitment interview.
 | CreatedAtUtc         | DateTime        | Yes      | UTC                                      |
 | UpdatedAtUtc         | DateTime        | Yes      | UTC                                      |
 
+**Navigation properties**
+
+| Property | Type | Relationship |
+| --- | --- | --- |
+| JobApplication | `JobApplication` | Required reference to the parent; `JobApplicationId` is the foreign key |
+
+Use `= null!;` for the required reference when using EF Core materialisation.
+
 **Business rules**
 
 - An application may have multiple interviews.
@@ -376,6 +434,14 @@ Represents an action the user needs to complete.
 | CompletedAtUtc   | DateTime? | No       | Null until completed     |
 | CreatedAtUtc     | DateTime  | Yes      | UTC                      |
 | UpdatedAtUtc     | DateTime  | Yes      | UTC                      |
+
+**Navigation properties**
+
+| Property | Type | Relationship |
+| --- | --- | --- |
+| JobApplication | `JobApplication` | Required reference to the parent; `JobApplicationId` is the foreign key |
+
+Use `= null!;` for the required reference when using EF Core materialisation.
 
 **Business rules**
 
@@ -612,7 +678,51 @@ Each entity should define:
 - Relevant database indexes.
 - Concurrency configuration.
 
-### 8.2 Recommended indexes
+### 8.2 Navigation-property and relationship mappings
+
+Navigation properties defined in Section 4 belong in `RolePath.Domain.Entities`. EF Core Fluent API relationship mappings belong in `RolePath.Infrastructure/Persistence/Configurations`. Configure each relationship once, preferably in the dependent entity's configuration. The relationship mappings are:
+
+| Dependent | Required foreign key | Principal | Reference navigation on dependent | Collection navigation on principal | Delete behaviour |
+| --- | --- | --- | --- | --- | --- |
+| Company | `UserId` | ApplicationUser | None | None | Restrict |
+| JobApplication | `UserId` | ApplicationUser | None | None | Restrict |
+| JobApplication | `CompanyId` | Company | `Company` | `JobApplications` | Restrict |
+| ApplicationStatusHistory | `JobApplicationId` | JobApplication | `JobApplication` | `StatusHistory` | Cascade |
+| Interview | `JobApplicationId` | JobApplication | `JobApplication` | `Interviews` | Cascade |
+| FollowUp | `JobApplicationId` | JobApplication | `JobApplication` | `FollowUps` | Cascade |
+
+For example, map the company relationship in `JobApplicationConfiguration`:
+
+```csharp
+builder.HasOne(application => application.Company)
+    .WithMany(company => company.JobApplications)
+    .HasForeignKey(application => application.CompanyId)
+    .OnDelete(DeleteBehavior.Restrict);
+```
+
+Map an application child relationship, such as status history, in the child's configuration:
+
+```csharp
+builder.HasOne(history => history.JobApplication)
+    .WithMany(application => application.StatusHistory)
+    .HasForeignKey(history => history.JobApplicationId)
+    .OnDelete(DeleteBehavior.Cascade);
+```
+
+Apply the same pattern to `Interview` and `FollowUp`. For user ownership, use navigation-free mappings in Infrastructure, for example:
+
+```csharp
+builder.HasOne<ApplicationUser>()
+    .WithMany()
+    .HasForeignKey(company => company.UserId)
+    .OnDelete(DeleteBehavior.Restrict);
+```
+
+Use the equivalent mapping for `JobApplication.UserId`. These mappings do **not** create `ApplicationUser` references in the Domain project.
+
+Navigation properties must not be returned directly from API endpoints. Project entities to response DTOs so API responses do not produce cyclic JSON or expose unrelated user-owned data. **Foreign-key constraints alone do not guarantee that an application's `CompanyId` belongs to its `UserId`:** application services must verify ownership on creation and reassignment.
+
+### 8.3 Recommended indexes
 
 | Entity                   | Index                                   |
 | ------------------------ | --------------------------------------- |
@@ -625,7 +735,7 @@ Each entity should define:
 | Interview                | `(JobApplicationId, ScheduledStartUtc)` |
 | FollowUp                 | `(JobApplicationId, DueOn)`             |
 
-### 8.3 Delete behaviour
+### 8.4 Delete behaviour
 
 - User to Company: restrict application-level deletion unless explicitly handled.
 - User to JobApplication: restrict application-level deletion unless explicitly handled.
@@ -636,7 +746,7 @@ Each entity should define:
 
 The application must never delete another user's records.
 
-### 8.4 Concurrency
+### 8.5 Concurrency
 
 Use an application-managed `Guid Version` configured as an EF Core concurrency token.
 
@@ -648,7 +758,7 @@ If another operation has already changed the record, return a conflict and promp
 
 This is suitable for SQLite, which does not provide SQL Server-style automatic `rowversion` behaviour.
 
-### 8.5 Database migrations
+### 8.6 Database migrations
 
 - Store EF Core migrations in source control.
 - Use migrations to create and evolve the database.

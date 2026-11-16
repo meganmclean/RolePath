@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/docs/">
+    <File Path="docs/RolePath-specification-v1.3.md" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/RolePath.Api/RolePath.Api.csproj" />
+    <Project Path="src/RolePath.Application/RolePath.Application.csproj" />
+    <Project Path="src/RolePath.Domain/RolePath.Domain.csproj" />
+    <Project Path="src/RolePath.Infrastructure/RolePath.Infrastructure.csproj" />
+    <Project Path="src/RolePath.Web/RolePath.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RolePath.Api.Tests/RolePath.Api.Tests.csproj" />
+    <Project Path="tests/RolePath.ComponentTests/RolePath.ComponentTests.csproj" />
+    <Project Path="tests/RolePath.IntegrationTests/RolePath.IntegrationTests.csproj" />
+    <Project Path="tests/RolePath.UnitTests/RolePath.UnitTests.csproj" />
+  </Folder>
+</Solution>
