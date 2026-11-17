@@ -1,0 +1,14 @@
+﻿namespace RolePath.Application.Companies;
+
+public interface ICompanyService
+{
+    Task<IReadOnlyList<CompanyResponse>> GetAllAsync(string userId, CancellationToken ct = default);
+    
+    Task<CompanyResponse?> GetByIdAsync(Guid id, string userId, CancellationToken ct = default);
+    
+    Task<CompanyResponse> CreateAsync(CreateCompanyCommand command, string userId, CancellationToken ct = default);
+    
+    Task<CompanyResponse?> UpdateAsync(Guid id, UpdateCompanyCommand command, string userId, CancellationToken ct = default);
+    
+    Task<bool> DeleteAsync(Guid id, string userId, CancellationToken ct = default);
+}

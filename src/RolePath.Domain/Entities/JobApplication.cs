@@ -30,7 +30,7 @@ public class JobApplication
     
     public decimal? SalaryMax { get; set; }
     
-    public decimal SalaryCurrency { get; set; }
+    public string? SalaryCurrency { get; set; }
     
     public SalaryPeriod SalaryPeriod { get; set; }
     

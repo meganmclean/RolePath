@@ -1,0 +1,141 @@
+﻿using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
+using RolePath.Application.Companies;
+using RolePath.Domain.Entities;
+using RolePath.Infrastructure.Persistence;
+
+namespace RolePath.Infrastructure.Services;
+
+public class CompanyService : ICompanyService
+{
+    private readonly ApplicationDbContext dbContext;
+
+    public CompanyService(ApplicationDbContext dbContext)
+    {
+        this.dbContext = dbContext;
+    }
+
+    public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(string userId, CancellationToken ct = default)
+    {
+        return await dbContext.Companies
+            .AsNoTracking()
+            .Where(c => c.UserId == userId)
+            .Select(CompanyProjection)
+            .ToListAsync(ct);
+    }
+
+    public async Task<CompanyResponse?> GetByIdAsync(Guid id, string userId, CancellationToken ct = default)
+    {
+        return await dbContext.Companies
+            .AsNoTracking()
+            .Where(c => c.Id == id && c.UserId == userId)
+            .Select(CompanyProjection)
+            .FirstOrDefaultAsync(ct);
+    }
+
+    public async Task<CompanyResponse> CreateAsync(CreateCompanyCommand command, string userId,
+        CancellationToken ct = default)
+    {
+        var name = command.Name.Trim();
+        var normalisedName = CompanyNameNormaliser.Normalise(name);
+
+        await EnsureUniqueNameAsync(userId, normalisedName, null, ct);
+
+        var now = DateTime.UtcNow;
+        
+        var company = new Company
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Name = name,
+            NormalisedName = normalisedName,
+            WebsiteUrl = command.WebsiteUrl,
+            Location = command.Location,
+            Notes = command.Notes,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now,
+        };
+
+        dbContext.Companies.Add(company);
+        await dbContext.SaveChangesAsync(ct);
+
+        return ToResponse(company);
+    }
+
+    public async Task<CompanyResponse?> UpdateAsync(Guid id, UpdateCompanyCommand command, string userId,
+        CancellationToken ct = default)
+    {
+        var company = await dbContext.Companies.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId, ct);
+
+        if (company is null)
+            return null;
+        
+        var name = command.Name.Trim();
+        var normalisedName = CompanyNameNormaliser.Normalise(name);
+        
+        await EnsureUniqueNameAsync(userId, normalisedName, id, ct);
+        
+        company.Name = name;
+        company.NormalisedName = normalisedName;
+        company.WebsiteUrl = command.WebsiteUrl;
+        company.Location = command.Location;
+        company.Notes = command.Notes;
+        company.UpdatedAtUtc = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync(ct);
+        
+        return ToResponse(company);
+    }
+
+    public async Task<bool> DeleteAsync(Guid id, string userId, CancellationToken ct = default)
+    {
+        var company = await dbContext.Companies.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId, ct);
+
+        if (company is null)
+            return false;
+
+        var hasApplications = await dbContext.JobApplications.AnyAsync(a => a.CompanyId == company.Id, ct);
+        
+        if(hasApplications)
+            throw new CompanyHasApplicationsException();
+        
+        dbContext.Remove(company);
+        await dbContext.SaveChangesAsync(ct);
+        
+        return true;
+    }
+
+    private async Task EnsureUniqueNameAsync(string userId, string normalisedName, Guid? excludedId,
+        CancellationToken ct)
+    {
+        var duplicateExists = await dbContext.Companies
+            .AnyAsync(c => 
+                c.UserId == userId &&
+                c.NormalisedName == normalisedName && 
+                (!excludedId.HasValue || c.Id != excludedId.Value), 
+                ct);
+        
+        if(duplicateExists)
+            throw new DuplicateCompanyNameException();
+    }
+    
+    private static readonly Expression<Func<Company, CompanyResponse>>
+        CompanyProjection = company => new CompanyResponse(
+            company.Id,
+            company.Name,
+            company.WebsiteUrl,
+            company.Location,
+            company.Notes,
+            company.CreatedAtUtc,
+            company.UpdatedAtUtc);
+
+    private static CompanyResponse ToResponse(Company company) =>
+        new(
+            company.Id,
+            company.Name,
+            company.WebsiteUrl,
+            company.Location,
+            company.Notes,
+            company.CreatedAtUtc,
+            company.UpdatedAtUtc);
+}
