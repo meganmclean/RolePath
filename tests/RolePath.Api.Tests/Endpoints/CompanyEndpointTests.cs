@@ -1,0 +1,420 @@
+﻿using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using FluentAssertions;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using RolePath.Api.Tests.Infrastructure;
+using RolePath.Api.Tests.Helpers;
+using RolePath.Application.Companies;
+using RolePath.Infrastructure.Persistence;
+
+namespace RolePath.Api.Tests.Endpoints;
+
+public class CompanyEndpointTests
+{
+    private const string CompaniesRoute = "/api/v1/companies";
+
+    [Fact]
+    public async Task GetAll_WhenAuthenticated_ShouldReturnOnlyOwnedCompanies()
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var otherUser = TestDataFactory.CreateTestUser("other@example.com");
+
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.AddRange(user, otherUser);
+
+            context.Companies.AddRange(
+                TestDataFactory.CreateCompany(user.Id, "Nike"),
+                TestDataFactory.CreateCompany(otherUser.Id, "Lego"));
+        });
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+
+        var response = await client.GetAsync(CompaniesRoute);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var companies = await response.Content
+            .ReadFromJsonAsync<List<CompanyResponse>>();
+
+        companies.Should().ContainSingle()
+            .Which.Name.Should().Be("Nike");
+    }
+
+    [Fact]
+    public async Task GetById_WhenCompanyExistsAndBelongsToUser_ShouldReturnCompany()
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var company = TestDataFactory.CreateCompany(user.Id, "Nike");
+        
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.Add(company);
+        });
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        
+        var response = await client.GetAsync($"{CompaniesRoute}/{company.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        
+        var result = await response.Content.ReadFromJsonAsync<CompanyResponse>();
+        
+        result.Should().NotBeNull();
+        result.Id.Should().Be(company.Id);
+        result.Name.Should().Be(company.Name);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetById_WhenCompanyDoesNotExistOrBelongsToAnotherUser_ShouldReturnNotFound(bool belongsToAnotherUser)
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var otherUser = TestDataFactory.CreateTestUser("other@example.com");
+        
+        var company = TestDataFactory.CreateCompany(otherUser.Id, "Nike");
+        
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.AddRange(user, otherUser);
+            
+            if (belongsToAnotherUser)
+                context.Companies.Add(company);
+        });
+        
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+
+        var response = await client.GetAsync($"{CompaniesRoute}/{company.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Create_WhenValidCommand_ShouldReturnCreatedCompany()
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+
+        await DatabaseSeeder.SeedAsync(factory, context => context.Users.Add(user));
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+
+        var command = new CreateCompanyCommand("Lego", "https://lego.com", "Sydney", "Potential employer");
+       
+        var response = await client.PostAsJsonAsync(CompaniesRoute, command);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var company = await response.Content.ReadFromJsonAsync<CompanyResponse>();
+
+        company.Should().NotBeNull();
+        company.Id.Should().NotBeEmpty();
+        company.Name.Should().Be(command.Name);
+        company.WebsiteUrl.Should().Be(command.WebsiteUrl);
+        company.Location.Should().Be(command.Location);
+        company.Notes.Should().Be(command.Notes);
+        
+        response.Headers.Location.Should().NotBeNull();
+        response.Headers.Location.AbsolutePath.Should().Be($"{CompaniesRoute}/{company.Id}");
+    }
+
+    [Fact]
+    public async Task Create_WhenInvalidCommand_ShouldReturnBadRequest()
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+
+        await DatabaseSeeder.SeedAsync(factory, context => context.Users.Add(user));
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+
+        var command = new CreateCompanyCommand(null, "https://lego.com", "Sydney", "Potential employer");
+        
+        var response = await client.PostAsJsonAsync(CompaniesRoute, command);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        
+        problem.Should().NotBeNull();
+        problem.Status.Should().Be(StatusCodes.Status400BadRequest);
+        problem.Errors.Should().ContainKey("Name");
+    }
+
+    [Fact]
+    public async Task Create_WhenDuplicateCompanyName_ShouldReturnConflict()
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.Add(TestDataFactory.CreateCompany(user.Id, "Lego"));
+        });
+
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        
+        var command = new CreateCompanyCommand("LEGO", null, null, null);
+        
+        var response = await client.PostAsJsonAsync(CompaniesRoute, command);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        
+        problem.Should().NotBeNull();
+        problem.Status.Should().Be(StatusCodes.Status409Conflict);
+        problem!.Extensions["code"]?.ToString()
+            .Should().Be("company_name_duplicate");
+    }
+
+    [Fact]
+    public async Task Update_WhenValidCommand_ShouldReturnUpdatedCompany()
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.Add(company);
+        });
+        
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        
+        var command = new UpdateCompanyCommand("Nike", "https://nike.com", "Sydney", "Potential employer");
+
+        var response = await client.PutAsJsonAsync($"{CompaniesRoute}/{company.Id}", command);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        
+        var updatedCompany = await response.Content.ReadFromJsonAsync<CompanyResponse>();
+        
+        updatedCompany.Should().NotBeNull();
+        updatedCompany.Id.Should().Be(company.Id);
+        updatedCompany.Name.Should().Be(command.Name);
+        updatedCompany.WebsiteUrl.Should().Be(command.WebsiteUrl);
+        updatedCompany.Location.Should().Be(command.Location);
+        updatedCompany.Notes.Should().Be(command.Notes);
+    }
+
+    [Fact]
+    public async Task Update_WhenInvalidCommand_ShouldReturnBadRequest()
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.Add(company);
+        });
+        
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        
+        var command = new UpdateCompanyCommand(null, "https://nike.com", "Sydney", "Potential employer");
+
+        var response = await client.PutAsJsonAsync($"{CompaniesRoute}/{company.Id}", command);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        
+        problem.Should().NotBeNull();
+        problem.Status.Should().Be(StatusCodes.Status400BadRequest);
+        problem.Errors.Should().ContainKey("Name");
+    }
+
+    [Fact]
+    public async Task Update_WhenCompanyBelongsToAnotherUser_ShouldReturnNotFound()
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var otherUser = TestDataFactory.CreateTestUser("other@example.com");
+        
+        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.AddRange(user, otherUser);
+            context.Companies.Add(company);
+        });
+
+        using var client = CreateAuthenticatedClient(factory, otherUser.Id);
+        
+        var command = new UpdateCompanyCommand("Nike", "https://nike.com", "Sydney", "Potential employer");
+
+        var response = await client.PutAsJsonAsync($"{CompaniesRoute}/{company.Id}", command);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Update_WhenCompanyNameExists_ShouldReturnConflict()
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var existingCompany = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var companyToUpdate = TestDataFactory.CreateCompany(user.Id, "Nike");
+
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.AddRange(existingCompany, companyToUpdate);
+        });
+        
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        
+        var command = new UpdateCompanyCommand("LEGO", "https://lego.com", "Sydney", "Potential employer");
+        
+        var response = await client.PutAsJsonAsync($"{CompaniesRoute}/{companyToUpdate.Id}", command);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Delete_WhenCompanyExists_ShouldReturnNoContent()
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.Add(company);
+        });
+        
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+
+        var response = await client.DeleteAsync($"{CompaniesRoute}/{company.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Delete_WhenCompanyDoesNotExistOrBelongsToAnotherUser_ShouldReturnNotFound(bool belongsToAnotherUser)
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var otherUser = TestDataFactory.CreateTestUser("other@example.com");
+        
+        var company = TestDataFactory.CreateCompany(otherUser.Id, "Lego");
+        
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.AddRange(user, otherUser);
+            
+            if (belongsToAnotherUser)
+                context.Companies.Add(company);
+        });
+        
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+
+        var response = await client.DeleteAsync($"{CompaniesRoute}/{company.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Delete_WhenCompanyHasApplications_ShouldReturnConflict()
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var application = TestDataFactory.CreateJobApplication(user.Id, company.Id);
+
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.Add(company);
+            context.JobApplications.Add(application);
+        });
+        
+        using var client = CreateAuthenticatedClient(factory, user.Id);
+        
+        var response = await client.DeleteAsync($"{CompaniesRoute}/{company.Id}");
+        
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        
+        problem.Should().NotBeNull();
+        problem.Status.Should().Be(StatusCodes.Status409Conflict);
+        problem.Extensions["code"]?.ToString()
+            .Should().Be("company_has_applications");
+    }
+    
+    [Theory]
+    [InlineData("GET", "/api/v1/companies")]
+    [InlineData("GET", "/api/v1/companies/00000000-0000-0000-0000-000000000001")]
+    [InlineData("POST", "/api/v1/companies")]
+    [InlineData("PUT", "/api/v1/companies/00000000-0000-0000-0000-000000000001")]
+    [InlineData("DELETE", "/api/v1/companies/00000000-0000-0000-0000-000000000001")]
+    public async Task CompanyEndpoints_WhenUnauthenticated_ShouldReturnUnauthorized(string method, string url)
+    {
+        using var factory = new RolePathApiFactory();
+        
+        using var client = factory.CreateClient();
+
+        using var request = new HttpRequestMessage(new HttpMethod(method), url);
+
+        using var response = await client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    private static HttpClient CreateAuthenticatedClient(
+        RolePathApiFactory factory,
+        string userId)
+    {
+        var client = factory.CreateClient();
+
+        var token = TestTokenGenerator.Generate(
+            factory.CreateSigningCredentials(),
+            userId);
+
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", token);
+
+        return client;
+    }
+}

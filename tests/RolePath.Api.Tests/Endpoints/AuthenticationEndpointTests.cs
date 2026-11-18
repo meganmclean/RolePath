@@ -111,10 +111,29 @@ public sealed class AuthenticationEndpointTests
         
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task GetMe_WhenSubjectIsMissingOrEmpty_ReturnsUnauthorised(string? userId)
+    {
+        await using var factory = new RolePathApiFactory();
+        using var client = factory.CreateClient();
+
+        var token = GenerateTestToken(factory.CreateSigningCredentials(), userId: userId);
+        
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        
+        var response = await client.GetAsync("/api/v1/auth/me");
+        
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+    
     
     private sealed record UserResponse(string UserId);
 
-    private static string GenerateTestToken(SigningCredentials signingCredentials, string userId = "test-user-123",
+    private static string GenerateTestToken(SigningCredentials signingCredentials, string? userId = "test-user-123",
         string issuer = "RolePath.Web", string audience = "RolePath.Api", DateTime? expires = null)
     {
         var now = DateTime.UtcNow;
@@ -124,9 +143,9 @@ public sealed class AuthenticationEndpointTests
             Issuer = issuer,
             Audience = audience,
             Subject = new ClaimsIdentity(
-            [
-                new Claim("sub", userId)
-            ]),
+                userId is null 
+                    ? []
+                    : [new Claim("sub", userId)]),
             IssuedAt = now,
             NotBefore = now.AddMinutes(-10),
             Expires = expires ?? now.AddMinutes(5),

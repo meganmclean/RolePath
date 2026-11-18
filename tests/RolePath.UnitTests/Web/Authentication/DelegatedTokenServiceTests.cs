@@ -1,14 +1,16 @@
 ﻿using System.Security.Cryptography;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using RolePath.UnitTests.Fixtures;
+using RolePath.Web.Configuration;
 
 namespace RolePath.UnitTests.Web.Authentication;
 
 public class DelegatedTokenServiceTests
 {
-    
     [Fact]
     public async Task GenerateToken_CreatesValidSignedToken()
     {
@@ -17,18 +19,10 @@ public class DelegatedTokenServiceTests
 
         publicRsa.ImportParameters(privateRsa.ExportParameters(false));
 
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
-                new Dictionary<string, string?>
-                {
-                    ["Jwt:Issuer"] = "RolePath.Web",
-                    ["Jwt:Audience"] = "RolePath.Api",
-                    ["Jwt:LifetimeMinutes"] = "5"
-                })
-            .Build();
-
+        var options = Options.Create(WebJwtOptionsFactory.Create());
         var credentials = new SigningCredentials(new RsaSecurityKey(privateRsa), SecurityAlgorithms.RsaSha256);
         
-        var service = new DelegatedTokenService(configuration, credentials);
+        var service = new DelegatedTokenService(options, credentials);
 
         var token = service.GenerateToken("test-user-123");
         
@@ -62,18 +56,10 @@ public class DelegatedTokenServiceTests
     {
         using var rsa = RSA.Create(2048);
         
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(
-                new Dictionary<string, string?>
-                {
-                    ["Jwt:Issuer"] = "RolePath.Web",
-                    ["Jwt:Audience"] = "RolePath.Api",
-                    ["Jwt:LifetimeMinutes"] = "5"
-                })
-            .Build();
-
+        var options = Options.Create(WebJwtOptionsFactory.Create());
         var credentials = new SigningCredentials(new RsaSecurityKey(rsa), SecurityAlgorithms.RsaSha256);
-        var service = new DelegatedTokenService(configuration, credentials);
+        
+        var service = new DelegatedTokenService(options, credentials);
         
         var token = service.GenerateToken("test-user-123");
 
