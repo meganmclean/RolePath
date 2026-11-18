@@ -1,32 +1,32 @@
 ﻿using System.Security.Claims;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using RolePath.Web.Authentication;
+using RolePath.Web.Configuration;
 
-public sealed class DelegatedTokenService(IConfiguration configuration, SigningCredentials signingCredentials) : IDelegatedTokenService
+public sealed class DelegatedTokenService : IDelegatedTokenService
 {
+    private readonly JwtOptions _jwtOptions;
+    private readonly SigningCredentials _signingCredentials;
+
+    public DelegatedTokenService(IOptions<JwtOptions> options, SigningCredentials signingCredentials)
+    {
+        _jwtOptions = options.Value;
+        _signingCredentials = signingCredentials;
+    }
+
     // private readonly Jwt _jwt = options.Value;
     public string GenerateToken(string userId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);
 
-        var issuer = configuration["Jwt:Issuer"] ??
-                     throw new InvalidOperationException("JWT issuer is not configured.");
-
-        var audience = configuration["Jwt:Audience"] ??
-                       throw new InvalidOperationException("JWT audience is not configured.");
-
-        var lifetimeMinutes = configuration["Jwt:LifetimeMinutes"];
-
-        if (!int.TryParse(lifetimeMinutes, out var minutes) || minutes <= 0)
-            throw new InvalidOperationException("JWT lifetime must be greater than zero.");
-        
         var now = DateTime.UtcNow;
 
         var descriptor = new SecurityTokenDescriptor()
         {
-            Issuer = issuer,
-            Audience = audience,
+            Issuer = _jwtOptions.Issuer,
+            Audience = _jwtOptions.Audience,
             Subject = new ClaimsIdentity(
             [
                 new Claim(JwtRegisteredClaimNames.Sub, userId),
@@ -34,8 +34,8 @@ public sealed class DelegatedTokenService(IConfiguration configuration, SigningC
             ]),
             IssuedAt = now,
             NotBefore = now,
-            Expires = now.AddMinutes(minutes),
-            SigningCredentials = signingCredentials
+            Expires = now.AddMinutes(_jwtOptions.LifetimeMinutes),
+            SigningCredentials = _signingCredentials
         };
         
         return new JsonWebTokenHandler().CreateToken(descriptor);

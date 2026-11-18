@@ -1,93 +1,21 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.HttpLogging;
-using Microsoft.IdentityModel.Tokens;
+using RolePath.Api;
+using RolePath.Api.Endpoints;
 using RolePath.Application;
 using RolePath.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddApplication();
 
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-
-builder.Services.AddProblemDetails();
+builder.Services.AddApi(builder.Configuration);
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
-
-builder.Services.AddHttpLogging(options =>
-{
-    options.LoggingFields =
-        HttpLoggingFields.RequestMethod |
-        HttpLoggingFields.RequestPath |
-        HttpLoggingFields.ResponseStatusCode |
-        HttpLoggingFields.Duration;
-
-    options.CombineLogs = true;
-});
-
-builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        var keyPath = builder.Configuration["Jwt:PublicKeyPath"]
-                      ?? throw new InvalidOperationException("JWT private key path is not configured.");
-
-        var keyPem = File.ReadAllText(keyPath);
-
-        using var rsa = RSA.Create();
-        rsa.ImportFromPem(keyPem);
-
-        var publicKey = new RsaSecurityKey(rsa.ExportParameters(false));
-
-        var config = builder.Configuration;
-        options.MapInboundClaims = false;
-
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = config["Jwt:Issuer"],
-
-            ValidateAudience = true,
-            ValidAudience = config["Jwt:Audience"],
-
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = publicKey,
-
-            RequireSignedTokens = true,
-            ValidAlgorithms =
-            [
-                SecurityAlgorithms.RsaSha256
-            ],
-
-            ValidateLifetime = true,
-            RequireExpirationTime = true,
-            ClockSkew = TimeSpan.FromSeconds(30)
-        };
-    });
-
-builder.Services.AddAuthorization();
-
-var keyPath = builder.Configuration["Jwt:PublicKeyPath"]
-              ?? throw new InvalidOperationException("JWT private key path is not configured.");
-
-var keyPem = File.ReadAllText(keyPath);
-
-using var rsa = RSA.Create();
-rsa.ImportFromPem(keyPem);
-
-builder.Services.AddSingleton<SecurityKey>(_ => new RsaSecurityKey(rsa.ExportParameters(false)));
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-
-app.UseHttpLogging();
 
 if (app.Environment.IsDevelopment())
 {
@@ -97,9 +25,12 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseHttpLogging();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapCompanyEndpoints();
 
 app.MapGet("/health", () => TypedResults.Ok(new { Status = "Healthy" }));
 

@@ -1,0 +1,13 @@
+﻿using RolePath.Web.Configuration;
+
+namespace RolePath.UnitTests.Fixtures;
+
+public static class WebJwtOptionsFactory
+{
+    public static JwtOptions Create() => new()
+    {
+        Issuer = "RolePath.Web",
+        Audience = "RolePath.Api",
+        LifetimeMinutes = 5
+    };
+}
