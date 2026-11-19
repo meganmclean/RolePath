@@ -1,10 +1,16 @@
 ﻿using System.Security.Cryptography;
+using FluentValidation;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
+using MudBlazor.Services;
+using RolePath.Application.Companies;
+using RolePath.Application.Companies.Validation;
 using RolePath.Infrastructure;
 using RolePath.Infrastructure.Identity;
 using RolePath.Infrastructure.Persistence;
+using RolePath.Web.ApiClients;
+using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.Authentication;
 using RolePath.Web.Components.Account;
 using RolePath.Web.Configuration;
@@ -17,6 +23,8 @@ public static class DependencyInjection
     {
         services.AddRazorComponents()
             .AddInteractiveServerComponents();
+        
+        services.AddMudServices();
         
         services.AddInfrastructure(configuration);
         
@@ -31,6 +39,8 @@ public static class DependencyInjection
             })
             .AddIdentityCookies();
 
+        services.AddScoped<AuthenticatedApiRequestFactory>();
+        
         services.AddDatabaseDeveloperPageExceptionFilter();
 
         services.AddIdentityCore<ApplicationUser>(options =>
@@ -44,7 +54,6 @@ public static class DependencyInjection
             .AddDefaultTokenProviders();
 
         services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
-
         
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         var jwt = configuration.GetRequiredSection(JwtOptions.SectionName).Get<JwtOptions>()
@@ -79,13 +88,14 @@ public static class DependencyInjection
 
         services.AddSingleton<IDelegatedTokenService, DelegatedTokenService>();
 
-        services.AddHttpClient<RolePathApiClient>(client =>
-        {
-            var baseUrl = configuration["RolePathApi:BaseUrl"]
-                          ?? throw new InvalidOperationException("RolePath API base URL is not configured.");
-
-            client.BaseAddress = new Uri(baseUrl);
-        });
+        var baseUrl = configuration["RolePathApi:BaseUrl"]
+                      ?? throw new InvalidOperationException("RolePath API base URL is not configured.");
+        
+        services.AddHttpClient<RolePathApiClient>(client => client.BaseAddress = new Uri(baseUrl));
+        services.AddHttpClient<ICompanyApiClient, CompanyApiClient>(client => client.BaseAddress = new Uri(baseUrl));
+        
+        services.AddScoped<IValidator<CreateCompanyCommand>, CreateCompanyCommandValidator>();
+        services.AddScoped<IValidator<UpdateCompanyCommand>, UpdateCompanyCommandValidator>();
         
         return services;
     }

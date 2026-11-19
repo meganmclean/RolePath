@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using RolePath.Infrastructure.Persistence;
 
-namespace RolePath.IntegrationTests.Infrastructure;
+namespace RolePath.Integration.Tests.Infrastructure;
 
 public class SqliteTestDbContextFactory : IAsyncDisposable
 {

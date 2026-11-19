@@ -2,8 +2,9 @@
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
-using RolePath.Web.Authentication;
 using RolePath.Web.Configuration;
+
+namespace RolePath.Web.Authentication;
 
 public sealed class DelegatedTokenService : IDelegatedTokenService
 {
@@ -16,7 +17,6 @@ public sealed class DelegatedTokenService : IDelegatedTokenService
         _signingCredentials = signingCredentials;
     }
 
-    // private readonly Jwt _jwt = options.Value;
     public string GenerateToken(string userId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);

@@ -1,0 +1,28 @@
+﻿@page "/auth-test"
+@using RolePath.Web.Authentication
+
+<button @onclick="@CheckAuth">Check value</button>
+
+<p>Value is: @value</p>
+
+@code {
+    private string value = string.Empty;
+    
+    [Inject]
+    IDelegatedTokenService TokenService { get; set; }
+
+    [Inject]
+    AuthenticationStateProvider authStateProvider { get; set; }
+
+    private async Task CheckAuth()
+    {
+        var authState = await authStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        
+        value = TokenService.GenerateToken(user.Identity?.Name);
+        
+       
+        
+    }
+
+}

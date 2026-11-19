@@ -12,8 +12,8 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/RolePath.Api.Tests/RolePath.Api.Tests.csproj" />
-    <Project Path="tests/RolePath.ComponentTests/RolePath.ComponentTests.csproj" />
-    <Project Path="tests/RolePath.IntegrationTests/RolePath.IntegrationTests.csproj" />
+    <Project Path="tests/RolePath.Component.Tests/RolePath.Component.Tests.csproj" />
+    <Project Path="tests/RolePath.Integration.Tests/RolePath.Integration.Tests.csproj" />
     <Project Path="tests/RolePath.UnitTests/RolePath.UnitTests.csproj" />
   </Folder>
 </Solution>

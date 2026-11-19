@@ -1,0 +1,29 @@
+﻿@using MudBlazor
+
+<AuthorizeView>
+    <Authorized>
+        <div class="account-menu-authorized-view d-flex flex-row align-items-center">
+            <MudIconButton Icon="@Icons.Material.Filled.AccountCircle" Color="Color.Inherit" Href="/Account/Manage"/>
+
+            <form action="Account/Logout" method="post">
+                <AntiforgeryToken/>
+                <input type="hidden" name="ReturnUrl" value="@currentUrl"/>
+                <button type="submit" class="mud-button-root mud-button mud-button-filled mud-button-filled-primary mud-button-filled-size-medium">
+                    <span class="mud-button-label" aria-hidden="true"></span> Logout
+                </button>
+            </form>
+        </div>
+    </Authorized>
+
+    <NotAuthorized>
+        <MudButton Href="/Account/Login">
+            Log in
+        </MudButton>
+
+        <MudButton Href="/Account/Register"
+                   Variant="Variant.Filled"
+                   Color="Color.Primary">
+            Register
+        </MudButton>
+    </NotAuthorized>
+</AuthorizeView>

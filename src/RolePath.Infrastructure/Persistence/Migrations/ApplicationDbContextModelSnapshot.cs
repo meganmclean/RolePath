@@ -366,7 +366,7 @@ namespace RolePath.Web.Migrations
                         .HasMaxLength(10000)
                         .HasColumnType("TEXT");
 
-                    b.Property<decimal>("SalaryCurrency")
+                    b.Property<string>("SalaryCurrency")
                         .HasMaxLength(3)
                         .HasColumnType("TEXT");
 
