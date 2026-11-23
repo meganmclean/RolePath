@@ -1,16 +1,42 @@
-﻿@inherits LayoutComponentBase
+﻿@using MudBlazor
+@using RolePath.Web.Components.Account
+@inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+<MudThemeProvider @bind-IsDarkMode="isDarkMode" ObserveSystemDarkModeChange="false"/>
+<MudPopoverProvider/>
+<MudDialogProvider/>
+<MudSnackbarProvider/>
 
-    <main>
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
-</div>
+<MudLayout>
+    <MudAppBar Elevation="1">
+        <div class="d-flex flex-row align-items-center m-0 w-100">
+            <div class="drawer-toggle-icon">
+                <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
+            </div>
+            <MudText Typo="Typo.h6" class="ml-5">
+                RolePath
+            </MudText>
+            
+            <MudSpacer />
+            <MudToggleIconButton @bind-Toggled="isDarkMode"
+                                 Icon="@Icons.Material.Filled.DarkMode"
+                                 ToggledIcon="@Icons.Material.Filled.LightMode"
+                                 title="@(isDarkMode ? "Light Mode" : "Dark Mode")">
+                
+            </MudToggleIconButton>    
+            
+            <div class="account-menu ml-auto">
+                <AccountMenu/>
+            </div>
+        </div>
+    </MudAppBar>
+    <MudDrawer @bind-Open="@drawerOpen" ClipMode="DrawerClipMode.Always">
+        <Sidebar/>
+    </MudDrawer>
+    <MudMainContent>
+        @Body
+    </MudMainContent>
+</MudLayout>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.

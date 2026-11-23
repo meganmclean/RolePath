@@ -1,0 +1,68 @@
+﻿@page "/companies"
+@attribute [Authorize]
+
+@using Microsoft.AspNetCore.Authorization
+@using RolePath.Application.Companies
+
+<MudContainer>
+    <MudContainer Class="d-flex justify-content-between my-6" MaxWidth="MaxWidth.ExtraLarge">
+        <MudText Typo="Typo.h5">Companies</MudText>
+        <MudButton OnClick="@AddCompanyAsync" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Add Company</MudButton>
+    </MudContainer>
+    
+    <div>
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <MudAlert Severity="Severity.Error"
+                      Variant="Variant.Outlined"
+                      Dense="true" 
+                      Class="company-error-alert mb-4">
+                <div>
+                    <span>@_errorMessage</span>
+
+                    <MudButton Variant="Variant.Text"
+                               Color="Color.Error"
+                               Size="Size.Small"
+                               OnClick="LoadCompaniesAsync"
+                               Disabled="_isLoading">
+                        Try again
+                    </MudButton>
+                </div>
+            </MudAlert>
+        }
+    </div>
+    <MudDataGrid T="CompanyResponse" Items="@_companies" Loading="_isLoading" Hover="true">
+        <NoRecordsContent>
+            @if(string.IsNullOrWhiteSpace(_errorMessage))
+            {
+                <MudText>There are no companies yet. Add your first company to get started.</MudText>
+            }
+        </NoRecordsContent>
+        <Columns>
+            <PropertyColumn Property="x => x.Name"/>
+            <TemplateColumn>
+                <HeaderTemplate>Website URL</HeaderTemplate>
+                <CellTemplate>
+                    @if (!string.IsNullOrWhiteSpace(context.Item.WebsiteUrl))
+                    {
+                        <MudLink Href="@context.Item.WebsiteUrl"
+                                 Target="_blank"
+                                 Rel="noopener noreferrer">
+                            Visit Website
+                            <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" />
+                        </MudLink>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+            <PropertyColumn Property="x => x.Location"/>
+            <TemplateColumn>
+                <CellTemplate>
+                    <MudStack Row Justify="Justify.FlexEnd">
+                        <MudButton OnClick="@(() => EditCompanyAsync(context.Item))" Size="Size.Small" Variant="Variant.Filled" Color="Color.Tertiary" StartIcon="@Icons.Material.Filled.Edit">Edit</MudButton>
+                        <MudButton OnClick="@(() => DeleteCompanyAsync(context.Item))" Size="Size.Small" Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete">Delete</MudButton>
+                    </MudStack>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+    </MudDataGrid>
+</MudContainer>

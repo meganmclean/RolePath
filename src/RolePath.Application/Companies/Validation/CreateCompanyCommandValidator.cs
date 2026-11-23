@@ -11,7 +11,6 @@ public class CreateCompanyCommandValidator : AbstractValidator<CreateCompanyComm
             .WithMessage("Company name must be between 2 and 150 characters.");
 
         RuleFor(x => x.WebsiteUrl)
-            .NotEmpty()
             .MaximumLength(2048)
             .Must(CompanyValidationRules.BeAnAbsoluteHttpOrHttpsUrl)
             .WithMessage("Website URL must be a valid absolute HTTP or HTTPS URL.")

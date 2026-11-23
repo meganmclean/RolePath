@@ -6,9 +6,9 @@ using RolePath.Domain.Enums;
 using RolePath.Infrastructure.Identity;
 using RolePath.Infrastructure.Persistence;
 using RolePath.Infrastructure.Services;
-using RolePath.IntegrationTests.Infrastructure;
+using RolePath.Integration.Tests.Infrastructure;
 
-namespace RolePath.IntegrationTests.Companies;
+namespace RolePath.Integration.Tests.Companies;
 
 public class CompanyServiceTests
 {

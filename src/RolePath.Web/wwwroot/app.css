@@ -58,3 +58,31 @@ h1:focus {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+
+/************* Companies Page **************/
+
+.company-error-alert .mud-alert-position {
+    display: flex;
+    align-items: center;
+}
+
+.company-error-alert .mud-alert-message {
+    flex: 1 1 auto;
+}
+
+.company-error-alert .company-error-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 1rem;
+}
+
+.company-error-alert .mud-alert-message > div {
+    display: flex;
+    align-items: center;
+}
+
+.company-error-alert .mud-alert-message > div > .mud-button-root {
+    margin-left: auto;
+}

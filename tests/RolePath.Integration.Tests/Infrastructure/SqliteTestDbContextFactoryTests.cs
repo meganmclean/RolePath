@@ -1,6 +1,6 @@
 ﻿using FluentAssertions;
 
-namespace RolePath.IntegrationTests.Infrastructure;
+namespace RolePath.Integration.Tests.Infrastructure;
 
 public class SqliteTestDbContextFactoryTests
 {

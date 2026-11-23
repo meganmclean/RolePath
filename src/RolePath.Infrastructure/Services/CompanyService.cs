@@ -1,4 +1,5 @@
 ﻿using System.Linq.Expressions;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using RolePath.Application.Companies;
 using RolePath.Domain.Entities;
@@ -57,8 +58,9 @@ public class CompanyService : ICompanyService
         };
 
         dbContext.Companies.Add(company);
-        await dbContext.SaveChangesAsync(ct);
 
+        await dbContext.SaveChangesAsync(ct);
+        
         return ToResponse(company);
     }
 
@@ -138,4 +140,17 @@ public class CompanyService : ICompanyService
             company.Notes,
             company.CreatedAtUtc,
             company.UpdatedAtUtc);
+    
+    private static bool IsDuplicateCompanyNameViolation(
+        DbUpdateException exception)
+    {
+        return exception.InnerException is SqliteException
+               {
+                   SqliteErrorCode: 19,
+                   SqliteExtendedErrorCode: 2067
+               } sqliteException
+               && sqliteException.Message.Contains(
+                   "Companies.UserId, Companies.NormalisedName",
+                   StringComparison.Ordinal);
+    }
 }

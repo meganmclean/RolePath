@@ -11,7 +11,7 @@ using RolePath.Infrastructure.Persistence;
 namespace RolePath.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261115065359_InitialCreate")]
+    [Migration("20261123042832_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -369,7 +369,7 @@ namespace RolePath.Infrastructure.Persistence.Migrations
                         .HasMaxLength(10000)
                         .HasColumnType("TEXT");
 
-                    b.Property<decimal>("SalaryCurrency")
+                    b.Property<string>("SalaryCurrency")
                         .HasMaxLength(3)
                         .HasColumnType("TEXT");
 
