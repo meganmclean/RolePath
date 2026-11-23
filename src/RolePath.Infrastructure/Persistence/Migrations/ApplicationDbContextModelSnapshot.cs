@@ -328,7 +328,7 @@ namespace RolePath.Web.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("Interested");
 
-                    b.Property<DateTime?>("AppliedOn")
+                    b.Property<DateOnly?>("AppliedOn")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("CompanyId")

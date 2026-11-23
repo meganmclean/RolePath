@@ -24,7 +24,7 @@ public class JobApplication
 
     public ApplicationStatus ApplicationStatus { get; set; }
 
-    public DateTime? AppliedOn { get; set; }
+    public DateOnly? AppliedOn { get; set; }
 
     public decimal? SalaryMin { get; set; }
     
