@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/docs/">
-    <File Path="docs/RolePath-specification-v1.3.md" />
+    <File Path="docs/RolePath-specification.md" />
     <File Path="README.md" />
   </Folder>
   <Folder Name="/src/">

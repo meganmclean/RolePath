@@ -298,27 +298,6 @@ The central entity of the system.
 
 Use `= null!;` for the required `Company` reference when using EF Core materialisation, and initialise each collection to an empty collection. Do not define an `ApplicationUser` navigation property: `UserId` identifies the owner.
 
-**ApplicationStatus**
-
-`ApplicationStatus` is a domain enum defined in `RolePath.Domain/Enums/ApplicationStatus.cs`. The same type is used by `JobApplication.Status`, `ApplicationStatusHistory.FromStatus` and `ApplicationStatusHistory.ToStatus`.
-
-```csharp
-namespace RolePath.Domain.Enums;
-
-public enum ApplicationStatus
-{
-    Interested = 0,
-    Applied = 1,
-    Interviewing = 2,
-    Offered = 3,
-    Accepted = 4,
-    Rejected = 5,
-    Withdrawn = 6
-}
-```
-
-`Interested` is the default for a new application. `Accepted`, `Rejected` and `Withdrawn` are terminal statuses. Valid transitions, including reopening terminal applications, are defined in Section 5; the numeric enum values do not determine permitted transitions. The REST API represents these values as strings, as specified in Section 6.1; use a consistent JSON enum naming policy.
-
 **WorkArrangement**
 
 - Unspecified
