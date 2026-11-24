@@ -1,0 +1,103 @@
+﻿using System.Security.Claims;
+using FluentValidation;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using RolePath.Api.Authentication;
+using RolePath.Api.Filters;
+using RolePath.Application.Common.Pagination;
+using RolePath.Application.JobApplications;
+using RolePath.Application.JobApplications.Commands;
+using RolePath.Application.JobApplications.Queries;
+using RolePath.Application.JobApplications.Responses;
+
+namespace RolePath.Api.Endpoints;
+
+public static class JobApplicationEndpoints
+{
+    private const string BaseRoute = "/api/v1/applications";
+
+    public static IEndpointRouteBuilder MapJobApplicationEndpoints(this IEndpointRouteBuilder app)
+    {
+        var applications = app.MapGroup(BaseRoute)
+            .RequireAuthorization()
+            .WithTags("Job Applications");
+
+        applications.MapGet("",
+                async Task<Results<Ok<PagedResult<JobApplicationResponse>>, ValidationProblem>> (
+                    [AsParameters] JobApplicationQuery query,
+                    IValidator<JobApplicationQuery> validator, IJobApplicationService applicationService,
+                    ClaimsPrincipal user, CancellationToken ct) =>
+                {
+                    var validation = await validator.ValidateAsync(query, ct);
+
+                    if (!validation.IsValid)
+                    {
+                        var errors = validation.Errors
+                            .GroupBy(e => e.PropertyName)
+                            .ToDictionary(
+                                g => g.Key,
+                                g => g.Select(e => e.ErrorMessage).ToArray());
+                        return TypedResults.ValidationProblem(errors);
+                    }
+
+                    var response = await applicationService.GetPagedAsync(query, user.GetUserId(), ct);
+
+                    return TypedResults.Ok(response);
+                })
+            .WithName("GetPagedJobApplications");
+
+        applications.MapGet("{id:guid}",
+            async Task<Results<Ok<JobApplicationResponse>, NotFound>> (Guid id, IJobApplicationService service,
+                ClaimsPrincipal user, CancellationToken ct) =>
+            {
+                var response = await service.GetByIdAsync(id, user.GetUserId(), ct);
+
+                if (response is null)
+                    return TypedResults.NotFound();
+
+                return TypedResults.Ok(response);
+            })
+            .WithName("GetJobApplicationById");
+
+        applications.MapPost("",
+                async Task<CreatedAtRoute<JobApplicationResponse>> (CreateJobApplicationCommand command,
+                    IJobApplicationService service, ClaimsPrincipal user, CancellationToken ct) =>
+                {
+                    var response = await service.CreateAsync(command, user.GetUserId(), ct);
+
+                    return TypedResults.CreatedAtRoute(response, "GetJobApplicationById", new { id = response.Id });
+                })
+            .WithName("CreateJobApplication")
+            .AddEndpointFilter<ValidationFilter<CreateJobApplicationCommand>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        applications.MapPut("{id:guid}",
+                async Task<Ok<JobApplicationResponse>> (Guid id, UpdateJobApplicationCommand command,
+                    IJobApplicationService service, ClaimsPrincipal user, CancellationToken ct) =>
+                {
+                    var response = await service.UpdateAsync(id, command, user.GetUserId(), ct);
+
+                    return TypedResults.Ok(response);
+                })
+            .WithName("UpdateJobApplication")
+            .AddEndpointFilter<ValidationFilter<UpdateJobApplicationCommand>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        applications.MapDelete("{id:guid}",
+            async Task<Results<NoContent, NotFound>> (Guid id, IJobApplicationService service, ClaimsPrincipal user,
+                CancellationToken ct) =>
+            {
+                var response = await service.DeleteAsync(id, user.GetUserId(), ct);
+                if(!response)
+                    return TypedResults.NotFound();
+                return TypedResults.NoContent();
+            })
+            .WithName("DeleteJobApplication");
+
+        return app;
+    }
+}
