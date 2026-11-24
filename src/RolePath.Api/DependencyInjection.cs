@@ -8,6 +8,7 @@ using RolePath.Api.Configuration;
 using RolePath.Api.ExceptionHandling;
 using RolePath.Application;
 using RolePath.Application.Companies;
+using RolePath.Application.JobApplications;
 using RolePath.Infrastructure;
 using RolePath.Infrastructure.Services;
 
@@ -24,7 +25,8 @@ public static class DependencyInjection
         services.AddSwaggerGen();
 
         services.AddScoped<ICompanyService, CompanyService>();
-
+        services.AddScoped<IJobApplicationService, JobApplicationService>();
+        
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();
 

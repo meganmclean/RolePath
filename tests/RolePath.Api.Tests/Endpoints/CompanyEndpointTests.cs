@@ -35,7 +35,7 @@ public class CompanyEndpointTests
                 TestDataFactory.CreateCompany(otherUser.Id, "Lego"));
         });
 
-        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
 
         var response = await client.GetAsync(CompaniesRoute);
 
@@ -63,7 +63,7 @@ public class CompanyEndpointTests
             context.Companies.Add(company);
         });
 
-        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
         
         var response = await client.GetAsync($"{CompaniesRoute}/{company.Id}");
 
@@ -97,7 +97,7 @@ public class CompanyEndpointTests
                 context.Companies.Add(company);
         });
         
-        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
 
         var response = await client.GetAsync($"{CompaniesRoute}/{company.Id}");
 
@@ -114,7 +114,7 @@ public class CompanyEndpointTests
 
         await DatabaseSeeder.SeedAsync(factory, context => context.Users.Add(user));
 
-        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
 
         var command = new CreateCompanyCommand("Lego", "https://lego.com", "Sydney", "Potential employer");
        
@@ -145,7 +145,7 @@ public class CompanyEndpointTests
 
         await DatabaseSeeder.SeedAsync(factory, context => context.Users.Add(user));
 
-        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
 
         var command = new CreateCompanyCommand(null, "https://lego.com", "Sydney", "Potential employer");
         
@@ -173,7 +173,7 @@ public class CompanyEndpointTests
             context.Companies.Add(TestDataFactory.CreateCompany(user.Id, "Lego"));
         });
 
-        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
         
         var command = new CreateCompanyCommand("LEGO", null, null, null);
         
@@ -204,7 +204,7 @@ public class CompanyEndpointTests
             context.Companies.Add(company);
         });
         
-        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
         
         var command = new UpdateCompanyCommand("Nike", "https://nike.com", "Sydney", "Potential employer");
 
@@ -237,7 +237,7 @@ public class CompanyEndpointTests
             context.Companies.Add(company);
         });
         
-        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
         
         var command = new UpdateCompanyCommand(null, "https://nike.com", "Sydney", "Potential employer");
 
@@ -269,7 +269,7 @@ public class CompanyEndpointTests
             context.Companies.Add(company);
         });
 
-        using var client = CreateAuthenticatedClient(factory, otherUser.Id);
+        using var client = AuthenticatedTestClient.Create(factory, otherUser.Id);
         
         var command = new UpdateCompanyCommand("Nike", "https://nike.com", "Sydney", "Potential employer");
 
@@ -294,7 +294,7 @@ public class CompanyEndpointTests
             context.Companies.AddRange(existingCompany, companyToUpdate);
         });
         
-        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
         
         var command = new UpdateCompanyCommand("LEGO", "https://lego.com", "Sydney", "Potential employer");
         
@@ -318,7 +318,7 @@ public class CompanyEndpointTests
             context.Companies.Add(company);
         });
         
-        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
 
         var response = await client.DeleteAsync($"{CompaniesRoute}/{company.Id}");
 
@@ -346,7 +346,7 @@ public class CompanyEndpointTests
                 context.Companies.Add(company);
         });
         
-        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
 
         var response = await client.DeleteAsync($"{CompaniesRoute}/{company.Id}");
 
@@ -370,7 +370,7 @@ public class CompanyEndpointTests
             context.JobApplications.Add(application);
         });
         
-        using var client = CreateAuthenticatedClient(factory, user.Id);
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
         
         var response = await client.DeleteAsync($"{CompaniesRoute}/{company.Id}");
         
@@ -401,21 +401,5 @@ public class CompanyEndpointTests
         using var response = await client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    private static HttpClient CreateAuthenticatedClient(
-        RolePathApiFactory factory,
-        string userId)
-    {
-        var client = factory.CreateClient();
-
-        var token = TestTokenGenerator.Generate(
-            factory.CreateSigningCredentials(),
-            userId);
-
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", token);
-
-        return client;
     }
 }
