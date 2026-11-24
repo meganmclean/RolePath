@@ -1,7 +1,9 @@
 ﻿using System.Linq.Expressions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Companies;
+using RolePath.Application.Companies.Responses;
 using RolePath.Domain.Entities;
 using RolePath.Infrastructure.Persistence;
 
@@ -9,6 +11,16 @@ namespace RolePath.Infrastructure.Services;
 
 public class CompanyService : ICompanyService
 {
+    private static readonly Expression<Func<Company, CompanyResponse>>
+        CompanyProjection = company => new CompanyResponse(
+            company.Id,
+            company.Name,
+            company.WebsiteUrl,
+            company.Location,
+            company.Notes,
+            company.CreatedAtUtc,
+            company.UpdatedAtUtc);
+
     private readonly ApplicationDbContext dbContext;
 
     public CompanyService(ApplicationDbContext dbContext)
@@ -43,7 +55,7 @@ public class CompanyService : ICompanyService
         await EnsureUniqueNameAsync(userId, normalisedName, null, ct);
 
         var now = DateTime.UtcNow;
-        
+
         var company = new Company
         {
             Id = Guid.NewGuid(),
@@ -54,13 +66,13 @@ public class CompanyService : ICompanyService
             Location = command.Location,
             Notes = command.Notes,
             CreatedAtUtc = now,
-            UpdatedAtUtc = now,
+            UpdatedAtUtc = now
         };
 
         dbContext.Companies.Add(company);
 
         await dbContext.SaveChangesAsync(ct);
-        
+
         return ToResponse(company);
     }
 
@@ -70,13 +82,13 @@ public class CompanyService : ICompanyService
         var company = await dbContext.Companies.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId, ct);
 
         if (company is null)
-            return null;
-        
+            throw new CompanyNotFoundException();
+
         var name = command.Name.Trim();
         var normalisedName = CompanyNameNormaliser.Normalise(name);
-        
+
         await EnsureUniqueNameAsync(userId, normalisedName, id, ct);
-        
+
         company.Name = name;
         company.NormalisedName = normalisedName;
         company.WebsiteUrl = command.WebsiteUrl;
@@ -85,7 +97,7 @@ public class CompanyService : ICompanyService
         company.UpdatedAtUtc = DateTime.UtcNow;
 
         await dbContext.SaveChangesAsync(ct);
-        
+
         return ToResponse(company);
     }
 
@@ -97,13 +109,13 @@ public class CompanyService : ICompanyService
             return false;
 
         var hasApplications = await dbContext.JobApplications.AnyAsync(a => a.CompanyId == company.Id, ct);
-        
-        if(hasApplications)
+
+        if (hasApplications)
             throw new CompanyHasApplicationsException();
-        
+
         dbContext.Remove(company);
         await dbContext.SaveChangesAsync(ct);
-        
+
         return true;
     }
 
@@ -111,28 +123,19 @@ public class CompanyService : ICompanyService
         CancellationToken ct)
     {
         var duplicateExists = await dbContext.Companies
-            .AnyAsync(c => 
-                c.UserId == userId &&
-                c.NormalisedName == normalisedName && 
-                (!excludedId.HasValue || c.Id != excludedId.Value), 
+            .AnyAsync(c =>
+                    c.UserId == userId &&
+                    c.NormalisedName == normalisedName &&
+                    (!excludedId.HasValue || c.Id != excludedId.Value),
                 ct);
-        
-        if(duplicateExists)
+
+        if (duplicateExists)
             throw new DuplicateCompanyNameException();
     }
-    
-    private static readonly Expression<Func<Company, CompanyResponse>>
-        CompanyProjection = company => new CompanyResponse(
-            company.Id,
-            company.Name,
-            company.WebsiteUrl,
-            company.Location,
-            company.Notes,
-            company.CreatedAtUtc,
-            company.UpdatedAtUtc);
 
-    private static CompanyResponse ToResponse(Company company) =>
-        new(
+    private static CompanyResponse ToResponse(Company company)
+    {
+        return new CompanyResponse(
             company.Id,
             company.Name,
             company.WebsiteUrl,
@@ -140,7 +143,8 @@ public class CompanyService : ICompanyService
             company.Notes,
             company.CreatedAtUtc,
             company.UpdatedAtUtc);
-    
+    }
+
     private static bool IsDuplicateCompanyNameViolation(
         DbUpdateException exception)
     {

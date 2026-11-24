@@ -1,6 +1,4 @@
-﻿@using MudBlazor
-
-<MudNavMenu>
+﻿<MudNavMenu>
     <MudNavLink Href="/" Match="NavLinkMatch.All">Home</MudNavLink>
     <MudNavLink Href="/companies"
                 Match="NavLinkMatch.All"
@@ -8,8 +6,13 @@
         Companies
     </MudNavLink>
     <MudNavLink Href="/job-applications" Match="NavLinkMatch.Prefix">Job Applications</MudNavLink>
-    <MudNavLink Href="/navigation-test" Match="NavLinkMatch.Prefix" UserAttributes="@(new Dictionary<string, object> { ["data-enhance-nav"] = "false" })">Navigation Test</MudNavLink>
-    <MudNavLink Href="/navigation-test2" Match="NavLinkMatch.Prefix" UserAttributes="@(new Dictionary<string, object> { ["data-enhance-nav"] = "false" })">Navigation Test 2</MudNavLink>
+    <MudNavLink Href="/navigation-test" Match="NavLinkMatch.Prefix"
+                UserAttributes="@(new Dictionary<string, object> { ["data-enhance-nav"] = "false" })">Navigation Test
+    </MudNavLink>
+    <MudNavLink Href="/navigation-test2" Match="NavLinkMatch.Prefix"
+                UserAttributes="@(new Dictionary<string, object> { ["data-enhance-nav"] = "false" })">Navigation Test 2
+    </MudNavLink>
     <MudNavLink Href="/follow-ups" Match="NavLinkMatch.Prefix">Follow-ups</MudNavLink>
-    <MudNavLink Href="/application-status-histories" Match="NavLinkMatch.Prefix">Application Status Histories</MudNavLink>
+    <MudNavLink Href="/application-status-histories" Match="NavLinkMatch.Prefix">Application Status Histories
+    </MudNavLink>
 </MudNavMenu>

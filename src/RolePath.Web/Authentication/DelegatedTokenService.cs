@@ -23,7 +23,7 @@ public sealed class DelegatedTokenService : IDelegatedTokenService
 
         var now = DateTime.UtcNow;
 
-        var descriptor = new SecurityTokenDescriptor()
+        var descriptor = new SecurityTokenDescriptor
         {
             Issuer = _jwtOptions.Issuer,
             Audience = _jwtOptions.Audience,
@@ -37,7 +37,7 @@ public sealed class DelegatedTokenService : IDelegatedTokenService
             Expires = now.AddMinutes(_jwtOptions.LifetimeMinutes),
             SigningCredentials = _signingCredentials
         };
-        
+
         return new JsonWebTokenHandler().CreateToken(descriptor);
     }
 }

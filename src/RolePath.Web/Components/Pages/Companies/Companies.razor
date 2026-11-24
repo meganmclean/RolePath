@@ -1,21 +1,22 @@
 ﻿@page "/companies"
-@attribute [Authorize]
-
 @using Microsoft.AspNetCore.Authorization
-@using RolePath.Application.Companies
+@using RolePath.Application.Companies.Responses
+@attribute [Authorize]
 
 <MudContainer>
     <MudContainer Class="d-flex justify-content-between my-6" MaxWidth="MaxWidth.ExtraLarge">
         <MudText Typo="Typo.h5">Companies</MudText>
-        <MudButton OnClick="@AddCompanyAsync" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Add Company</MudButton>
+        <MudButton OnClick="@AddCompanyAsync" Variant="Variant.Filled" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add">Add Company
+        </MudButton>
     </MudContainer>
-    
+
     <div>
         @if (!string.IsNullOrWhiteSpace(_errorMessage))
         {
             <MudAlert Severity="Severity.Error"
                       Variant="Variant.Outlined"
-                      Dense="true" 
+                      Dense="true"
                       Class="company-error-alert mb-4">
                 <div>
                     <span>@_errorMessage</span>
@@ -33,7 +34,7 @@
     </div>
     <MudDataGrid T="CompanyResponse" Items="@_companies" Loading="_isLoading" Hover="true">
         <NoRecordsContent>
-            @if(string.IsNullOrWhiteSpace(_errorMessage))
+            @if (string.IsNullOrWhiteSpace(_errorMessage))
             {
                 <MudText>There are no companies yet. Add your first company to get started.</MudText>
             }
@@ -49,7 +50,7 @@
                                  Target="_blank"
                                  Rel="noopener noreferrer">
                             Visit Website
-                            <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" />
+                            <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small"/>
                         </MudLink>
                     }
                 </CellTemplate>
@@ -58,8 +59,14 @@
             <TemplateColumn>
                 <CellTemplate>
                     <MudStack Row Justify="Justify.FlexEnd">
-                        <MudButton OnClick="@(() => EditCompanyAsync(context.Item))" Size="Size.Small" Variant="Variant.Filled" Color="Color.Tertiary" StartIcon="@Icons.Material.Filled.Edit">Edit</MudButton>
-                        <MudButton OnClick="@(() => DeleteCompanyAsync(context.Item))" Size="Size.Small" Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete">Delete</MudButton>
+                        <MudButton OnClick="@(() => EditCompanyAsync(context.Item))" Size="Size.Small"
+                                   Variant="Variant.Filled" Color="Color.Tertiary"
+                                   StartIcon="@Icons.Material.Filled.Edit">Edit
+                        </MudButton>
+                        <MudButton OnClick="@(() => DeleteCompanyAsync(context.Item))" Size="Size.Small"
+                                   Variant="Variant.Filled" Color="Color.Error"
+                                   StartIcon="@Icons.Material.Filled.Delete">Delete
+                        </MudButton>
                     </MudStack>
                 </CellTemplate>
             </TemplateColumn>

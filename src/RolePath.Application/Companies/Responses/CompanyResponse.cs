@@ -1,4 +1,4 @@
-﻿namespace RolePath.Application.Companies;
+﻿namespace RolePath.Application.Companies.Responses;
 
 public sealed record CompanyResponse(
     Guid Id,

@@ -19,15 +19,15 @@ public static class DependencyInjection
     {
         services.AddInfrastructure(configuration);
         services.AddApplication();
-        
+
         services.AddEndpointsApiExplorer();
         services.AddSwaggerGen();
-        
+
         services.AddScoped<ICompanyService, CompanyService>();
-        
+
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();
-        
+
         services.AddHttpLogging(options =>
         {
             options.LoggingFields =
@@ -38,22 +38,22 @@ public static class DependencyInjection
 
             options.CombineLogs = true;
         });
-        
+
         services.AddOptions<JwtOptions>()
             .BindConfiguration(JwtOptions.SectionName)
-            .Validate(options => 
-                !string.IsNullOrWhiteSpace(options.Issuer) &&
-                !string.IsNullOrWhiteSpace(options.Audience)&&
-                !string.IsNullOrWhiteSpace(options.PublicKeyPath),
+            .Validate(options =>
+                    !string.IsNullOrWhiteSpace(options.Issuer) &&
+                    !string.IsNullOrWhiteSpace(options.Audience) &&
+                    !string.IsNullOrWhiteSpace(options.PublicKeyPath),
                 "Jwt issuer, audience and public key path are required.")
             .ValidateOnStart();
-        
+
         AddAuthentication(services, configuration);
-        
+
         return services;
     }
 
-    private static void AddAuthentication(IServiceCollection services,  IConfiguration configuration)
+    private static void AddAuthentication(IServiceCollection services, IConfiguration configuration)
     {
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -109,7 +109,7 @@ public static class DependencyInjection
                     }
                 };
             });
-        
+
         services.AddAuthorization();
     }
 }

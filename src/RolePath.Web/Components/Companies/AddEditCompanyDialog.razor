@@ -1,12 +1,11 @@
-﻿
-<MudDialog  Style="width: stretch">
+﻿<MudDialog Style="width: stretch">
     <TitleContent>
         <MudText Typo="Typo.h6">
             @(IsEditMode ? "Edit company" : "Add company")
         </MudText>
     </TitleContent>
     <DialogContent>
-        
+
         <MudForm @ref="_form"
                  Model="@_model"
                  Validation="@ValidateFieldAsync">

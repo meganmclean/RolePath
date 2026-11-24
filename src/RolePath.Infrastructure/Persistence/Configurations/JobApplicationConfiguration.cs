@@ -6,12 +6,12 @@ using RolePath.Infrastructure.Identity;
 
 namespace RolePath.Infrastructure.Persistence.Configurations;
 
-public class JobApplicationConfiguration: IEntityTypeConfiguration<JobApplication>
+public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplication>
 {
     public void Configure(EntityTypeBuilder<JobApplication> builder)
     {
         builder.ToTable("JobApplications");
-        
+
         builder.HasKey(application => application.Id);
 
         builder.Property(application => application.UserId)
@@ -23,10 +23,10 @@ public class JobApplicationConfiguration: IEntityTypeConfiguration<JobApplicatio
         builder.Property(application => application.JobTitle)
             .IsRequired()
             .HasMaxLength(150);
-        
+
         builder.Property(application => application.JobUrl)
             .HasMaxLength(2048);
-        
+
         builder.Property(application => application.Location)
             .HasMaxLength(200);
 
@@ -34,7 +34,7 @@ public class JobApplicationConfiguration: IEntityTypeConfiguration<JobApplicatio
             .HasConversion<string>()
             .HasMaxLength(20)
             .HasDefaultValue(WorkArrangement.Unspecified);
-        
+
         builder.Property(application => application.EmploymentType)
             .HasConversion<string>()
             .HasMaxLength(20)
@@ -57,29 +57,29 @@ public class JobApplicationConfiguration: IEntityTypeConfiguration<JobApplicatio
         builder.Property(application => application.SalaryPeriod)
             .HasConversion<string>()
             .HasMaxLength(20);
-        
+
         builder.Property(application => application.Notes)
             .HasMaxLength(10000);
-        
+
         builder.Property(application => application.IsArchived)
             .IsRequired()
             .HasDefaultValue(false);
 
         builder.Property(application => application.CreatedAtUtc)
             .IsRequired();
-        
+
         builder.Property(application => application.UpdatedAtUtc)
             .IsRequired();
-        
+
         builder.Property(application => application.Version)
             .IsRequired()
             .IsConcurrencyToken();
-        
+
         builder.HasOne<ApplicationUser>()
             .WithMany()
             .HasForeignKey(application => application.UserId)
             .OnDelete(DeleteBehavior.Restrict);
-        
+
         builder.HasOne(application => application.Company)
             .WithMany(company => company.JobApplications)
             .HasForeignKey(application => application.CompanyId)

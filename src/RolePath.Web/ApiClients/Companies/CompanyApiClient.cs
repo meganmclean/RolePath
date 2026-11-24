@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using RolePath.Application.Companies;
+using RolePath.Application.Companies.Responses;
 
 namespace RolePath.Web.ApiClients.Companies;
 
@@ -73,7 +74,7 @@ public class CompanyApiClient : ICompanyApiClient
         {
             if (!response.IsSuccessStatusCode && !(allowNotFound && response.StatusCode == HttpStatusCode.NotFound))
                 await ApiResponseHandler.EnsureSuccessAsync(response, ct);
-            
+
             return response;
         }
         catch

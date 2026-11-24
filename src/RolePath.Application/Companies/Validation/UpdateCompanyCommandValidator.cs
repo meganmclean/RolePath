@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using RolePath.Application.Common.Validation;
 
 namespace RolePath.Application.Companies.Validation;
 
@@ -13,7 +14,7 @@ public class UpdateCompanyCommandValidator : AbstractValidator<UpdateCompanyComm
         RuleFor(x => x.WebsiteUrl)
             .NotEmpty()
             .MaximumLength(2048)
-            .Must(CompanyValidationRules.BeAnAbsoluteHttpOrHttpsUrl)
+            .Must(UrlValidationRules.BeAnAbsoluteHttpOrHttpsUrl)
             .WithMessage("Website URL must be a valid absolute HTTP or HTTPS URL.")
             .When(x => x.WebsiteUrl is not null);
 

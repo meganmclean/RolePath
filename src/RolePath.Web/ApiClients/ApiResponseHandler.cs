@@ -15,7 +15,6 @@ public static class ApiResponseHandler
         var mediaType = response.Content.Headers.ContentType?.MediaType;
 
         if (mediaType is "application/problem+json" or "application/json")
-        {
             try
             {
                 problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
@@ -24,8 +23,7 @@ public static class ApiResponseHandler
             {
                 // Fall back to HTTP status code
             }
-        }
-        
+
         var code = problem?.Extensions.TryGetValue("code", out var codeValue) == true
             ? codeValue?.ToString()
             : null;
@@ -33,17 +31,14 @@ public static class ApiResponseHandler
         Dictionary<string, string[]>? errors = null;
 
         if (problem?.Extensions.TryGetValue(
-                "errors", out var errorValues) == true && 
+                "errors", out var errorValues) == true &&
             errorValues is JsonElement { ValueKind: JsonValueKind.Object } element)
-        {
             errors = element.Deserialize<Dictionary<string, string[]>>();
-        }
 
         throw new ApiException(
             response.StatusCode,
-            problem?.Detail ?? problem?.Title ?? $"API request failed ({(int)response.StatusCode}).", 
-            code, 
+            problem?.Detail ?? problem?.Title ?? $"API request failed ({(int)response.StatusCode}).",
+            code,
             errors);
     }
-
 }

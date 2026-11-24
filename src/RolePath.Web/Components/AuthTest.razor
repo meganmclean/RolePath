@@ -7,7 +7,7 @@
 
 @code {
     private string value = string.Empty;
-    
+
     [Inject]
     IDelegatedTokenService TokenService { get; set; }
 
@@ -18,11 +18,8 @@
     {
         var authState = await authStateProvider.GetAuthenticationStateAsync();
         var user = authState.User;
-        
+
         value = TokenService.GenerateToken(user.Identity?.Name);
-        
-       
-        
     }
 
 }

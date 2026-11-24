@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RolePath.Api.Tests.Infrastructure;
 using RolePath.Api.Tests.Helpers;
 using RolePath.Application.Companies;
+using RolePath.Application.Companies.Responses;
 using RolePath.Infrastructure.Persistence;
 
 namespace RolePath.Api.Tests.Endpoints;

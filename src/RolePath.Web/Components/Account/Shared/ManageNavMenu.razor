@@ -1,6 +1,5 @@
 ﻿@using Microsoft.AspNetCore.Identity
 @using RolePath.Infrastructure.Identity
-
 @inject SignInManager<ApplicationUser> SignInManager
 
 <ul class="nav nav-pills flex-column">
@@ -37,4 +36,5 @@
     {
         hasExternalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();
     }
+
 }
