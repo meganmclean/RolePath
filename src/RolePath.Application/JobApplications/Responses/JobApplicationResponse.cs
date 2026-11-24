@@ -1,6 +1,6 @@
 ﻿using RolePath.Domain.Enums;
 
-namespace RolePath.Application.JobApplications;
+namespace RolePath.Application.JobApplications.Responses;
 
 public record JobApplicationResponse(
     Guid Id,

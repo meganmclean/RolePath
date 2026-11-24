@@ -1,4 +1,6 @@
-﻿namespace RolePath.Application.Companies;
+﻿using RolePath.Application.Companies.Responses;
+
+namespace RolePath.Application.Companies;
 
 public interface ICompanyService
 {

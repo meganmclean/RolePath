@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using RolePath.Api.Authentication;
 using RolePath.Api.Filters;
 using RolePath.Application.Companies;
+using RolePath.Application.Companies.Responses;
 
 namespace RolePath.Api.Endpoints;
 

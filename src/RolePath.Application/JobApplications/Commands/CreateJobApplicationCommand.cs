@@ -14,4 +14,4 @@ public record CreateJobApplicationCommand(
     decimal? SalaryMax, 
     string? SalaryCurrency, 
     SalaryPeriod? SalaryPeriod, 
-    string? Notes);
+    string? Notes) : IJobApplicationDetailsCommand;

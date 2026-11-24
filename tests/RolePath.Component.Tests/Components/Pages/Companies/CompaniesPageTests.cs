@@ -9,6 +9,7 @@ using MudBlazor.Services;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using RolePath.Application.Companies;
+using RolePath.Application.Companies.Responses;
 using RolePath.Component.Tests.TestInfrastructure;
 using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.Components.Companies;

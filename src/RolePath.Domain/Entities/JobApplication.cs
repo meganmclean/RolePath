@@ -32,10 +32,10 @@ public class JobApplication
     
     public string? SalaryCurrency { get; set; }
     
-    public SalaryPeriod SalaryPeriod { get; set; }
+    public SalaryPeriod? SalaryPeriod { get; set; }
     
     public string? Notes { get; set; }
-    
+
     public bool IsArchived { get; set; }
     
     public DateTime CreatedAtUtc { get; set; }

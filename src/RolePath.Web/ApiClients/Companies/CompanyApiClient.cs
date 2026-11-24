@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using RolePath.Application.Companies;
+using RolePath.Application.Companies.Responses;
 
 namespace RolePath.Web.ApiClients.Companies;
 

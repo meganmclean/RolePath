@@ -15,4 +15,4 @@ public record UpdateJobApplicationCommand(
     string? SalaryCurrency, 
     SalaryPeriod? SalaryPeriod, 
     string? Notes,
-    Guid Version);
+    Guid Version) : IJobApplicationDetailsCommand;

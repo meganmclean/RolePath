@@ -1,7 +1,9 @@
 ﻿using System.Linq.Expressions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Companies;
+using RolePath.Application.Companies.Responses;
 using RolePath.Domain.Entities;
 using RolePath.Infrastructure.Persistence;
 
@@ -70,7 +72,7 @@ public class CompanyService : ICompanyService
         var company = await dbContext.Companies.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId, ct);
 
         if (company is null)
-            return null;
+            throw new CompanyNotFoundException();
         
         var name = command.Name.Trim();
         var normalisedName = CompanyNameNormaliser.Normalise(name);

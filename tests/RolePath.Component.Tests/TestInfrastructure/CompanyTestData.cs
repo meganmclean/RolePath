@@ -1,5 +1,6 @@
 ﻿using System;
 using RolePath.Application.Companies;
+using RolePath.Application.Companies.Responses;
 
 namespace RolePath.Component.Tests.TestInfrastructure;
 

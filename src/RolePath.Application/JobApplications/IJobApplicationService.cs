@@ -1,4 +1,7 @@
-﻿using RolePath.Application.JobApplications.Commands;
+﻿using RolePath.Application.Common.Pagination;
+using RolePath.Application.JobApplications.Commands;
+using RolePath.Application.JobApplications.Queries;
+using RolePath.Application.JobApplications.Responses;
 
 namespace RolePath.Application.JobApplications;
 
