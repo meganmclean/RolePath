@@ -9,7 +9,7 @@ public partial class AccountMenu
 
     [Inject]
     private NavigationManager NavigationManager { get; set; }
-    
+
     protected override void OnInitialized()
     {
         currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);

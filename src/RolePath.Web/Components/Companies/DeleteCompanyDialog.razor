@@ -6,17 +6,19 @@
     </TitleContent>
     <DialogContent>
         Are you sure you want to delete <strong>@CompanyName</strong>?
-        
+
         @if (!string.IsNullOrWhiteSpace(_errorMessage))
         {
             <MudAlert Severity="Severity.Error" Class="mt-3">
                 @_errorMessage
             </MudAlert>
         }
-        
+
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel" Disabled="_isDeleting">Cancel</MudButton>
-        <MudButton OnClick="DeleteAsync" Disabled="_isDeleting" Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete">Delete</MudButton>
+        <MudButton OnClick="DeleteAsync" Disabled="_isDeleting" Variant="Variant.Filled" Color="Color.Error"
+                   StartIcon="@Icons.Material.Filled.Delete">Delete
+        </MudButton>
     </DialogActions>
 </MudDialog>

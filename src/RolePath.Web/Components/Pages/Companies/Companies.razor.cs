@@ -1,7 +1,6 @@
 ﻿using System.Net;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using RolePath.Application.Companies;
 using RolePath.Application.Companies.Responses;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
@@ -11,9 +10,9 @@ namespace RolePath.Web.Components.Pages.Companies;
 
 public partial class Companies
 {
-    private bool _isLoading;
-    private string _errorMessage;
     private IReadOnlyList<CompanyResponse> _companies = [];
+    private string _errorMessage;
+    private bool _isLoading;
 
     [Inject]
     private ICompanyApiClient CompanyApiClient { get; set; } = default!;
@@ -23,8 +22,11 @@ public partial class Companies
 
     [Inject]
     private ILogger<Companies> Logger { get; set; } = default!;
-    
-    protected override async Task OnInitializedAsync() => await LoadCompaniesAsync();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCompaniesAsync();
+    }
 
     private async Task LoadCompaniesAsync()
     {
@@ -64,7 +66,7 @@ public partial class Companies
             _isLoading = false;
         }
     }
-    
+
     private async Task HandleApiErrorAsync(ApiException ex)
     {
         switch (ex.StatusCode)
@@ -100,8 +102,8 @@ public partial class Companies
         var dialog = await DialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters);
 
         var result = await dialog.Result;
-        
-        if (result is {Canceled: false})
+
+        if (result is { Canceled: false })
             await LoadCompaniesAsync();
     }
 

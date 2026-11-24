@@ -10,13 +10,13 @@ public class JobApplicationQueryValidator : AbstractValidator<JobApplicationQuer
         RuleFor(x => x.Search)
             .MaximumLength(200)
             .WithMessage("Search cannot be longer than 200 characters.");
-        
+
         RuleFor(x => x.Status)
             .IsInEnum();
-        
+
         RuleFor(x => x.SortBy)
             .IsInEnum();
-        
+
         RuleFor(x => x.PageNumber)
             .GreaterThan(0)
             .WithMessage("Page Number must be greater than 0.");

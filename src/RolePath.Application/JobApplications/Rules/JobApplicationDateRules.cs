@@ -17,7 +17,7 @@ public static class JobApplicationDateRules
     {
         if (!RequiresAppliedOn(status))
             return true;
-        
+
         return appliedOn.HasValue && appliedOn.Value <= today;
     }
 }

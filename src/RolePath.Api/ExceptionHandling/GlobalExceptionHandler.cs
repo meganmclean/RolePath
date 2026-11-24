@@ -30,16 +30,16 @@ public class GlobalExceptionHandler : IExceptionHandler
 
             CompanyNotFoundException =>
                 (StatusCodes.Status404NotFound, "Company not found", "company_not_found"),
-            
+
             ConcurrencyConflictException =>
-                (StatusCodes.Status409Conflict,  "Concurrency conflict", "concurrency_conflict"),
-            
-            JobApplicationNotFoundException => 
+                (StatusCodes.Status409Conflict, "Concurrency conflict", "concurrency_conflict"),
+
+            JobApplicationNotFoundException =>
                 (StatusCodes.Status404NotFound, "Job application not found", "job_application_not_found"),
-            
-            InvalidJobApplicationException => 
+
+            InvalidJobApplicationException =>
                 (StatusCodes.Status400BadRequest, "Invalid job application", "invalid_job_application"),
-            
+
             _ => (0, null, null)
         };
 

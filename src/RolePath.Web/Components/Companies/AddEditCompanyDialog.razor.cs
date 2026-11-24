@@ -11,6 +11,15 @@ namespace RolePath.Web.Components.Companies;
 
 public partial class AddEditCompanyDialog
 {
+    private string? _errorMessage;
+
+    private MudForm _form = default!;
+    private bool _initialised;
+    private bool _isSaving;
+    private CompanyFormModel _model = new();
+
+    private Dictionary<string, string[]> _serverErrors = [];
+
     [Inject]
     private ICompanyApiClient CompanyApiClient { get; set; } = default!;
 
@@ -29,14 +38,6 @@ public partial class AddEditCompanyDialog
     [Parameter]
     public CompanyResponse? Company { get; set; }
 
-    private MudForm _form = default!;
-    private CompanyFormModel _model = new();
-
-    private Dictionary<string, string[]> _serverErrors = [];
-    private string? _errorMessage;
-    private bool _isSaving;
-    private bool _initialised;
-    
     private bool IsEditMode => Company is not null;
 
     protected override void OnParametersSet()
@@ -45,7 +46,6 @@ public partial class AddEditCompanyDialog
             return;
 
         if (Company is not null)
-        {
             _model = new CompanyFormModel
             {
                 Name = Company.Name,
@@ -53,7 +53,6 @@ public partial class AddEditCompanyDialog
                 Location = Company.Location,
                 Notes = Company.Notes
             };
-        }
 
         _initialised = true;
     }
@@ -107,16 +106,12 @@ public partial class AddEditCompanyDialog
             CompanyResponse result;
 
             if (Company is not null)
-            {
                 result = await CompanyApiClient.UpdateAsync(
                     Company.Id,
                     ToUpdateCommand());
-            }
             else
-            {
                 result = await CompanyApiClient.CreateAsync(
                     ToCreateCommand());
-            }
 
             MudDialog.Close(DialogResult.Ok(result));
         }
@@ -166,7 +161,8 @@ public partial class AddEditCompanyDialog
                 break;
 
             case HttpStatusCode.Unauthorized:
-                _errorMessage = "Your session is no longer valid. Please sign in again.";;
+                _errorMessage = "Your session is no longer valid. Please sign in again.";
+                ;
                 break;
 
             case HttpStatusCode.NotFound:
@@ -186,21 +182,33 @@ public partial class AddEditCompanyDialog
         _serverErrors.Remove(propertyName);
     }
 
-    private CreateCompanyCommand ToCreateCommand() =>
-        new(
+    private CreateCompanyCommand ToCreateCommand()
+    {
+        return new CreateCompanyCommand(
             _model.Name,
             NormaliseOptionalUrl(_model.WebsiteUrl),
             _model.Location,
             _model.Notes);
+    }
 
-    private UpdateCompanyCommand ToUpdateCommand() =>
-        new(
+    private UpdateCompanyCommand ToUpdateCommand()
+    {
+        return new UpdateCompanyCommand(
             _model.Name,
             NormaliseOptionalUrl(_model.WebsiteUrl),
             _model.Location,
             _model.Notes);
+    }
 
-    private void Cancel() => MudDialog.Cancel();
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+
+    private static string? NormaliseOptionalUrl(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
 
     private sealed class CompanyFormModel
     {
@@ -209,7 +217,4 @@ public partial class AddEditCompanyDialog
         public string? Location { get; set; }
         public string? Notes { get; set; }
     }
-    
-    private static string? NormaliseOptionalUrl(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

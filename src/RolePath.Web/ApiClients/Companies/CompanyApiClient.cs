@@ -74,7 +74,7 @@ public class CompanyApiClient : ICompanyApiClient
         {
             if (!response.IsSuccessStatusCode && !(allowNotFound && response.StatusCode == HttpStatusCode.NotFound))
                 await ApiResponseHandler.EnsureSuccessAsync(response, ct);
-            
+
             return response;
         }
         catch

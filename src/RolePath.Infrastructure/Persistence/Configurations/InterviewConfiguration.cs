@@ -14,7 +14,7 @@ public class InterviewConfiguration : IEntityTypeConfiguration<Interview>
                 "CK_Interviews_DurationMinutes",
                 "DurationMinutes BETWEEN 1 AND 480");
         });
-        
+
         builder.HasKey(interview => interview.Id);
 
         builder.Property(interview => interview.InterviewType)
@@ -27,10 +27,10 @@ public class InterviewConfiguration : IEntityTypeConfiguration<Interview>
 
         builder.Property(interview => interview.DurationMinutes)
             .IsRequired(false);
-        
+
         builder.Property(interview => interview.Interviewer)
             .HasMaxLength(200);
-        
+
         builder.Property(interview => interview.LocationOrMeetingUrl)
             .HasMaxLength(2048);
 
@@ -41,18 +41,18 @@ public class InterviewConfiguration : IEntityTypeConfiguration<Interview>
 
         builder.Property(interview => interview.Notes)
             .HasMaxLength(5000);
-        
+
         builder.Property(interview => interview.CreatedAtUtc)
             .IsRequired();
-        
+
         builder.Property(interview => interview.UpdatedAtUtc)
             .IsRequired();
-        
+
         builder.HasOne(interview => interview.JobApplication)
             .WithMany(application => application.Interviews)
             .HasForeignKey(interview => interview.JobApplicationId)
             .OnDelete(DeleteBehavior.Cascade);
-        
+
         // Support for querying scheduled interviews
         builder.HasIndex(interview => interview.ScheduledStartUtc);
     }

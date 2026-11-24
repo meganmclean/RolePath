@@ -14,7 +14,7 @@ public static partial class JobApplicationMapper
 
     public static partial IQueryable<JobApplicationResponse> ProjectToResponse(
         this IQueryable<JobApplication> applications);
-    
+
     // Ignore the properties that need to be managed directly by the service.
     [MapperIgnoreTarget(nameof(JobApplication.Id))]
     [MapperIgnoreTarget(nameof(JobApplication.UserId))]
@@ -29,7 +29,7 @@ public static partial class JobApplicationMapper
     [MapperIgnoreTarget(nameof(JobApplication.FollowUps))]
     public static partial JobApplication CreateCommandToEntity(
         CreateJobApplicationCommand command);
-    
+
     [MapperIgnoreTarget(nameof(JobApplication.Id))]
     [MapperIgnoreTarget(nameof(JobApplication.UserId))]
     [MapperIgnoreTarget(nameof(JobApplication.Company))]

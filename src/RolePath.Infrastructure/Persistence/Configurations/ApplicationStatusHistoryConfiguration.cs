@@ -9,12 +9,12 @@ public class ApplicationStatusHistoryConfiguration : IEntityTypeConfiguration<Ap
     public void Configure(EntityTypeBuilder<ApplicationStatusHistory> builder)
     {
         builder.ToTable("ApplicationStatusHistories");
-        
+
         builder.HasKey(history => history.Id);
 
         builder.Property(history => history.JobApplicationId)
             .IsRequired();
-        
+
         builder.Property(history => history.FromStatus)
             .HasConversion<string>()
             .HasMaxLength(20);

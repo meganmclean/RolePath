@@ -1,25 +1,25 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <UserSecretsId>aspnet-RolePath_Web-163f0961-e683-4f9d-89da-17b991c63016</UserSecretsId>
-    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
-  </PropertyGroup>
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <UserSecretsId>aspnet-RolePath_Web-163f0961-e683-4f9d-89da-17b991c63016</UserSecretsId>
+        <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.15" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15" />
-    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
-    <PackageReference Include="MudBlazor" Version="9.14.0" />
-  </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.15"/>
+        <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15"/>
+        <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0"/>
+        <PackageReference Include="MudBlazor" Version="9.14.0"/>
+    </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\RolePath.Application\RolePath.Application.csproj" />
-    <ProjectReference Include="..\RolePath.Infrastructure\RolePath.Infrastructure.csproj" />
-  </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\RolePath.Application\RolePath.Application.csproj"/>
+        <ProjectReference Include="..\RolePath.Infrastructure\RolePath.Infrastructure.csproj"/>
+    </ItemGroup>
 
 </Project>

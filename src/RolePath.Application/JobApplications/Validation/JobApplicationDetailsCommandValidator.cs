@@ -4,14 +4,15 @@ using RolePath.Application.JobApplications.Commands;
 
 namespace RolePath.Application.JobApplications.Validation;
 
-public abstract class JobApplicationDetailsCommandValidator<T> : AbstractValidator<T> where T : IJobApplicationDetailsCommand
+public abstract class JobApplicationDetailsCommandValidator<T> : AbstractValidator<T>
+    where T : IJobApplicationDetailsCommand
 {
     protected JobApplicationDetailsCommandValidator()
     {
         RuleFor(x => x.CompanyId)
             .NotEmpty()
             .WithMessage("Company Id is required");
-        
+
         RuleFor(x => x.JobTitle)
             .Cascade(CascadeMode.Stop)
             .NotEmpty()
@@ -34,7 +35,7 @@ public abstract class JobApplicationDetailsCommandValidator<T> : AbstractValidat
 
         RuleFor(x => x.EmploymentType)
             .IsInEnum();
-        
+
         RuleFor(x => x.AppliedOn)
             .LessThanOrEqualTo(_ => DateOnly.FromDateTime(DateTime.Today))
             .When(x => x.AppliedOn.HasValue)
@@ -49,7 +50,7 @@ public abstract class JobApplicationDetailsCommandValidator<T> : AbstractValidat
             .GreaterThanOrEqualTo(0)
             .WithMessage("Salary Max must be non-negative.")
             .When(x => x.SalaryMax.HasValue);
-        
+
         RuleFor(x => x.SalaryMax)
             .GreaterThanOrEqualTo(x => x.SalaryMin!.Value)
             .When(x => x.SalaryMin.HasValue && x.SalaryMax.HasValue)
@@ -64,10 +65,10 @@ public abstract class JobApplicationDetailsCommandValidator<T> : AbstractValidat
             .Matches("^[A-Za-z]{3}$")
             .When(x => !string.IsNullOrEmpty(x.SalaryCurrency))
             .WithMessage("Salary Currency must be a three-letter code.");
-        
+
         RuleFor(x => x.SalaryPeriod)
             .IsInEnum();
-        
+
         RuleFor(x => x.SalaryPeriod)
             .NotNull()
             .When(x => x.SalaryMin.HasValue || x.SalaryMax.HasValue)

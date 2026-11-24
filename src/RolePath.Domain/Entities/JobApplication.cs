@@ -11,7 +11,7 @@ public class JobApplication
     public Guid CompanyId { get; set; }
 
     public Company Company { get; set; } = null!;
-    
+
     public string JobTitle { get; set; }
 
     public string? JobUrl { get; set; }
@@ -27,21 +27,21 @@ public class JobApplication
     public DateOnly? AppliedOn { get; set; }
 
     public decimal? SalaryMin { get; set; }
-    
+
     public decimal? SalaryMax { get; set; }
-    
+
     public string? SalaryCurrency { get; set; }
-    
+
     public SalaryPeriod? SalaryPeriod { get; set; }
-    
+
     public string? Notes { get; set; }
 
     public bool IsArchived { get; set; }
-    
+
     public DateTime CreatedAtUtc { get; set; }
-    
+
     public DateTime UpdatedAtUtc { get; set; }
-    
+
     public Guid Version { get; set; }
 
     public ICollection<ApplicationStatusHistory> StatusHistory { get; set; } = new List<ApplicationStatusHistory>();

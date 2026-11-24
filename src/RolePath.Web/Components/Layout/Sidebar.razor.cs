@@ -9,7 +9,7 @@ public partial class Sidebar : ComponentBase
 
     [Inject]
     private NavigationManager NavigationManager { get; set; }
-    
+
     protected override void OnInitialized()
     {
         currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
@@ -26,5 +26,4 @@ public partial class Sidebar : ComponentBase
     {
         NavigationManager.LocationChanged -= OnLocationChanged;
     }
-    
 }

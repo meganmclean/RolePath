@@ -1,7 +1,6 @@
 ﻿using System.Net;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using RolePath.Application.Companies;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
 
@@ -9,9 +8,9 @@ namespace RolePath.Web.Components.Companies;
 
 public partial class DeleteCompanyDialog : ComponentBase
 {
-    private bool _isDeleting;
     private string? _errorMessage;
-    
+    private bool _isDeleting;
+
     [Inject]
     private ICompanyApiClient CompanyApiClient { get; set; } = default!;
 
@@ -20,18 +19,20 @@ public partial class DeleteCompanyDialog : ComponentBase
 
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
-    
-    [Parameter, EditorRequired]
+
+    [Parameter]
+    [EditorRequired]
     public Guid CompanyId { get; set; }
-    
-    [Parameter, EditorRequired]
+
+    [Parameter]
+    [EditorRequired]
     public string CompanyName { get; set; }
-    
+
     private async Task DeleteAsync()
     {
         if (_isDeleting)
             return;
-        
+
         _isDeleting = true;
         _errorMessage = null;
 
@@ -72,6 +73,9 @@ public partial class DeleteCompanyDialog : ComponentBase
             _isDeleting = false;
         }
     }
-    
-    private void Cancel() => MudDialog.Cancel();
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
 }

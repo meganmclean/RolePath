@@ -3,7 +3,8 @@
 public partial class MainLayout
 {
     private bool drawerOpen = true;
-    private bool isDarkMode = false;
+    private bool isDarkMode;
+
     private void DrawerToggle()
     {
         drawerOpen = !drawerOpen;

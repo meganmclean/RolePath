@@ -1,8 +1,6 @@
 using System.Security.Claims;
 using RolePath.Api;
 using RolePath.Api.Endpoints;
-using RolePath.Application;
-using RolePath.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,4 +41,6 @@ app.MapGet("/api/v1/auth/me", (ClaimsPrincipal user) =>
 
 app.Run();
 
-public partial class Program { }
+public partial class Program
+{
+}

@@ -23,11 +23,11 @@ public static class DependencyInjection
     {
         services.AddRazorComponents()
             .AddInteractiveServerComponents();
-        
+
         services.AddMudServices();
-        
+
         services.AddInfrastructure(configuration);
-        
+
         services.AddCascadingAuthenticationState();
         services.AddScoped<IdentityRedirectManager>();
         services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
@@ -40,7 +40,7 @@ public static class DependencyInjection
             .AddIdentityCookies();
 
         services.AddScoped<AuthenticatedApiRequestFactory>();
-        
+
         services.AddDatabaseDeveloperPageExceptionFilter();
 
         services.AddIdentityCore<ApplicationUser>(options =>
@@ -54,7 +54,7 @@ public static class DependencyInjection
             .AddDefaultTokenProviders();
 
         services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
-        
+
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         var jwt = configuration.GetRequiredSection(JwtOptions.SectionName).Get<JwtOptions>()
                   ?? throw new InvalidOperationException("JWT configuration section is not configured.");
@@ -90,13 +90,13 @@ public static class DependencyInjection
 
         var baseUrl = configuration["RolePathApi:BaseUrl"]
                       ?? throw new InvalidOperationException("RolePath API base URL is not configured.");
-        
+
         services.AddHttpClient<RolePathApiClient>(client => client.BaseAddress = new Uri(baseUrl));
         services.AddHttpClient<ICompanyApiClient, CompanyApiClient>(client => client.BaseAddress = new Uri(baseUrl));
-        
+
         services.AddScoped<IValidator<CreateCompanyCommand>, CreateCompanyCommandValidator>();
         services.AddScoped<IValidator<UpdateCompanyCommand>, UpdateCompanyCommandValidator>();
-        
+
         return services;
     }
 }
