@@ -385,6 +385,56 @@ public class JobApplicationServiceTests
         applicationExists.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task ArchiveOrRestore_UpdatesArchivedStateAndMetadata(bool initialState, bool expectedState)
+    {
+        await using var database = await SqliteTestDbContextFactory.CreateAsync();
+        var context = database.DbContext;
+        
+        var user  = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var company = await CompanyTestSeeder.SeedAsync(context, user.Id, "Lego");
+        
+        var now = DateTime.UtcNow;
+        
+        var application = new JobApplication
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            CompanyId = company.Id,
+            JobTitle = "Software Developer",
+            WorkArrangement = WorkArrangement.Remote,
+            IsArchived = initialState,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now,
+            Version = Guid.NewGuid()
+        };
+        var originalUpdatedAt = now.AddDays(-1);
+        var originalVersion = Guid.NewGuid();
+        
+        context.JobApplications.Add(application);
+        await context.SaveChangesAsync();
+        
+        var service = new JobApplicationService(context);
+
+        var result = initialState
+            ? await service.RestoreAsync(application.Id, user.Id)
+            : await service.ArchiveAsync(application.Id, user.Id);
+        
+        var persisted = await context.JobApplications
+            .AsNoTracking()
+            .SingleAsync(a => a.Id == application.Id);
+        
+        persisted.IsArchived.Should().Be(expectedState);
+        persisted.Version.Should().NotBe(originalVersion);
+        persisted.UpdatedAtUtc.Should().BeAfter(originalUpdatedAt);
+        persisted.ApplicationStatus.Should().Be(ApplicationStatus.Interested);
+        
+        result.IsArchived.Should().Be(expectedState);
+        result.Version.Should().Be(persisted.Version);
+    }
+
     private static CreateJobApplicationCommand CreateApplicationCommand(Guid companyId)
     {
         return new CreateJobApplicationCommand(

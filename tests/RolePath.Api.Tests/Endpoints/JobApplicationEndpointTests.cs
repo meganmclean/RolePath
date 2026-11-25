@@ -8,6 +8,7 @@ using RolePath.Api.Tests.Helpers;
 using RolePath.Api.Tests.Infrastructure;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Responses;
+using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
 
 namespace RolePath.Api.Tests.Endpoints;
@@ -189,8 +190,6 @@ public class JobApplicationEndpointTests
             context.JobApplications.Add(application);
         });
         
-        var originalVersion = application.Version;
-
         var command = new UpdateJobApplicationCommand(
             CompanyId: company.Id,
             JobTitle: "Software Developer",
@@ -220,5 +219,51 @@ public class JobApplicationEndpointTests
 
         var errorCode = (JsonElement)problem.Extensions["code"];
         errorCode.GetString().Should().Be("concurrency_conflict");
+    }
+
+    [Fact]
+    public async Task Archive_WhenApplicationIsActive_ReturnsOk()
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+        
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        
+        var now = DateTime.UtcNow;
+        var application = new JobApplication
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            CompanyId = company.Id,
+            JobTitle = "Software Developer",
+            IsArchived = false,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now,
+            Version = Guid.NewGuid()
+        };
+        
+        var originalVersion = application.Version;
+        
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.Add(company);
+            context.JobApplications.Add(application);
+        });
+        
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
+        
+        var response = await client.PostAsync($"{ApplicationsBaseRoute}/{application.Id}/archive", null);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var result = await response.Content.ReadFromJsonAsync<JobApplicationResponse>();
+        
+        result.Should().NotBeNull();
+        result.Id.Should().Be(application.Id);
+        result.IsArchived.Should().BeTrue();
+        result.UpdatedAtUtc.Should().BeAfter(now);
+        result.Version.Should().NotBe(originalVersion);
     }
 }

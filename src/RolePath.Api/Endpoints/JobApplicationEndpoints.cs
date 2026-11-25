@@ -47,16 +47,16 @@ public static class JobApplicationEndpoints
             .WithName("GetPagedJobApplications");
 
         applications.MapGet("{id:guid}",
-            async Task<Results<Ok<JobApplicationResponse>, NotFound>> (Guid id, IJobApplicationService service,
-                ClaimsPrincipal user, CancellationToken ct) =>
-            {
-                var response = await service.GetByIdAsync(id, user.GetUserId(), ct);
+                async Task<Results<Ok<JobApplicationResponse>, NotFound>> (Guid id, IJobApplicationService service,
+                    ClaimsPrincipal user, CancellationToken ct) =>
+                {
+                    var response = await service.GetByIdAsync(id, user.GetUserId(), ct);
 
-                if (response is null)
-                    return TypedResults.NotFound();
+                    if (response is null)
+                        return TypedResults.NotFound();
 
-                return TypedResults.Ok(response);
-            })
+                    return TypedResults.Ok(response);
+                })
             .WithName("GetJobApplicationById");
 
         applications.MapPost("",
@@ -88,15 +88,37 @@ public static class JobApplicationEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         applications.MapDelete("{id:guid}",
-            async Task<Results<NoContent, NotFound>> (Guid id, IJobApplicationService service, ClaimsPrincipal user,
-                CancellationToken ct) =>
-            {
-                var response = await service.DeleteAsync(id, user.GetUserId(), ct);
-                if(!response)
-                    return TypedResults.NotFound();
-                return TypedResults.NoContent();
-            })
+                async Task<Results<NoContent, NotFound>> (Guid id, IJobApplicationService service, ClaimsPrincipal user,
+                    CancellationToken ct) =>
+                {
+                    var response = await service.DeleteAsync(id, user.GetUserId(), ct);
+                    if (!response)
+                        return TypedResults.NotFound();
+                    return TypedResults.NoContent();
+                })
             .WithName("DeleteJobApplication");
+
+        applications.MapPost("{id:guid}/archive",
+                async Task<Ok<JobApplicationResponse>> (Guid id, IJobApplicationService service, ClaimsPrincipal user,
+                    CancellationToken ct) =>
+                {
+                    var response = await service.ArchiveAsync(id, user.GetUserId(), ct);
+                    return TypedResults.Ok(response);
+                })
+            .WithName("ArchiveJobApplication")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        applications.MapPost("{id:guid}/restore",
+                async Task<Ok<JobApplicationResponse>> (Guid id, IJobApplicationService service, ClaimsPrincipal user,
+                    CancellationToken ct) =>
+                {
+                    var response = await service.RestoreAsync(id, user.GetUserId(), ct);
+                    return TypedResults.Ok(response);
+                })
+            .WithName("RestoreJobApplication")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         return app;
     }
