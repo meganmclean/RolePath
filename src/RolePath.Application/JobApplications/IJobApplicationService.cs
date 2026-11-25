@@ -23,9 +23,9 @@ public interface IJobApplicationService
     Task<JobApplicationResponse> ReopenAsync(Guid id, ReopenApplicationCommand command, string userId,
         CancellationToken ct = default);
 
-    Task<JobApplicationResponse?> ArchiveAsync(Guid id, string userId, CancellationToken ct = default);
+    Task<JobApplicationResponse> ArchiveAsync(Guid id, string userId, CancellationToken ct = default);
 
-    Task<JobApplicationResponse?> RestoreFromArchiveAsync(Guid id, string userId, CancellationToken ct = default);
+    Task<JobApplicationResponse> RestoreAsync(Guid id, string userId, CancellationToken ct = default);
 
     Task<JobApplicationResponse> ChangeStatusAsync(Guid id, ChangeJobApplicationStatusCommand command, string userId,
         CancellationToken ct = default);

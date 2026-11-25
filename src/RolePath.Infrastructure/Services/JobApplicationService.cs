@@ -163,15 +163,61 @@ public class JobApplicationService : IJobApplicationService
         throw new NotImplementedException();
     }
 
-    public async Task<JobApplicationResponse?> ArchiveAsync(Guid id, string userId, CancellationToken ct = default)
+    public async Task<JobApplicationResponse> ArchiveAsync(Guid id, string userId, CancellationToken ct = default)
     {
-        throw new NotImplementedException();
+        var application = await _dbContext.JobApplications
+            .Include(a => a.Company)
+            .FirstOrDefaultAsync(a => a.Id == id && a.UserId == userId, ct);
+        
+        if (application is null)
+            throw new JobApplicationNotFoundException();
+
+        if (application.IsArchived)
+            return JobApplicationMapper.ToResponse(application);
+        
+        application.IsArchived = true;
+        application.UpdatedAtUtc = DateTime.UtcNow;
+        application.Version = Guid.NewGuid();
+
+        try
+        {
+            await _dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException )
+        {
+            throw new ConcurrencyConflictException();
+        }
+        
+        return JobApplicationMapper.ToResponse(application);
     }
 
-    public async Task<JobApplicationResponse?> RestoreFromArchiveAsync(Guid id, string userId,
+    public async Task<JobApplicationResponse> RestoreAsync(Guid id, string userId,
         CancellationToken ct = default)
     {
-        throw new NotImplementedException();
+        var application = await _dbContext.JobApplications
+            .Include(a => a.Company)
+            .FirstOrDefaultAsync(a => a.Id == id && a.UserId == userId, ct);
+        
+        if(application is null)
+            throw new JobApplicationNotFoundException();
+        
+        if(!application.IsArchived)
+            return JobApplicationMapper.ToResponse(application);
+        
+        application.IsArchived = false;
+        application.UpdatedAtUtc = DateTime.UtcNow;
+        application.Version = Guid.NewGuid();
+        
+        try
+        {
+            await _dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException )
+        {
+            throw new ConcurrencyConflictException();
+        }
+        
+        return JobApplicationMapper.ToResponse(application);
     }
 
     public async Task<JobApplicationResponse> ChangeStatusAsync(Guid id, ChangeJobApplicationStatusCommand command,
