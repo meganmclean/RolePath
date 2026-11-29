@@ -11,9 +11,12 @@ namespace RolePath.Web.Components.Pages.Companies;
 public partial class Companies
 {
     private IReadOnlyList<CompanyResponse> _companies = [];
-    private string _errorMessage;
+    private string _errorMessage = string.Empty;
     private bool _isLoading;
 
+    [Inject]
+    private NavigationManager NavigationManager { get; set; } = default!;
+    
     [Inject]
     private ICompanyApiClient CompanyApiClient { get; set; } = default!;
 
@@ -67,22 +70,12 @@ public partial class Companies
         }
     }
 
-    private async Task HandleApiErrorAsync(ApiException ex)
+    private void OnRowClick(DataGridRowClickEventArgs<CompanyResponse> args)
     {
-        switch (ex.StatusCode)
-        {
-            case HttpStatusCode.Unauthorized:
-                _errorMessage = "Your session has expired. Please sign in again.";
-                break;
-            default:
-                Logger.LogWarning("Company API returned {StatusCode}", (int)ex.StatusCode);
-
-                _errorMessage = "Unable to save the company. Please try again.";
-                break;
-        }
+        NavigationManager.NavigateTo($"/companies/{args.Item.Id}");
     }
-
-    private async Task AddCompanyAsync()
+    
+    private async Task ShowAddCompanyAsync()
     {
         var dialog = await DialogService.ShowAsync<AddEditCompanyDialog>("Add Company");
 
@@ -92,7 +85,7 @@ public partial class Companies
             await LoadCompaniesAsync();
     }
 
-    private async Task EditCompanyAsync(CompanyResponse company)
+    private async Task ShowEditCompanyAsync(CompanyResponse company)
     {
         var parameters = new DialogParameters<AddEditCompanyDialog>
         {
@@ -107,7 +100,7 @@ public partial class Companies
             await LoadCompaniesAsync();
     }
 
-    private async Task DeleteCompanyAsync(CompanyResponse company)
+    private async Task ShowDeleteCompanyAsync(CompanyResponse company)
     {
         var parameters = new DialogParameters<DeleteCompanyDialog>
         {

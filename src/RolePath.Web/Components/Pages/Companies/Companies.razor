@@ -1,15 +1,16 @@
 ﻿@page "/companies"
 @using Microsoft.AspNetCore.Authorization
 @using RolePath.Application.Companies.Responses
+
 @attribute [Authorize]
 
-<MudContainer>
-    <MudContainer Class="d-flex justify-content-between my-6" MaxWidth="MaxWidth.ExtraLarge">
+<MudContainer Class="mt-5">
+    <MudStack Row Spacing="3" Class="mb-3">
         <MudText Typo="Typo.h5">Companies</MudText>
-        <MudButton OnClick="@AddCompanyAsync" Variant="Variant.Filled" Color="Color.Primary"
-                   StartIcon="@Icons.Material.Filled.Add">Add Company
+        <MudButton OnClick="@ShowAddCompanyAsync" Variant="Variant.Filled" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add" Class="ml-auto">Add Company
         </MudButton>
-    </MudContainer>
+    </MudStack>
 
     <div>
         @if (!string.IsNullOrWhiteSpace(_errorMessage))
@@ -17,7 +18,7 @@
             <MudAlert Severity="Severity.Error"
                       Variant="Variant.Outlined"
                       Dense="true"
-                      Class="company-error-alert mb-4">
+                      Class="datagrid-error-alert mb-4">
                 <div>
                     <span>@_errorMessage</span>
 
@@ -32,11 +33,11 @@
             </MudAlert>
         }
     </div>
-    <MudDataGrid T="CompanyResponse" Items="@_companies" Loading="_isLoading" Hover="true">
+    <MudDataGrid T="CompanyResponse" Items="@_companies" Loading="_isLoading" Hover="true" RowClick="OnRowClick">
         <NoRecordsContent>
             @if (string.IsNullOrWhiteSpace(_errorMessage))
             {
-                <MudText>There are no companies yet. Add your first company to get started.</MudText>
+                <MudText>There are no companies yet.</MudText>
             }
         </NoRecordsContent>
         <Columns>
@@ -59,11 +60,11 @@
             <TemplateColumn>
                 <CellTemplate>
                     <MudStack Row Justify="Justify.FlexEnd">
-                        <MudButton OnClick="@(() => EditCompanyAsync(context.Item))" Size="Size.Small"
+                        <MudButton OnClick="@(() => ShowEditCompanyAsync(context.Item))" Size="Size.Small"
                                    Variant="Variant.Filled" Color="Color.Tertiary"
                                    StartIcon="@Icons.Material.Filled.Edit">Edit
                         </MudButton>
-                        <MudButton OnClick="@(() => DeleteCompanyAsync(context.Item))" Size="Size.Small"
+                        <MudButton OnClick="@(() => ShowDeleteCompanyAsync(context.Item))" Size="Size.Small"
                                    Variant="Variant.Filled" Color="Color.Error"
                                    StartIcon="@Icons.Material.Filled.Delete">Delete
                         </MudButton>
