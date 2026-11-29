@@ -1,0 +1,75 @@
+﻿@page "/applications"
+
+@using RolePath.Application.JobApplications.Queries
+@using RolePath.Application.JobApplications.Responses
+@using RolePath.Domain.Enums
+
+<MudContainer Class="mt-5">
+    <MudStack Row Spacing="3" Class="mb-3">
+        <MudText Typo="Typo.h5">Job Applications</MudText>
+        <MudButton OnClick="AddApplicationAsync" Class="ml-auto" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Add">Add Application</MudButton>
+    </MudStack>
+    
+    <div>
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <MudAlert Severity="Severity.Error"
+                      Variant="Variant.Outlined"
+                      Dense="true"
+                      Class="datagrid-error-alert mb-4">
+                <div>
+                    <span>@_errorMessage</span>
+                    <MudButton Variant="Variant.Text"
+                               Color="Color.Error"
+                               Size="Size.Small"
+                               OnClick="ReloadAsync"
+                               Disabled="_isLoading">
+                        Try Again
+                    </MudButton>
+                </div>
+            </MudAlert>
+        }
+    </div>
+    
+    <MudStack Row Spacing="3" Class="mb-3">
+        <MudTextField T="string" @bind-Value="_search" Label="Search" Immediate="true" Class="search-input"
+                      DebounceInterval="400" OnDebounceIntervalElapsed="@(_ => OnFilterChanged())"
+                      Clearable="true" Placeholder="Role or Company" />
+
+        <MudSelect T="ApplicationStatus" MultiSelection="true" Label="Status" Clearable="true"
+                   @bind-SelectedValues="_statuses" @bind-SelectedValues:after="OnFilterChanged">
+            @foreach (var status in Enum.GetValues<ApplicationStatus>())
+            {
+                <MudSelectItem T="ApplicationStatus" Value="@status">@Humanise(status)</MudSelectItem>
+            }
+        </MudSelect>
+
+        <MudSelect T="ArchiveFilter" Label="Show" @bind-Value="_archived" @bind-Value:after="OnFilterChanged">
+            <MudSelectItem T="ArchiveFilter" Value="ArchiveFilter.Active">Active</MudSelectItem>
+            <MudSelectItem T="ArchiveFilter" Value="ArchiveFilter.Archived">Archived</MudSelectItem>
+            <MudSelectItem T="ArchiveFilter" Value="ArchiveFilter.All">All</MudSelectItem>
+        </MudSelect>
+    </MudStack>
+
+    <MudDataGrid T="JobApplicationResponse" @ref="_grid" ServerData="LoadServerData"
+                 RowsPerPage="20" Hover="true" Dense="true" RowClick="OnRowClick">
+        <NoRecordsContent>
+            @if (string.IsNullOrWhiteSpace(_errorMessage))
+            {
+                <MudText>There are no Job Applications yet.</MudText>
+            }
+        </NoRecordsContent>
+        <Columns>
+            <PropertyColumn Property="x => x.JobTitle" Title="Role"/>
+            <PropertyColumn Property="x => x.CompanyName" Title="Company"/>
+            <PropertyColumn Property="x => x.Status" Title="Status">
+                <CellTemplate>@Humanise(context.Item.Status)</CellTemplate>
+            </PropertyColumn>
+            <PropertyColumn Property="x => x.Location" Title="Location"/>
+            <PropertyColumn Property="x => x.AppliedOn" Title="Applied"/>
+        </Columns>
+        <PagerContent>
+            <MudDataGridPager T="JobApplicationResponse" PageSizeOptions="new[] { 10, 20, 50 }"/>
+        </PagerContent>
+    </MudDataGrid>
+</MudContainer>
