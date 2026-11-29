@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
+using RolePath.Application.Common;
 using RolePath.Application.Common.Pagination;
 using RolePath.Application.JobApplications.Queries;
 using RolePath.Application.JobApplications.Responses;
@@ -8,6 +9,7 @@ using RolePath.Domain.Enums;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.JobApplications;
 using RolePath.Web.Components.JobApplications;
+using RolePath.Web.Components.Shared;
 
 namespace RolePath.Web.Components.Pages.JobApplications;
 
@@ -19,19 +21,19 @@ public partial class JobApplications : ComponentBase
     private ArchiveFilter _archived = ArchiveFilter.Active;
     private string? _errorMessage;
     private bool _isLoading = true;
-    
+
     [Inject]
     private NavigationManager NavigationManager { get; set; } = default!;
-    
+
     [Inject]
     private IJobApplicationApiClient ApiClient { get; set; } = default!;
 
     [Inject]
-    private IDialogService DialogService { get; set; } = default!;
+    protected IApiCallRunner ApiRunner { get; set; } = default!;
 
     [Inject]
-    private ILogger<JobApplications> Logger { get; set; } = default!;
-    
+    private IDialogService DialogService { get; set; } = default!;
+
     private async Task<GridData<JobApplicationResponse>> LoadServerData(
         GridState<JobApplicationResponse> state, CancellationToken ct = default)
     {
@@ -43,7 +45,7 @@ public partial class JobApplications : ComponentBase
             Archived: _archived,
             SortBy: MapSortBy(sort?.SortBy),
             Descending: sort?.Descending ?? true,
-            PageNumber: state.Page + 1,   // grid is 0-based, API is 1-based
+            PageNumber: state.Page + 1, // grid is 0-based, API is 1-based
             PageSize: state.PageSize);
 
         var result = await GetPagedAsync(query, ct);
@@ -55,53 +57,36 @@ public partial class JobApplications : ComponentBase
         };
     }
 
-    private async Task<PagedResult<JobApplicationResponse>> GetPagedAsync(JobApplicationQuery query, CancellationToken ct = default)
+    private async Task<PagedResult<JobApplicationResponse>> GetPagedAsync(JobApplicationQuery query,
+        CancellationToken ct = default)
     {
         _errorMessage = null;
         _isLoading = true;
-        
+
         try
         {
-            return await ApiClient.GetPagedAsync(query, ct);
-        }
-        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)
-        {
-            _errorMessage = "You do not have permission to access applications.";
-        }
-        catch (UnauthorizedAccessException)
-        {
-            _errorMessage = "Your session is no longer valid. Please sign in again.";
-        }
-        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
-        {
-            _errorMessage = "Your session is no longer valid. Please sign in again.";
-        }
-        catch (HttpRequestException ex)
-        {
-            Logger.LogWarning(ex, "Unable to connect to the Company API");
-            _errorMessage =
-                "Unable to communicate with the server. Please try again.";
+            var result = await ApiRunner.RunAsync(
+                async () => await ApiClient.GetPagedAsync(query, ct),
+                "An unexpected error occurred while fetching the job applications. Please try again.", 
+                MapApiErrors);
+
+            if (result.Succeeded)
+                return result.Value!;
             
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to load companies");
-            _errorMessage =
-                "Unable to load companies. Please try again.";
+            _errorMessage = result.ErrorMessage;
         }
         finally
         {
             _isLoading = false;
             StateHasChanged();
         }
-
-        return new PagedResult<JobApplicationResponse>(new List<JobApplicationResponse>(), 1, query.PageSize, 0);
+        
+        return new PagedResult<JobApplicationResponse>(new List<JobApplicationResponse>(), 1, 20, 0);
     }
 
     private async Task OnFilterChanged()
     {
-        // back to the first page
-        _grid.NavigateTo(0);        
+        _grid.NavigateTo(0);
         await _grid.ReloadServerData();
     }
 
@@ -109,7 +94,7 @@ public partial class JobApplications : ComponentBase
     {
         NavigationManager.NavigateTo($"/applications/{args.Item.Id}");
     }
-    
+
     private static JobApplicationSortBy MapSortBy(string? column) => column switch
     {
         nameof(JobApplicationResponse.CompanyName) => JobApplicationSortBy.CompanyName,
@@ -119,38 +104,41 @@ public partial class JobApplications : ComponentBase
         _ => JobApplicationSortBy.UpdatedAt
     };
 
-    private async Task AddApplicationAsync()
+    private async Task OpenAddDialogAsync()
     {
-        var dialog = await DialogService.ShowAsync<AddEditJobApplicationsDialog>("Add Application");
-
-        var result = await dialog.Result;
-
-        if (result is { Canceled: false })
+        if (await DialogService.ShowAndWaitAsync<AddEditJobApplicationsDialog>("Add Job Application"))
             await ReloadAsync();
     }
 
-    private async Task EditApplicationAsync(JobApplicationResponse application)
+    private async Task OpenEditDialogAsync(JobApplicationResponse application)
     {
         var parameters = new DialogParameters<AddEditJobApplicationsDialog>
         {
             { x => x.Application, application }
         };
-        
-        var dialog = await DialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit Application", parameters);
 
-        var result = await dialog.Result;
+        if (await DialogService.ShowAndWaitAsync<AddEditJobApplicationsDialog>("Edit Job Application", parameters))
+            await ReloadAsync();
+    }
+    
+    private async Task OpenDeleteDialogAsync(JobApplicationResponse application)
+    {
+        var parameters = new DialogParameters<DeleteJobApplicationDialog>
+        {
+            { x => x.ApplicationId, application.Id }
+        };
 
-        if (result is { Canceled: false })
+        if (await DialogService.ShowAndWaitAsync<DeleteJobApplicationDialog>("Delete Job Application", parameters))
             await ReloadAsync();
     }
 
     private async Task ArchiveAsync(JobApplicationResponse application)
     {
         if (application.IsArchived)
-            return; 
-        
+            return;
+
         await ApiClient.ArchiveAsync(application.Id);
-        
+
         await ReloadAsync();
     }
 
@@ -158,26 +146,23 @@ public partial class JobApplications : ComponentBase
     {
         if (!application.IsArchived)
             return;
-        
+
         await ApiClient.RestoreAsync(application.Id);
 
         await ReloadAsync();
     }
-    
-    private async Task DeleteAsync(JobApplicationResponse application)
-    {
-        var parameters = new DialogParameters<DeleteJobApplicationDialog>
-        {
-            { x => x.ApplicationId, application.Id }
-        };
-
-        var dialog = await DialogService.ShowAsync<DeleteJobApplicationDialog>("Delete Application", parameters);
-        
-        var result = await dialog.Result;
-
-        if (result is { Canceled: false })
-            await ReloadAsync(); 
-    }
 
     private async Task ReloadAsync() => await OnFilterChanged();
+
+    private string? MapApiErrors(ApiException ex)
+    {
+        return ex switch
+        {
+            { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.JobApplicationNotFound }
+                => "This job application no longer exists.",
+            { StatusCode: HttpStatusCode.Forbidden } => ApiMessages.Forbidden,
+            { StatusCode: HttpStatusCode.Unauthorized } => ApiMessages.SessionExpired,
+            _ => null
+        };
+    }
 }
