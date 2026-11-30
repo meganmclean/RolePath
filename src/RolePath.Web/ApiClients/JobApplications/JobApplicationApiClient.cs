@@ -1,0 +1,81 @@
+﻿using Microsoft.AspNetCore.WebUtilities;
+using RolePath.Application.Common.Pagination;
+using RolePath.Application.JobApplications.Commands;
+using RolePath.Application.JobApplications.Queries;
+using RolePath.Application.JobApplications.Responses;
+
+namespace RolePath.Web.ApiClients.JobApplications;
+
+public class JobApplicationApiClient : ApiClientBase, IJobApplicationApiClient
+{
+    private const string ApplicationsRoute = "api/v1/applications";
+
+    public JobApplicationApiClient(HttpClient httpClient, AuthenticatedApiRequestFactory requestFactory) : base(
+        httpClient, requestFactory)
+    {
+    }
+
+    public async Task<PagedResult<JobApplicationResponse>> GetPagedAsync(JobApplicationQuery query,
+        CancellationToken ct = default)
+    {
+        return await SendForJsonAsync<PagedResult<JobApplicationResponse>>(HttpMethod.Get, BuildQueryUrl(query),
+            ct: ct);
+    }
+
+    public async Task<JobApplicationResponse?> GetByIdAsync(Guid id, CancellationToken ct = default)
+    {
+        return await SendForJsonOrNullAsync<JobApplicationResponse>(HttpMethod.Get, $"{ApplicationsRoute}/{id}",
+            ct: ct);
+    }
+
+    public async Task<JobApplicationResponse> CreateAsync(CreateJobApplicationCommand command,
+        CancellationToken ct = default)
+    {
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, $"{ApplicationsRoute}", command, ct);
+    }
+
+    public async Task<JobApplicationResponse> UpdateAsync(Guid id, UpdateJobApplicationCommand command,
+        CancellationToken ct = default)
+    {
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Put, $"{ApplicationsRoute}/{id}", command, ct);
+    }
+
+    public async Task DeleteAsync(Guid id, CancellationToken ct = default)
+    {
+        await SendNoContentAsync(HttpMethod.Delete, $"{ApplicationsRoute}/{id}", ct: ct);
+    }
+
+    public async Task<JobApplicationResponse> ArchiveAsync(Guid id, CancellationToken ct = default)
+    {
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, $"{ApplicationsRoute}/{id}/archive",
+            ct: ct);
+    }
+
+    public async Task<JobApplicationResponse> RestoreAsync(Guid id, CancellationToken ct = default)
+    {
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, $"{ApplicationsRoute}/{id}/restore",
+            ct: ct);
+    }
+
+    private static string BuildQueryUrl(JobApplicationQuery query)
+    {
+        var parameters = new List<KeyValuePair<string, string?>>
+        {
+            KeyValuePair.Create<string, string?>("CompanyId", query.CompanyId?.ToString()),
+            KeyValuePair.Create<string, string?>("Archived", query.Archived.ToString()),
+            KeyValuePair.Create<string, string?>("SortBy", query.SortBy.ToString()),
+            KeyValuePair.Create<string, string?>("Descending", query.Descending.ToString()),
+            KeyValuePair.Create<string, string?>("PageNumber", query.PageNumber.ToString()),
+            KeyValuePair.Create<string, string?>("PageSize", query.PageSize.ToString())
+        };
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+            parameters.Add(KeyValuePair.Create<string, string?>("Search", query.Search));
+
+        if (query.Statuses is { Count: > 0 }) 
+            parameters.AddRange(query.Statuses
+                .Select(status => KeyValuePair.Create<string, string?>("Statuses", status.ToString())));
+
+        return QueryHelpers.AddQueryString(ApplicationsRoute, parameters);
+    }
+}

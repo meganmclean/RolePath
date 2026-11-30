@@ -1,5 +1,69 @@
 ﻿@page "/not-found"
+
 @layout MainLayout
 
-<h3>Not Found</h3>
-<p>Sorry, the content you are looking for does not exist.</p>
+<PageTitle>Page Not Found | RolePath</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Medium"
+              Class="d-flex align-center justify-center"
+              Style="min-height: 70vh;">
+
+    <MudPaper Outlined="true"
+              Class="pa-8"
+              Style="width: 100%; max-width: 520px; border-radius: 12px;">
+
+        <MudStack AlignItems="AlignItems.Center"
+                  Spacing="3">
+
+            @* Icon *@
+            <MudAvatar Color="Color.Default"
+                       Size="Size.Large"
+                       Variant="Variant.Outlined">
+                <MudIcon Icon="@Icons.Material.Filled.SearchOff"
+                         Size="Size.Large"
+                         Color="Color.Secondary" />
+            </MudAvatar>
+
+            @* Heading *@
+            <MudText Typo="Typo.overline"
+                     Color="Color.Secondary">
+                404 — Page Not Found
+            </MudText>
+
+            <MudText Typo="Typo.h4"
+                     Align="Align.Center">
+                We couldn't find that page
+            </MudText>
+
+            @* Description *@
+            <MudText Typo="Typo.body1"
+                     Color="Color.Secondary"
+                     Align="Align.Center">
+                The page you're looking for may have been
+                moved, deleted or doesn't exist.
+            </MudText>
+
+            @* Navigation *@
+            <MudStack Row="true"
+                      Justify="Justify.Center"
+                      Wrap="Wrap.Wrap"
+                      Spacing="2"
+                      Class="mt-4">
+
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Home"
+                           Href="/">
+                    Go to dashboard
+                </MudButton>
+
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.List"
+                           Href="/applications">
+                    View applications
+                </MudButton>
+            </MudStack>
+        </MudStack>
+    </MudPaper>
+</MudContainer>

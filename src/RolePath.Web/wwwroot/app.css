@@ -61,16 +61,16 @@ h1:focus {
 
 /************* Companies Page **************/
 
-.company-error-alert .mud-alert-position {
+.datagrid-error-alert .mud-alert-position {
     display: flex;
     align-items: center;
 }
 
-.company-error-alert .mud-alert-message {
+.datagrid-error-alert .mud-alert-message {
     flex: 1 1 auto;
 }
 
-.company-error-alert .company-error-content {
+.datagrid-error-alert .company-error-content {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -78,11 +78,11 @@ h1:focus {
     gap: 1rem;
 }
 
-.company-error-alert .mud-alert-message > div {
+.datagrid-error-alert .mud-alert-message > div {
     display: flex;
     align-items: center;
 }
 
-.company-error-alert .mud-alert-message > div > .mud-button-root {
+.datagrid-error-alert .mud-alert-message > div > .mud-button-root {
     margin-left: auto;
 }

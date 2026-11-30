@@ -17,7 +17,7 @@ public static class ApiResponseHandler
         if (mediaType is "application/problem+json" or "application/json")
             try
             {
-                problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+                problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(ct);
             }
             catch (JsonException)
             {

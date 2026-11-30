@@ -11,18 +11,21 @@ public class JobApplicationQueryValidator : AbstractValidator<JobApplicationQuer
             .MaximumLength(200)
             .WithMessage("Search cannot be longer than 200 characters.");
 
-        RuleFor(x => x.Status)
+        RuleForEach(x => x.Statuses)
             .IsInEnum();
 
+        RuleFor(x => x.Archived)
+            .IsInEnum();
+        
         RuleFor(x => x.SortBy)
             .IsInEnum();
 
         RuleFor(x => x.PageNumber)
-            .GreaterThan(0)
-            .WithMessage("Page Number must be greater than 0.");
+            .InclusiveBetween(1, 50)
+            .WithMessage("Page Number between 1 and 50.");
 
         RuleFor(x => x.PageSize)
-            .Must(size => size is 20 or 50)
-            .WithMessage("Page Size must be 20 or 50.");
+            .InclusiveBetween(1, 100)
+            .WithMessage("Page Size must be between 1 and 100.");
     }
 }

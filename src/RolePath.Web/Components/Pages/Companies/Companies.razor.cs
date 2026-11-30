@@ -1,27 +1,22 @@
 ﻿using System.Net;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
+using RolePath.Application.Common;
 using RolePath.Application.Companies.Responses;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.Components.Companies;
+using RolePath.Web.Components.Shared;
+using RolePath.Web.Routing;
 
 namespace RolePath.Web.Components.Pages.Companies;
 
-public partial class Companies
+public partial class Companies : DataGridPageBase
 {
     private IReadOnlyList<CompanyResponse> _companies = [];
-    private string _errorMessage;
-    private bool _isLoading;
 
     [Inject]
-    private ICompanyApiClient CompanyApiClient { get; set; } = default!;
-
-    [Inject]
-    private IDialogService DialogService { get; set; } = default!;
-
-    [Inject]
-    private ILogger<Companies> Logger { get; set; } = default!;
+    private ICompanyApiClient ApiClient { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -30,84 +25,67 @@ public partial class Companies
 
     private async Task LoadCompaniesAsync()
     {
-        _isLoading = true;
-        _errorMessage = null;
-
+        ErrorMessage = string.Empty;
+        _companies = [];
+        IsLoading = true;
+        
         try
         {
-            _companies = await CompanyApiClient.GetAllAsync();
-        }
-        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)
-        {
-            _errorMessage = "You do not have permission to access companies.";
-        }
-        catch (UnauthorizedAccessException)
-        {
-            _errorMessage = "Your session is no longer valid. Please sign in again.";
-        }
-        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
-        {
-            _errorMessage = "Your session is no longer valid. Please sign in again.";
-        }
-        catch (HttpRequestException ex)
-        {
-            Logger.LogWarning(ex, "Unable to connect to the Company API");
-            _errorMessage =
-                "Unable to communicate with the server. Please try again.";
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to load companies");
-            _errorMessage =
-                "Unable to load companies. Please try again.";
+            var result = await LoadAsync(
+                () => ApiClient.GetAllAsync(),
+                "An unexpected error occurred while loading companies. Please try again.");
+        
+            if(!result.Succeeded)
+            {
+                ErrorMessage = result.ErrorMessage;
+                _companies = [];
+                return;
+            }
+
+            _companies = result.Value!;
         }
         finally
         {
-            _isLoading = false;
+            IsLoading = false;
         }
     }
-
-    private async Task HandleApiErrorAsync(ApiException ex)
+    
+    protected override string? MapApiError(ApiException ex)
     {
-        switch (ex.StatusCode)
+        return ex switch
         {
-            case HttpStatusCode.Unauthorized:
-                _errorMessage = "Your session has expired. Please sign in again.";
-                break;
-            default:
-                Logger.LogWarning("Company API returned {StatusCode}", (int)ex.StatusCode);
-
-                _errorMessage = "Unable to save the company. Please try again.";
-                break;
-        }
+            { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.CompanyNotFound }
+                => "This company no longer exists.",
+            { StatusCode: HttpStatusCode.Forbidden } => ApiMessages.Forbidden,
+            { StatusCode: HttpStatusCode.Unauthorized } => ApiMessages.SessionExpired,
+            _ => null
+        };
     }
 
-    private async Task AddCompanyAsync()
+    private void OnRowClick(DataGridRowClickEventArgs<CompanyResponse> args)
     {
-        var dialog = await DialogService.ShowAsync<AddEditCompanyDialog>("Add Company");
-
-        var result = await dialog.Result;
-
-        if (result is { Canceled: false })
+        NavigationManager.NavigateTo(AppRoutes.Company(args.Item.Id));
+    }
+    
+    private async Task OpenAddDialogAsync()
+    {
+        if(await DialogService.ShowAndWaitAsync<AddEditCompanyDialog>("Add Company"))
             await LoadCompaniesAsync();
     }
 
-    private async Task EditCompanyAsync(CompanyResponse company)
+    private async Task OpenEditDialogAsync(CompanyResponse company)
     {
         var parameters = new DialogParameters<AddEditCompanyDialog>
         {
             { x => x.Company, company }
         };
-
-        var dialog = await DialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters);
-
-        var result = await dialog.Result;
-
-        if (result is { Canceled: false })
+        
+        if(await DialogService.ShowAndWaitAsync<AddEditCompanyDialog>("Edit Company", parameters))
             await LoadCompaniesAsync();
+        
     }
 
-    private async Task DeleteCompanyAsync(CompanyResponse company)
+    private async Task OpenDeleteDialogAsync(CompanyResponse company)
     {
         var parameters = new DialogParameters<DeleteCompanyDialog>
         {
@@ -115,11 +93,7 @@ public partial class Companies
             { x => x.CompanyName, company.Name }
         };
 
-        var dialog = await DialogService.ShowAsync<DeleteCompanyDialog>("Delete Company", parameters);
-
-        var result = await dialog.Result;
-
-        if (result is { Canceled: false })
+        if(await DialogService.ShowAndWaitAsync<DeleteCompanyDialog>("Delete Company", parameters))
             await LoadCompaniesAsync();
     }
 }
