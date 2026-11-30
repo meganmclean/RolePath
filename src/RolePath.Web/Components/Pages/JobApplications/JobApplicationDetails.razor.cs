@@ -6,6 +6,7 @@ using RolePath.Application.JobApplications.Responses;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.JobApplications;
 using RolePath.Web.Components.JobApplications;
+using RolePath.Web.Components.Shared;
 
 namespace RolePath.Web.Components.Pages.JobApplications;
 
@@ -80,11 +81,7 @@ public partial class JobApplicationDetails : ComponentBase
             { x => x.Application, Application }
         };
 
-        var dialog = await DialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit Application", parameters);
-
-        var result = await dialog.Result;
-
-        if (result is { Canceled: false })
+        if (await DialogService.ShowAndWaitAsync("Edit Application", parameters))
             await GetApplicationAsync();
     }
 
@@ -95,11 +92,7 @@ public partial class JobApplicationDetails : ComponentBase
             { x => x.ApplicationId, Application!.Id }
         };
 
-        var dialog = await DialogService.ShowAsync<DeleteJobApplicationDialog>("Delete Application", parameters);
-
-        var result = await dialog.Result;
-
-        if (result is { Canceled: false })
+        if (await DialogService.ShowAndWaitAsync("Delete Application", parameters))
             await GetApplicationAsync();
     }
 

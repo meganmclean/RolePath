@@ -7,29 +7,16 @@ using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.Components.Companies;
 using RolePath.Web.Components.Shared;
+using RolePath.Web.Routing;
 
 namespace RolePath.Web.Components.Pages.Companies;
 
-public partial class Companies
+public partial class Companies : DataGridPageBase
 {
     private IReadOnlyList<CompanyResponse> _companies = [];
-    private string? _errorMessage = string.Empty;
-    private bool _isLoading;
 
-    [Inject]
-    private IApiCallRunner ApiRunner { get; set; } = default!;
-    
-    [Inject]
-    private NavigationManager NavigationManager { get; set; } = default!;
-    
     [Inject]
     private ICompanyApiClient ApiClient { get; set; } = default!;
-
-    [Inject]
-    private IDialogService DialogService { get; set; } = default!;
-
-    [Inject]
-    private ILogger<Companies> Logger { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -38,31 +25,32 @@ public partial class Companies
 
     private async Task LoadCompaniesAsync()
     {
-        _isLoading = true;
-        _errorMessage = null;
-
+        ErrorMessage = string.Empty;
+        _companies = [];
+        IsLoading = true;
+        
         try
         {
-            var result = await ApiRunner.RunAsync(
-                async () => await ApiClient.GetAllAsync(),
-                "An unexpected error occurred while fetching the companies. Please try again.",
-                MapApiErrors);
-            
+            var result = await LoadAsync(
+                () => ApiClient.GetAllAsync(),
+                "An unexpected error occurred while loading companies. Please try again.");
+        
             if(!result.Succeeded)
             {
-                _errorMessage = result.ErrorMessage;
+                ErrorMessage = result.ErrorMessage;
+                _companies = [];
                 return;
             }
 
-            _companies = result.Value ?? [];
+            _companies = result.Value!;
         }
         finally
         {
-            _isLoading = false;
+            IsLoading = false;
         }
     }
     
-    private string? MapApiErrors(ApiException ex)
+    protected override string? MapApiError(ApiException ex)
     {
         return ex switch
         {
@@ -76,7 +64,7 @@ public partial class Companies
 
     private void OnRowClick(DataGridRowClickEventArgs<CompanyResponse> args)
     {
-        NavigationManager.NavigateTo($"/companies/{args.Item.Id}");
+        NavigationManager.NavigateTo(AppRoutes.Company(args.Item.Id));
     }
     
     private async Task OpenAddDialogAsync()

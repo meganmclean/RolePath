@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using RolePath.Application.Common;
 using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Companies;
 using RolePath.Application.JobApplications.Exceptions;
@@ -23,22 +24,22 @@ public class GlobalExceptionHandler : IExceptionHandler
         var (statusCode, title, code) = exception switch
         {
             DuplicateCompanyNameException =>
-                (StatusCodes.Status409Conflict, "Duplicate company name", "company_name_duplicate"),
+                (StatusCodes.Status409Conflict, "Duplicate company name", ApiErrorCodes.DuplicateCompanyName),
 
             CompanyHasApplicationsException =>
-                (StatusCodes.Status409Conflict, "Company has job applications", "company_has_applications"),
+                (StatusCodes.Status409Conflict, "Company has job applications", ApiErrorCodes.CompanyHasApplications),
 
             CompanyNotFoundException =>
-                (StatusCodes.Status404NotFound, "Company not found", "company_not_found"),
+                (StatusCodes.Status404NotFound, "Company not found", ApiErrorCodes.CompanyNotFound),
 
             ConcurrencyConflictException =>
-                (StatusCodes.Status409Conflict, "Concurrency conflict", "concurrency_conflict"),
+                (StatusCodes.Status409Conflict, "Concurrency conflict", ApiErrorCodes.ConcurrencyConflict),
 
             JobApplicationNotFoundException =>
-                (StatusCodes.Status404NotFound, "Job application not found", "job_application_not_found"),
+                (StatusCodes.Status404NotFound, "Job application not found", ApiErrorCodes.JobApplicationNotFound),
 
             InvalidJobApplicationException =>
-                (StatusCodes.Status400BadRequest, "Invalid job application", "invalid_job_application"),
+                (StatusCodes.Status400BadRequest, "Invalid job application", ApiErrorCodes.InvalidJobApplication),
 
             _ => (0, null, null)
         };

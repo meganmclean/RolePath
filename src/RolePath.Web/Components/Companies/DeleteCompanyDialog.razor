@@ -1,4 +1,6 @@
-﻿<MudDialog>
+﻿@inherits RolePath.Web.Components.Shared.FormDialogBase
+
+<MudDialog>
     <TitleContent>
         <MudText Typo="Typo.h6">
             Delete Company
@@ -7,10 +9,10 @@
     <DialogContent>
         Are you sure you want to delete <strong>@CompanyName</strong>?
 
-        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        @if (!string.IsNullOrWhiteSpace(ErrorMessage))
         {
             <MudAlert Severity="Severity.Error" Class="mt-3">
-                @_errorMessage
+                @ErrorMessage
             </MudAlert>
         }
 

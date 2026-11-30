@@ -5,7 +5,7 @@
 
             <form action="Account/Logout" method="post">
                 <AntiforgeryToken/>
-                <input type="hidden" name="ReturnUrl" value="@currentUrl"/>
+                <input type="hidden" name="ReturnUrl" value="@_currentUrl"/>
                 <button type="submit"
                         class="mud-button-root mud-button mud-button-filled mud-button-filled-primary mud-button-filled-size-medium">
                     <span class="mud-button-label" aria-hidden="true"></span> Logout

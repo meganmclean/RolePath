@@ -8,6 +8,7 @@ using FluentAssertions;
 using MudBlazor;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using RolePath.Component.Tests.Infrastructure;
 using RolePath.Component.Tests.TestInfrastructure;
 using RolePath.Web.ApiClients;
 using RolePath.Web.Components.Companies;
@@ -23,7 +24,7 @@ public class DeleteCompanyDialogTests
         await using var context = new CompanyDialogTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
 
-        var company = CompanyTestData.CreateCompanyResponse();
+        var company = CompanyTestData.CreateResponse();
 
         var provider = context.Render<MudDialogProvider>();
 
@@ -48,7 +49,7 @@ public class DeleteCompanyDialogTests
         await using var context = new CompanyDialogTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
         
-        var company = CompanyTestData.CreateCompanyResponse();
+        var company = CompanyTestData.CreateResponse();
         
         context.ApiClient.DeleteAsync(company.Id).Returns(Task.CompletedTask);
         
@@ -79,7 +80,7 @@ public class DeleteCompanyDialogTests
         await using var context = new CompanyDialogTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
         
-        var company = CompanyTestData.CreateCompanyResponse();
+        var company = CompanyTestData.CreateResponse();
         
         context.ApiClient.DeleteAsync(company.Id).ThrowsAsync(new ApiException(statusCode, "Error", code: errorCode));
         
@@ -109,7 +110,7 @@ public class DeleteCompanyDialogTests
         await using var context = new CompanyDialogTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
         
-        var company = CompanyTestData.CreateCompanyResponse();
+        var company = CompanyTestData.CreateResponse();
         
         context.ApiClient.DeleteAsync(company.Id).ThrowsAsync(new HttpRequestException("Connection refused"));
         
@@ -138,7 +139,7 @@ public class DeleteCompanyDialogTests
         
         var provider = context.Render<MudDialogProvider>();
         
-        var company = CompanyTestData.CreateCompanyResponse();
+        var company = CompanyTestData.CreateResponse();
         
         var dialogReference = await OpenDialogAsync(provider, dialogService, company.Id, company.Name);
         

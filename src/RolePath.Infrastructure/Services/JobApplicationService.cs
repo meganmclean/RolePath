@@ -32,18 +32,28 @@ public class JobApplicationService : IJobApplicationService
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var search = query.Search.Trim();
+            var search = query.Search.Trim().ToLowerInvariant();
 
-            applications = applications.Where(a => a.JobTitle.Contains(search)
-                                                   || a.Company.Name.Contains(search));
+            applications = applications.Where(a => a.JobTitle.ToLower().Contains(search)
+                                                   || a.Company.Name.ToLower().Contains(search));
         }
 
-        if (query.Status.HasValue)
-            applications = applications.Where(a => a.ApplicationStatus == query.Status.Value);
+        if (query.CompanyId is { } companyId) 
+            applications = applications.Where(a => a.CompanyId == companyId);
+        
+        if (query.Statuses is { Count: > 0 })
+        {
+            var statuses = query.Statuses.ToArray();
+            applications = applications.Where(a => statuses.Contains(a.ApplicationStatus));
+        }
 
-        if (query.IsArchived.HasValue)
-            applications = applications.Where(a => a.IsArchived == query.IsArchived.Value);
-
+        applications = query.Archived switch
+        {
+            ArchiveFilter.Active => applications.Where(a => !a.IsArchived),
+            ArchiveFilter.Archived => applications.Where(a => a.IsArchived),
+            _ => applications
+        };
+        
         var totalCount = await applications.CountAsync(ct);
 
         var items = await

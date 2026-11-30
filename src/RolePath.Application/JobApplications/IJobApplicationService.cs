@@ -7,7 +7,7 @@ namespace RolePath.Application.JobApplications;
 
 public interface IJobApplicationService
 {
-    Task<PagedResult<JobApplicationResponse>> GetPagedAsync(JobApplicationQuery query, string userId,
+    Task<PagedResult<JobApplicationResponse>> GetPagedAsync(JobApplicationQuery queryRequest, string userId,
         CancellationToken ct = default);
 
     Task<JobApplicationResponse?> GetByIdAsync(Guid id, string userId, CancellationToken ct = default);

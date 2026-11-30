@@ -48,7 +48,7 @@ public class JobApplicationServiceTests
         var query = new JobApplicationQuery
         {
             Search = "Software Developer",
-            IsArchived = false,
+            Archived = ArchiveFilter.Active,
             PageNumber = 1,
             PageSize = 20
         };
@@ -499,4 +499,7 @@ public class JobApplicationServiceTests
         context.JobApplications.AddRange(applications);
         await context.SaveChangesAsync();
     }
+    
+    [Fact]
+    public async Task GetPagedAsync_WithCompanyId_ReturnsOnlyApplicationsForCompany(){}
 }

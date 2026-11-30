@@ -4,11 +4,13 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using RolePath.Api.Authentication;
 using RolePath.Api.Filters;
+using RolePath.Api.Requests;
 using RolePath.Application.Common.Pagination;
 using RolePath.Application.JobApplications;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Queries;
 using RolePath.Application.JobApplications.Responses;
+using RolePath.Domain.Enums;
 
 namespace RolePath.Api.Endpoints;
 
@@ -24,10 +26,11 @@ public static class JobApplicationEndpoints
 
         applications.MapGet("",
                 async Task<Results<Ok<PagedResult<JobApplicationResponse>>, ValidationProblem>> (
-                    [AsParameters] JobApplicationQuery query,
-                    IValidator<JobApplicationQuery> validator, IJobApplicationService applicationService,
-                    ClaimsPrincipal user, CancellationToken ct) =>
+                    [AsParameters] JobApplicationQueryRequest request, IValidator<JobApplicationQuery> validator,
+                    IJobApplicationService applicationService, ClaimsPrincipal user, CancellationToken ct) =>
                 {
+                    var query = request.ToQuery();
+                    
                     var validation = await validator.ValidateAsync(query, ct);
 
                     if (!validation.IsValid)

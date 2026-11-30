@@ -11,7 +11,7 @@ public abstract class JobApplicationDetailsCommandValidator<T> : AbstractValidat
     {
         RuleFor(x => x.CompanyId)
             .NotEmpty()
-            .WithMessage("Company Id is required");
+            .WithMessage("Company is required");
 
         RuleFor(x => x.JobTitle)
             .Cascade(CascadeMode.Stop)

@@ -4,13 +4,17 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using MudBlazor.Services;
+using RolePath.Application;
 using RolePath.Application.Companies;
 using RolePath.Application.Companies.Validation;
+using RolePath.Application.JobApplications.Commands;
+using RolePath.Application.JobApplications.Validation;
 using RolePath.Infrastructure;
 using RolePath.Infrastructure.Identity;
 using RolePath.Infrastructure.Persistence;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
+using RolePath.Web.ApiClients.JobApplications;
 using RolePath.Web.Authentication;
 using RolePath.Web.Components.Account;
 using RolePath.Web.Configuration;
@@ -26,8 +30,9 @@ public static class DependencyInjection
 
         services.AddMudServices();
 
+        services.AddApplication();
         services.AddInfrastructure(configuration);
-
+        
         services.AddCascadingAuthenticationState();
         services.AddScoped<IdentityRedirectManager>();
         services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
@@ -88,14 +93,13 @@ public static class DependencyInjection
 
         services.AddSingleton<IDelegatedTokenService, DelegatedTokenService>();
 
+        services.AddSingleton<IApiCallRunner, ApiCallRunner>();
+        
         var baseUrl = configuration["RolePathApi:BaseUrl"]
                       ?? throw new InvalidOperationException("RolePath API base URL is not configured.");
 
-        services.AddHttpClient<RolePathApiClient>(client => client.BaseAddress = new Uri(baseUrl));
         services.AddHttpClient<ICompanyApiClient, CompanyApiClient>(client => client.BaseAddress = new Uri(baseUrl));
-
-        services.AddScoped<IValidator<CreateCompanyCommand>, CreateCompanyCommandValidator>();
-        services.AddScoped<IValidator<UpdateCompanyCommand>, UpdateCompanyCommandValidator>();
+        services.AddHttpClient<IJobApplicationApiClient, JobApplicationApiClient>(client => client.BaseAddress = new Uri(baseUrl));
 
         return services;
     }

@@ -10,6 +10,7 @@ using MudBlazor.Extensions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using RolePath.Application.Companies;
+using RolePath.Component.Tests.Infrastructure;
 using RolePath.Web.Components.Companies;
 using RolePath.Component.Tests.TestInfrastructure;
 using RolePath.Web.ApiClients;
@@ -49,7 +50,7 @@ public class AddEditCompanyDialogTests
     {
         await using var context = new CompanyDialogTestContext();
 
-        var company = CompanyTestData.CreateCompanyResponse();
+        var company = CompanyTestData.CreateResponse();
         
         var parameters = new DialogParameters<AddEditCompanyDialog> { {x => x.Company, company}, };
         
@@ -109,7 +110,7 @@ public class AddEditCompanyDialogTests
         await using var context = new CompanyDialogTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
 
-        var expected = CompanyTestData.CreateCompanyResponse();
+        var expected = CompanyTestData.CreateResponse();
         
         context.ApiClient.CreateAsync(Arg.Any<CreateCompanyCommand>()).Returns(expected);
         
@@ -150,7 +151,7 @@ public class AddEditCompanyDialogTests
         
         var companyId = Guid.NewGuid();
 
-        var company = CompanyTestData.CreateCompanyResponse() with { Id = companyId };
+        var company = CompanyTestData.CreateResponse() with { Id = companyId };
         var updatedCompany = company with { Name = "Lego Australia", Location = "Perth" };
 
         context.ApiClient.UpdateAsync(companyId, Arg.Any<UpdateCompanyCommand>())
@@ -196,7 +197,7 @@ public class AddEditCompanyDialogTests
         
         var errors = new Dictionary<string, string[]> { ["WebsiteUrl"] = [serverError] };
 
-        var company = CompanyTestData.CreateCompanyResponse();
+        var company = CompanyTestData.CreateResponse();
         
         var apiException = new ApiException(HttpStatusCode.BadRequest, "Bad Request", "ValidationFailed", errors: errors);
 
@@ -238,7 +239,7 @@ public class AddEditCompanyDialogTests
         
         const string alertMessage = "A company with this name already exists.";
 
-        var company = CompanyTestData.CreateCompanyResponse("Nike");
+        var company = CompanyTestData.CreateResponse("Nike");
         
         var apiException = new ApiException(HttpStatusCode.Conflict, "Conflict", code: "company_name_duplicate");
         
@@ -281,7 +282,7 @@ public class AddEditCompanyDialogTests
         await using var context = new CompanyDialogTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
         
-        var company = CompanyTestData.CreateCompanyResponse();
+        var company = CompanyTestData.CreateResponse();
 
         context.ApiClient.CreateAsync(Arg.Any<CreateCompanyCommand>())
             .ThrowsAsync(new HttpRequestException("Connection refused"));

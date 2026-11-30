@@ -1,5 +1,9 @@
-﻿@page "/companies/{id:guid}"
+﻿@attribute [Route(AppRoutes.CompanyDetails)]
+
 @using System.Globalization
+@using RolePath.Web.Routing
+
+<PageTitle>Application Details | RolePath</PageTitle>
 
 @if (Company is not null)
 {
@@ -17,7 +21,7 @@
             <MudStack Row="true"
                       AlignItems="AlignItems.Center"
                       Justify="Justify.SpaceBetween"
-                      FlexWrap="Wrap.Wrap">
+                      Wrap="Wrap.Wrap">
 
                 <MudStack Row="true"
                           AlignItems="AlignItems.Center"
@@ -192,7 +196,7 @@
                             <MudButton Variant="Variant.Outlined"
                                        Color="Color.Primary"
                                        FullWidth="true"
-                            >
+                                       OnClick="NavigateToCompanyApplications">
                                 View applications
                             </MudButton>
 

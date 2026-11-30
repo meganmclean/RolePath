@@ -1,6 +1,10 @@
-﻿@page "/applications/{id:guid}"
+﻿@attribute [Route(AppRoutes.ApplicationDetails)]
+
 @using System.Globalization
 @using RolePath.Web.Formatting
+@using RolePath.Web.Routing
+
+<PageTitle>Application Details | RolePath</PageTitle>
 
 @if (Application is not null)
 {
@@ -217,4 +221,11 @@
             </MudItem>
         </MudGrid>
     </MudContainer>
+}
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <MudAlert Severity="Severity.Error" Icon="@Icons.Material.Filled.Error" Variant="Variant.Filled">
+        @ErrorMessage
+    </MudAlert>
 }

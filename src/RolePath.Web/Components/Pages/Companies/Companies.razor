@@ -1,6 +1,10 @@
-﻿@page "/companies"
+﻿@attribute [Route(AppRoutes.Companies)]
 
+@inherits RolePath.Web.Components.Shared.DataGridPageBase
+
+@using System.Globalization
 @using RolePath.Application.Companies.Responses
+@using RolePath.Web.Routing
 
 <PageTitle>Companies | RolePath</PageTitle>
 
@@ -9,7 +13,7 @@
     <MudStack Row="true"
               AlignItems="AlignItems.Center"
               Justify="Justify.SpaceBetween"
-              FlexWrap="Wrap.Wrap"
+              Wrap="Wrap.Wrap"
               Class="mb-6">
         <MudStack Spacing="1">
             <MudText Typo="Typo.h4">
@@ -26,25 +30,25 @@
                    Color="Color.Primary"
                    StartIcon="@Icons.Material.Filled.Add"
                    OnClick="OpenAddDialogAsync">
-            Add company
+            Add Company
         </MudButton>
     </MudStack>
 
     <div>
-        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        @if (!string.IsNullOrWhiteSpace(ErrorMessage))
         {
             <MudAlert Severity="Severity.Error"
                       Variant="Variant.Outlined"
                       Dense="true"
                       Class="datagrid-error-alert mb-4">
                 <div>
-                    <span>@_errorMessage</span>
+                    <span>@ErrorMessage</span>
 
                     <MudButton Variant="Variant.Text"
                                Color="Color.Error"
                                Size="Size.Small"
                                OnClick="LoadCompaniesAsync"
-                               Disabled="_isLoading">
+                               Disabled="IsLoading">
                         Try again
                     </MudButton>
                 </div>
@@ -62,7 +66,7 @@
                      Filterable="false"
                      SortMode="SortMode.Single"
                      RowsPerPage="10"
-                     Loading="_isLoading"
+                     Loading="IsLoading"
                      RowClick="OnRowClick">
 
             <Columns>
@@ -99,7 +103,7 @@
                             <MudLink Href="@context.Item.WebsiteUrl"
                                      Target="_blank"
                                      Typo="Typo.body2"
-                                     Color="Color.Inherit"
+                                     Color="Color.Primary"
                                      Underline="Underline.Hover">
                                 Visit website
                                 <MudIcon Icon="@Icons.Material.Filled.OpenInNew"
@@ -108,8 +112,7 @@
                         }
                         else
                         {
-                            <MudText Typo="Typo.body2"
-                                     Color="Color.Secondary">
+                            <MudText Typo="Typo.body2">
                                 —
                             </MudText>
                         }
@@ -121,7 +124,7 @@
                     <CellTemplate>
                         <MudText Typo="Typo.body2"
                                  Color="Color.Secondary">
-                            @context.Item.UpdatedAtUtc.ToString("dd MMM yyyy")
+                            @context.Item.UpdatedAtUtc.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
                         </MudText>
                     </CellTemplate>
                 </PropertyColumn>
@@ -151,7 +154,7 @@
 
             <NoRecordsContent>
                 
-                @if (string.IsNullOrWhiteSpace(_errorMessage))
+                @if (string.IsNullOrWhiteSpace(ErrorMessage))
                 {
                     <MudStack AlignItems="AlignItems.Center"
                               Spacing="2"
@@ -162,7 +165,7 @@
                                  Size="Size.Large"/>
 
                         <MudText Typo="Typo.subtitle1">
-                            No companies yet
+                            No companies exist
                         </MudText>
                         <MudText Typo="Typo.body2"
                                  Color="Color.Secondary"

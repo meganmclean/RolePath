@@ -6,6 +6,8 @@ using RolePath.Application.Companies.Responses;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.Components.Companies;
+using RolePath.Web.Components.Shared;
+using RolePath.Web.Routing;
 
 namespace RolePath.Web.Components.Pages.Companies;
 
@@ -61,11 +63,7 @@ public partial class CompanyDetails : ComponentBase
             { x => x.Company, Company }
         };
 
-        var dialog = await DialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters);
-
-        var result = await dialog.Result;
-
-        if (result is { Canceled: false })
+        if(await DialogService.ShowAndWaitAsync("Edit Company", parameters))
             await GetApplicationAsync();
     }
 
@@ -77,12 +75,8 @@ public partial class CompanyDetails : ComponentBase
             { x => x.CompanyName, Company.Name }
         };
 
-        var dialog = await DialogService.ShowAsync<DeleteCompanyDialog>("Delete Company", parameters);
-
-        var result = await dialog.Result;
-
-        if (result is { Canceled: false })
-            NavigationManager.NavigateTo("/companies");
+        if(await DialogService.ShowAndWaitAsync("Delete Company", parameters))
+            NavigationManager.NavigateTo(AppRoutes.Companies);
     }
 
     private string? MapApiError(ApiException ex)
@@ -93,5 +87,10 @@ public partial class CompanyDetails : ComponentBase
                 => "This company no longer exists.",
             _ => null
         };
+    }
+
+    private void NavigateToCompanyApplications()
+    {
+        NavigationManager.NavigateTo(AppRoutes.ApplicationsForCompany(Company!.Id));
     }
 }

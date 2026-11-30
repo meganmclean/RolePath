@@ -1,18 +1,22 @@
-﻿<MudNavMenu>
-    <MudNavLink Href="/" Match="NavLinkMatch.All">Home</MudNavLink>
-    <MudNavLink Href="/companies"
-                Match="NavLinkMatch.All"
-                UserAttributes="@(new Dictionary<string, object> { ["data-enhance-nav"] = "false" })">
-        Companies
+﻿@using RolePath.Web.Routing
+<MudNavMenu>
+    <MudNavLink Href="/" Match="NavLinkMatch.All"
+                UserAttributes="@(new Dictionary<string, object?> { ["data-enhance-nav"] = "false" })">Home
     </MudNavLink>
-    <MudNavLink Href="/job-applications" Match="NavLinkMatch.Prefix">Job Applications</MudNavLink>
-    <MudNavLink Href="/navigation-test" Match="NavLinkMatch.Prefix"
-                UserAttributes="@(new Dictionary<string, object> { ["data-enhance-nav"] = "false" })">Navigation Test
+    <MudNavLink Href="@AppRoutes.Companies" Match="NavLinkMatch.All"
+                UserAttributes="@(new Dictionary<string, object?> { ["data-enhance-nav"] = "false" })">Companies
     </MudNavLink>
-    <MudNavLink Href="/navigation-test2" Match="NavLinkMatch.Prefix"
-                UserAttributes="@(new Dictionary<string, object> { ["data-enhance-nav"] = "false" })">Navigation Test 2
+    <MudNavLink Href="@AppRoutes.Applications" Match="NavLinkMatch.All"
+                UserAttributes="@(new Dictionary<string, object?> { ["data-enhance-nav"] = "false" })">Job Applications
     </MudNavLink>
-    <MudNavLink Href="/follow-ups" Match="NavLinkMatch.Prefix">Follow-ups</MudNavLink>
-    <MudNavLink Href="/application-status-histories" Match="NavLinkMatch.Prefix">Application Status Histories
+    <MudNavLink Href="/interviews" Match="NavLinkMatch.All"
+                UserAttributes="@(new Dictionary<string, object?> { ["data-enhance-nav"] = "false" })">Interviews
+    </MudNavLink>
+    <MudNavLink Href="/follow-ups" Match="NavLinkMatch.All"
+                UserAttributes="@(new Dictionary<string, object?> { ["data-enhance-nav"] = "false" })">Follow-ups
+    </MudNavLink>
+    <MudNavLink Href="/histories" Match="NavLinkMatch.All"
+                UserAttributes="@(new Dictionary<string, object?> { ["data-enhance-nav"] = "false" })">Application Status
+        Histories
     </MudNavLink>
 </MudNavMenu>

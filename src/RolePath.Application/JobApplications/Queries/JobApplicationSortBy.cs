@@ -5,5 +5,6 @@ public enum JobApplicationSortBy
     UpdatedAt,
     AppliedOn,
     CompanyName,
-    JobTitle
+    JobTitle,
+    Status
 }

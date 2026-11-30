@@ -1,12 +1,11 @@
 ﻿using System;
-using RolePath.Application.Companies;
 using RolePath.Application.Companies.Responses;
 
-namespace RolePath.Component.Tests.TestInfrastructure;
+namespace RolePath.Component.Tests.Infrastructure;
 
 public static class CompanyTestData
 {
-    public static CompanyResponse CreateCompanyResponse(
+    public static CompanyResponse CreateResponse(
         string name = "Lego",
         string? websiteUrl = "https://lego.com",
         string? location = "Sydney",

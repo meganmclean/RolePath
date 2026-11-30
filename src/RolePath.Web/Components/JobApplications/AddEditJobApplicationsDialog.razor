@@ -1,0 +1,219 @@
+﻿@inherits RolePath.Web.Components.Shared.FormDialogBase
+
+@using System.Globalization
+@using RolePath.Domain.Enums
+
+<MudDialog Style="width: stretch; max-width: 800px !important;">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(IsEditMode ? "Edit Application" : "Add Application")</MudText>
+    </TitleContent>
+    <DialogContent>
+        
+        @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-4">
+                @ErrorMessage
+            </MudAlert>
+        }
+        
+        <MudForm @ref="Form" Model="_model" Validation="ValidateFieldAsync">
+            @* ---------- Role ---------- *@
+            <MudPaper Outlined="true" Class="pa-4 mb-4">
+                <MudText Typo="Typo.subtitle1" Class="mb-3">Role</MudText>
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" md="6">
+                        <MudAutocomplete T="Guid?"
+                                         @bind-Value="_model!.CompanyId"
+                                         @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.CompanyId))"
+                                         For="@(() => _model!.CompanyId)"
+                                         SearchFunc="SearchCompaniesAsync"
+                                         ToStringFunc="@(id => CompanyDisplayName(id))"
+                                         Label="Company" Placeholder="Search companies" Variant="Variant.Outlined"
+                                         Required="true" RequiredError="Company is required."
+                                         Clearable="true" OpenOnFocus="true" ResetValueOnEmptyText="true" CoerceText="true"
+                                         Class="flex-grow-1"
+                                         Disabled="@(_loadingCompanies || IsSaving)">
+                            <NoItemsTemplate>
+                                <MudText Typo="Typo.body2" Class="px-4 py-2">No companies found.</MudText>
+                            </NoItemsTemplate>
+                        </MudAutocomplete>
+                    </MudItem>
+                    <MudItem xs="12" md="6">
+                        <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Tertiary" 
+                                   Size="Size.Medium" Class="mt-4" Disabled="@(_loadingCompanies || IsSaving)" 
+                                   OnClick="AddCompanyAsync">
+                            Add New Company
+                        </MudButton>
+                    </MudItem>
+                    <MudItem xs="12" md="6">
+                        <MudTextField T="string"
+                                      Label="Job title"
+                                      Variant="Variant.Outlined"
+                                      @bind-Value="_model!.JobTitle"
+                                      @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.JobTitle))"
+                                      For="@(() => _model!.JobTitle)"
+                                      Immediate="true"
+                                      Disabled="IsSaving"/>
+                    </MudItem>
+                    <MudItem xs="12" md="6">
+                        <MudTextField T="string"
+                                      Label="Location"
+                                      Variant="Variant.Outlined"
+                                      Clearable="true"
+                                      @bind-Value="_model!.Location"
+                                      @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.Location))"
+                                      For="@(() => _model!.Location)"
+                                      Immediate="true"
+                                      Disabled="IsSaving"/>
+                    </MudItem>
+                    <MudItem xs="12" md="12">
+                        <MudTextField T="string"
+                                      Label="Job posting URL"
+                                      Variant="Variant.Outlined"
+                                      @bind-Value="_model!.JobUrl"
+                                      @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.JobUrl))"
+                                      For="@(() => _model!.JobUrl)"
+                                      Immediate="true"
+                                      Disabled="IsSaving"/>
+                    </MudItem>
+                </MudGrid>
+            </MudPaper>
+
+            @* ---------- Work details ---------- *@
+            <MudPaper Outlined="true" Class="pa-4 mb-4">
+                <MudText Typo="Typo.subtitle1" Class="mb-3">Work details</MudText>
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" md="6">
+                        <MudSelect T="WorkArrangement"
+                                   Label="Work arrangement"
+                                   Variant="Variant.Outlined"
+                                   ToStringFunc="@(v => Humanise(v))"
+                                   @bind-Value="_model!.WorkArrangement"
+                                   @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.WorkArrangement))"
+                                   For="@(() => _model!.WorkArrangement)"
+                                   Immediate="true"
+                                   Disabled="IsSaving">
+                            @foreach (var value in Enum.GetValues<WorkArrangement>())
+                            {
+                                <MudSelectItem T="WorkArrangement" Value="@value">@Humanise(value)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" md="6">
+                        <MudSelect T="EmploymentType"
+                                   Label="Employment type"
+                                   Variant="Variant.Outlined"
+                                   @bind-Value="_model!.EmploymentType"
+                                   @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.EmploymentType))"
+                                   For="@(() => _model!.EmploymentType)"
+                                   Immediate="true"
+                                   Disabled="IsSaving"
+                                   ToStringFunc="@(v => Humanise(v))">
+                            @foreach (var value in Enum.GetValues<EmploymentType>())
+                            {
+                                <MudSelectItem T="EmploymentType" Value="@value">@Humanise(value)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+            </MudPaper>
+
+            @* ---------- Compensation ---------- *@
+            <MudPaper Outlined="true" Class="pa-4 mb-4">
+                <MudText Typo="Typo.subtitle1" Class="mb-3">Compensation</MudText>
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" sm="6">
+                        <MudNumericField T="decimal?"
+                                         Label="Minimum"
+                                         Variant="Variant.Outlined"
+                                         HideSpinButtons="true"
+                                         Min="0"
+                                         Format="N2"
+                                         @bind-Value="_model!.SalaryMin"
+                                         @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.SalaryMin))"
+                                         For="@(() => _model!.SalaryMin)"
+                                         Immediate="true"
+                                         Disabled="IsSaving"/>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudNumericField T="decimal?"
+                                         Label="Maximum"
+                                         Variant="Variant.Outlined"
+                                         HideSpinButtons="true"
+                                         Min="0"
+                                         Format="N2"
+                                         @bind-Value="_model!.SalaryMax"
+                                         @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.SalaryMax))"
+                                         For="@(() => _model!.SalaryMax)"
+                                         Immediate="true"
+                                         Disabled="IsSaving"/>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="string"
+                                   Label="Currency"
+                                   Variant="Variant.Outlined"
+                                   Clearable="true"
+                                   @bind-Value="_model!.SalaryCurrency"
+                                   @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.SalaryCurrency))"
+                                   For="@(() => _model!.SalaryCurrency)"
+                                   Immediate="true"
+                                   Disabled="IsSaving">
+                            @foreach (var currency in Currencies)
+                            {
+                                <MudSelectItem T="string" Value="@currency">@currency</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="SalaryPeriod?"
+                                   Label="Period"
+                                   Variant="Variant.Outlined"
+                                   Clearable="true"
+                                   @bind-Value="_model!.SalaryPeriod"
+                                   @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.SalaryPeriod))"
+                                   For="@(() => _model!.SalaryPeriod)"
+                                   Immediate="true"
+                                   Disabled="IsSaving"
+                                   ToStringFunc="@(v => Humanise(v))">
+                            @foreach (var value in Enum.GetValues<SalaryPeriod>())
+                            {
+                                <MudSelectItem T="SalaryPeriod?" Value="@value">@Humanise(value)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+            </MudPaper>
+
+            @* ---------- Notes ---------- *@
+            <MudPaper Outlined="true" Class="pa-4 mb-4">
+                <MudText Typo="Typo.subtitle1" Class="mb-3">Notes</MudText>
+                <MudTextField T="string"
+                              Label="Notes"
+                              Variant="Variant.Outlined"
+                              Lines="4"
+                              MaxLines="12"
+                              MaxLength="10000"
+                              Counter="10000"
+                              @bind-Value="_model!.Notes"
+                              @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.Notes))"
+                              For="@(() => _model!.Notes)"
+                              Immediate="true"
+                              Disabled="IsSaving"/>
+            </MudPaper>
+
+            @if (Application is not null)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Primary" Class="mb-3">
+                    Created @Application.CreatedAtUtc.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture) UTC <br/>
+                    Last updated @Application.UpdatedAtUtc.ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture) UTC
+                </MudText>
+            }
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Disabled="IsSaving" OnClick="CancelAsync">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(IsSaving || !HasUnsavedChanges)" OnClick="SaveAsync">
+            @(_model?.Id is null ? "Add application" : "Save changes")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
