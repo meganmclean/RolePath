@@ -6,12 +6,7 @@ using RolePath.Application.JobApplications.Commands;
 
 var builder = WebApplication.CreateBuilder(args);
 
-
 builder.Services.AddApi(builder.Configuration);
-
-foreach (var r in AssemblyScanner.FindValidatorsInAssembly(
-             typeof(CreateJobApplicationCommand).Assembly, includeInternalTypes: true))
-    Console.WriteLine($"{r.InterfaceType} -> {r.ValidatorType}");
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();

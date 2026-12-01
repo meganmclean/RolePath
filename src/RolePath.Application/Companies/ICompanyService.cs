@@ -10,8 +10,8 @@ public interface ICompanyService
 
     Task<CompanyResponse> CreateAsync(CreateCompanyCommand command, string userId, CancellationToken ct = default);
 
-    Task<CompanyResponse?> UpdateAsync(Guid id, UpdateCompanyCommand command, string userId,
+    Task<CompanyResponse> UpdateAsync(Guid id, UpdateCompanyCommand command, string userId,
         CancellationToken ct = default);
 
-    Task<bool> DeleteAsync(Guid id, string userId, CancellationToken ct = default);
+    Task DeleteAsync(Guid id, string userId, CancellationToken ct = default);
 }

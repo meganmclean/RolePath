@@ -84,7 +84,6 @@ public partial class JobApplications : DataGridPageBase
     private static JobApplicationSortBy MapSortBy(string? column) => column switch
     {
         nameof(JobApplicationResponse.CompanyName) => JobApplicationSortBy.CompanyName,
-        nameof(JobApplicationResponse.Status) => JobApplicationSortBy.Status,
         nameof(JobApplicationResponse.AppliedOn) => JobApplicationSortBy.AppliedOn,
         nameof(JobApplicationResponse.JobTitle) => JobApplicationSortBy.JobTitle,
         _ => JobApplicationSortBy.UpdatedAt

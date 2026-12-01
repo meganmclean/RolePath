@@ -1,6 +1,6 @@
 ﻿using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using RolePath.Application.Common.Exceptions;
+using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Exceptions;
 using RolePath.Application.JobApplications.Queries;
@@ -371,9 +371,7 @@ public class JobApplicationServiceTests
         // Verify database-level cascading
         context.ChangeTracker.Clear();
 
-        var result = await service.DeleteAsync(application.Id, user.Id);
-
-        result.Should().BeTrue();
+        await service.DeleteAsync(application.Id, user.Id);
 
         var applicationExists = await context.JobApplications
             .AnyAsync(a => a.Id == application.Id);
@@ -434,6 +432,47 @@ public class JobApplicationServiceTests
         result.IsArchived.Should().Be(expectedState);
         result.Version.Should().Be(persisted.Version);
     }
+    
+    [Fact]
+    public async Task GetPagedAsync_WithCompanyId_ReturnsOnlyApplicationsForCompany(){}
+    
+    [Fact]
+    public async Task UpdateAsync_WhenApplicationIsUpdatedAfterVersionCheck_ShouldThrowConcurrencyConflictException()
+    {
+        await using var database = await SqliteTestDbContextFactory.CreateAsync();
+        var otherRequestContext = database.DbContext;
+
+        var user = await UserTestSeeder.SeedAsync(otherRequestContext, "user@example.com");
+
+        var company = await CompanyTestSeeder.SeedAsync(otherRequestContext, user.Id, "Lego");
+        
+        var application = await JobApplicationTestSeeder.SeedAsync(otherRequestContext, user.Id, company.Id, "Application");
+
+        var originalVersion = application.Version;
+
+        await using var race = database.CreateRace(
+            context => new JobApplicationService(context),
+            async ct =>
+            {
+                application.JobTitle = "Changed by another request";
+                application.Version = Guid.NewGuid();
+                await otherRequestContext.SaveChangesAsync(ct);
+            });
+
+        var command = UpdateApplicationCommand(company.Id) with {JobTitle = "Failed request", Version = originalVersion};
+
+        var exception = await race.ActAsync(service => service.UpdateAsync(application.Id, command, user.Id));
+
+        exception.Should().BeOfType<ConcurrencyConflictException>();
+        
+        var persistedApplication = await otherRequestContext.JobApplications
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.Id == application.Id);
+
+        persistedApplication.Should().NotBeNull();
+        persistedApplication.JobTitle.Should().Be("Changed by another request");
+    }
+    
 
     private static CreateJobApplicationCommand CreateApplicationCommand(Guid companyId)
     {
@@ -500,6 +539,5 @@ public class JobApplicationServiceTests
         await context.SaveChangesAsync();
     }
     
-    [Fact]
-    public async Task GetPagedAsync_WithCompanyId_ReturnsOnlyApplicationsForCompany(){}
+    
 }

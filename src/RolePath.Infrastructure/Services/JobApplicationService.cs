@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Common.Pagination;
+using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.JobApplications;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Exceptions;
@@ -38,9 +38,9 @@ public class JobApplicationService : IJobApplicationService
                                                    || a.Company.Name.ToLower().Contains(search));
         }
 
-        if (query.CompanyId is { } companyId) 
+        if (query.CompanyId is { } companyId)
             applications = applications.Where(a => a.CompanyId == companyId);
-        
+
         if (query.Statuses is { Count: > 0 })
         {
             var statuses = query.Statuses.ToArray();
@@ -53,7 +53,7 @@ public class JobApplicationService : IJobApplicationService
             ArchiveFilter.Archived => applications.Where(a => a.IsArchived),
             _ => applications
         };
-        
+
         var totalCount = await applications.CountAsync(ct);
 
         var items = await
@@ -79,7 +79,7 @@ public class JobApplicationService : IJobApplicationService
     public async Task<JobApplicationResponse> CreateAsync(CreateJobApplicationCommand command, string userId,
         CancellationToken ct = default)
     {
-        var company = await GetOwnedCompanyAsync(command.CompanyId, userId, ct);
+        var company = await GetOwnedCompanyOrThrowAsync(command.CompanyId, userId, ct);
 
         var now = DateTime.UtcNow;
 
@@ -87,7 +87,7 @@ public class JobApplicationService : IJobApplicationService
 
         application.Id = Guid.NewGuid();
         application.UserId = userId;
-        application.Company = company!;
+        application.Company = company;
         application.ApplicationStatus = ApplicationStatus.Interested;
         application.CreatedAtUtc = now;
         application.UpdatedAtUtc = now;
@@ -104,14 +104,7 @@ public class JobApplicationService : IJobApplicationService
 
         _dbContext.JobApplications.Add(application);
 
-        try
-        {
-            await _dbContext.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new ConcurrencyConflictException();
-        }
+        await _dbContext.SaveChangesAsync(ct);
 
         return JobApplicationMapper.ToResponse(application);
     }
@@ -119,17 +112,12 @@ public class JobApplicationService : IJobApplicationService
     public async Task<JobApplicationResponse> UpdateAsync(Guid id, UpdateJobApplicationCommand command, string userId,
         CancellationToken ct = default)
     {
-        var application = await _dbContext.JobApplications
-            .Include(a => a.Company)
-            .FirstOrDefaultAsync(a => a.Id == id && a.UserId == userId, ct);
-
-        if (application is null)
-            throw new JobApplicationNotFoundException();
+        var application = await GetOwnedApplicationOrThrowAsync(id, userId, ct);
 
         if (application.Version != command.Version)
             throw new ConcurrencyConflictException();
 
-        var company = await GetOwnedCompanyAsync(command.CompanyId, userId, ct);
+        var company = await GetOwnedCompanyOrThrowAsync(command.CompanyId, userId, ct);
 
         var today = DateOnly.FromDateTime(DateTime.Today);
 
@@ -144,27 +132,55 @@ public class JobApplicationService : IJobApplicationService
 
         JobApplicationMapper.ApplyUpdate(command, application);
 
-        application.Company = company!;
+        application.Company = company;
         application.UpdatedAtUtc = DateTime.UtcNow;
         application.Version = Guid.NewGuid();
 
-        await _dbContext.SaveChangesAsync(ct);
+        await SaveChangesOrThrowConflictAsync(ct);
 
         return JobApplicationMapper.ToResponse(application);
     }
 
-    public async Task<bool> DeleteAsync(Guid id, string userId, CancellationToken ct = default)
+    public async Task DeleteAsync(Guid id, string userId, CancellationToken ct = default)
     {
-        var application = await _dbContext.JobApplications
-            .FirstOrDefaultAsync(a => a.Id == id && a.UserId == userId, ct);
-
-        if (application is null)
-            return false;
+        var application = await GetOwnedApplicationOrThrowAsync(id, userId, ct);
 
         _dbContext.JobApplications.Remove(application);
 
-        await _dbContext.SaveChangesAsync(ct);
-        return true;
+        await SaveChangesOrThrowConflictAsync(ct);
+    }
+
+    public async Task<JobApplicationResponse> ArchiveAsync(Guid id, string userId, CancellationToken ct = default)
+    {
+        var application = await GetOwnedApplicationOrThrowAsync(id, userId, ct);
+
+        if (application.IsArchived)
+            return JobApplicationMapper.ToResponse(application);
+
+        application.IsArchived = true;
+        application.UpdatedAtUtc = DateTime.UtcNow;
+        application.Version = Guid.NewGuid();
+
+        await SaveChangesOrThrowConflictAsync(ct);
+
+        return JobApplicationMapper.ToResponse(application);
+    }
+
+    public async Task<JobApplicationResponse> RestoreAsync(Guid id, string userId,
+        CancellationToken ct = default)
+    {
+        var application = await GetOwnedApplicationOrThrowAsync(id, userId, ct);
+
+        if (!application.IsArchived)
+            return JobApplicationMapper.ToResponse(application);
+
+        application.IsArchived = false;
+        application.UpdatedAtUtc = DateTime.UtcNow;
+        application.Version = Guid.NewGuid();
+
+        await SaveChangesOrThrowConflictAsync(ct);
+
+        return JobApplicationMapper.ToResponse(application);
     }
 
     public async Task<JobApplicationResponse> ReopenAsync(Guid id, ReopenApplicationCommand command, string userId,
@@ -172,64 +188,7 @@ public class JobApplicationService : IJobApplicationService
     {
         throw new NotImplementedException();
     }
-
-    public async Task<JobApplicationResponse> ArchiveAsync(Guid id, string userId, CancellationToken ct = default)
-    {
-        var application = await _dbContext.JobApplications
-            .Include(a => a.Company)
-            .FirstOrDefaultAsync(a => a.Id == id && a.UserId == userId, ct);
-        
-        if (application is null)
-            throw new JobApplicationNotFoundException();
-
-        if (application.IsArchived)
-            return JobApplicationMapper.ToResponse(application);
-        
-        application.IsArchived = true;
-        application.UpdatedAtUtc = DateTime.UtcNow;
-        application.Version = Guid.NewGuid();
-
-        try
-        {
-            await _dbContext.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateConcurrencyException )
-        {
-            throw new ConcurrencyConflictException();
-        }
-        
-        return JobApplicationMapper.ToResponse(application);
-    }
-
-    public async Task<JobApplicationResponse> RestoreAsync(Guid id, string userId,
-        CancellationToken ct = default)
-    {
-        var application = await _dbContext.JobApplications
-            .Include(a => a.Company)
-            .FirstOrDefaultAsync(a => a.Id == id && a.UserId == userId, ct);
-        
-        if(application is null)
-            throw new JobApplicationNotFoundException();
-        
-        if(!application.IsArchived)
-            return JobApplicationMapper.ToResponse(application);
-        
-        application.IsArchived = false;
-        application.UpdatedAtUtc = DateTime.UtcNow;
-        application.Version = Guid.NewGuid();
-        
-        try
-        {
-            await _dbContext.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateConcurrencyException )
-        {
-            throw new ConcurrencyConflictException();
-        }
-        
-        return JobApplicationMapper.ToResponse(application);
-    }
-
+    
     public async Task<JobApplicationResponse> ChangeStatusAsync(Guid id, ChangeJobApplicationStatusCommand command,
         string userId,
         CancellationToken ct = default)
@@ -237,7 +196,27 @@ public class JobApplicationService : IJobApplicationService
         throw new NotImplementedException();
     }
 
-    private async Task<Company?> GetOwnedCompanyAsync(Guid companyId, string userId, CancellationToken ct)
+    private async Task SaveChangesOrThrowConflictAsync(CancellationToken ct)
+    {
+        try
+        {
+            await _dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrencyConflictException();
+        }
+    }
+
+    private async Task<JobApplication> GetOwnedApplicationOrThrowAsync(Guid id, string userId, CancellationToken ct)
+    {
+        return await _dbContext.JobApplications
+                   .Include(a => a.Company)
+                   .FirstOrDefaultAsync(a => a.Id == id && a.UserId == userId, ct)
+               ?? throw new JobApplicationNotFoundException();
+    }
+
+    private async Task<Company> GetOwnedCompanyOrThrowAsync(Guid companyId, string userId, CancellationToken ct)
     {
         return await _dbContext.Companies
                    .FirstOrDefaultAsync(c => c.Id == companyId && c.UserId == userId, ct)

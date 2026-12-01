@@ -48,7 +48,7 @@ public class JobApplicationEndpointTests
         
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
 
-        var response = await client.GetAsync($"{ApplicationsBaseRoute}?PageSize=10");
+        var response = await client.GetAsync($"{ApplicationsBaseRoute}?PageSize=5");
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -193,7 +193,7 @@ public class JobApplicationEndpointTests
         var command = new UpdateJobApplicationCommand(
             CompanyId: company.Id,
             JobTitle: "Software Developer",
-            JobUrl: "lego.com",
+            JobUrl: "https://lego.com",
             Location: null,
             WorkArrangement: WorkArrangement.Unspecified,
             EmploymentType: EmploymentType.Unspecified,

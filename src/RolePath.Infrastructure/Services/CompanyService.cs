@@ -1,8 +1,8 @@
 ﻿using System.Linq.Expressions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Companies;
+using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.Companies.Responses;
 using RolePath.Domain.Entities;
 using RolePath.Infrastructure.Persistence;
@@ -21,16 +21,16 @@ public class CompanyService : ICompanyService
             company.CreatedAtUtc,
             company.UpdatedAtUtc);
 
-    private readonly ApplicationDbContext dbContext;
+    private readonly ApplicationDbContext _dbContext;
 
     public CompanyService(ApplicationDbContext dbContext)
     {
-        this.dbContext = dbContext;
+        _dbContext = dbContext;
     }
 
     public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(string userId, CancellationToken ct = default)
     {
-        return await dbContext.Companies
+        return await _dbContext.Companies
             .AsNoTracking()
             .Where(c => c.UserId == userId)
             .Select(CompanyProjection)
@@ -39,7 +39,7 @@ public class CompanyService : ICompanyService
 
     public async Task<CompanyResponse?> GetByIdAsync(Guid id, string userId, CancellationToken ct = default)
     {
-        return await dbContext.Companies
+        return await _dbContext.Companies
             .AsNoTracking()
             .Where(c => c.Id == id && c.UserId == userId)
             .Select(CompanyProjection)
@@ -69,20 +69,17 @@ public class CompanyService : ICompanyService
             UpdatedAtUtc = now
         };
 
-        dbContext.Companies.Add(company);
+        _dbContext.Companies.Add(company);
 
-        await dbContext.SaveChangesAsync(ct);
+        await SaveChangesOrThrowDuplicateCompanyNameAsync(ct);
 
         return ToResponse(company);
     }
 
-    public async Task<CompanyResponse?> UpdateAsync(Guid id, UpdateCompanyCommand command, string userId,
+    public async Task<CompanyResponse> UpdateAsync(Guid id, UpdateCompanyCommand command, string userId,
         CancellationToken ct = default)
     {
-        var company = await dbContext.Companies.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId, ct);
-
-        if (company is null)
-            throw new CompanyNotFoundException();
+        var company = await GetOwnedCompanyOrThrowAsync(id, userId, ct);
 
         var name = command.Name.Trim();
         var normalisedName = CompanyNameNormaliser.Normalise(name);
@@ -96,33 +93,62 @@ public class CompanyService : ICompanyService
         company.Notes = command.Notes;
         company.UpdatedAtUtc = DateTime.UtcNow;
 
-        await dbContext.SaveChangesAsync(ct);
+        await SaveChangesOrThrowDuplicateCompanyNameAsync(ct);
 
         return ToResponse(company);
     }
 
-    public async Task<bool> DeleteAsync(Guid id, string userId, CancellationToken ct = default)
+    public async Task DeleteAsync(Guid id, string userId, CancellationToken ct = default)
     {
-        var company = await dbContext.Companies.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId, ct);
+        var company = await GetOwnedCompanyOrThrowAsync(id, userId, ct);
 
-        if (company is null)
-            return false;
-
-        var hasApplications = await dbContext.JobApplications.AnyAsync(a => a.CompanyId == company.Id, ct);
+        var hasApplications = await _dbContext.JobApplications
+            .AnyAsync(a => a.CompanyId == company.Id, ct);
 
         if (hasApplications)
             throw new CompanyHasApplicationsException();
 
-        dbContext.Remove(company);
-        await dbContext.SaveChangesAsync(ct);
+        _dbContext.Remove(company);
 
-        return true;
+        try
+        {
+            await _dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CompanyNotFoundException();
+        }
+        catch (DbUpdateException ex) when (IsForeignKeyViolation(ex))
+        {
+            throw new CompanyHasApplicationsException();
+        }
+        
     }
 
+    private async Task SaveChangesOrThrowDuplicateCompanyNameAsync(CancellationToken ct)
+    {
+        try
+        {
+            await _dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (IsDuplicateCompanyNameViolation(ex))
+        {
+            throw new DuplicateCompanyNameException();
+        }
+    }
+
+    private async Task<Company> GetOwnedCompanyOrThrowAsync(Guid id, string userId, CancellationToken ct)
+    {
+        var company = await _dbContext.Companies
+            .FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId, ct);
+
+        return company ?? throw new CompanyNotFoundException();
+    }
+    
     private async Task EnsureUniqueNameAsync(string userId, string normalisedName, Guid? excludedId,
         CancellationToken ct)
     {
-        var duplicateExists = await dbContext.Companies
+        var duplicateExists = await _dbContext.Companies
             .AnyAsync(c =>
                     c.UserId == userId &&
                     c.NormalisedName == normalisedName &&
@@ -145,6 +171,17 @@ public class CompanyService : ICompanyService
             company.UpdatedAtUtc);
     }
 
+    private static bool IsForeignKeyViolation(DbUpdateException exception)
+    {
+        // SQLite doesn't say which foreign key failed. That's fine here: deleting
+        // a company can only violate one, JobApplications.CompanyId (Restrict).
+        return exception.InnerException is SqliteException
+        {
+            SqliteErrorCode: 19,
+            SqliteExtendedErrorCode: 787 or 1811
+        };
+    }
+    
     private static bool IsDuplicateCompanyNameViolation(
         DbUpdateException exception)
     {

@@ -91,21 +91,22 @@ public static class JobApplicationEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         applications.MapDelete("{id:guid}",
-                async Task<Results<NoContent, NotFound>> (Guid id, IJobApplicationService service, ClaimsPrincipal user,
+                async Task<NoContent> (Guid id, IJobApplicationService service, ClaimsPrincipal user,
                     CancellationToken ct) =>
                 {
-                    var response = await service.DeleteAsync(id, user.GetUserId(), ct);
-                    if (!response)
-                        return TypedResults.NotFound();
+                    await service.DeleteAsync(id, user.GetUserId(), ct);
+                    
                     return TypedResults.NoContent();
                 })
-            .WithName("DeleteJobApplication");
+            .WithName("DeleteJobApplication")
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         applications.MapPost("{id:guid}/archive",
                 async Task<Ok<JobApplicationResponse>> (Guid id, IJobApplicationService service, ClaimsPrincipal user,
                     CancellationToken ct) =>
                 {
                     var response = await service.ArchiveAsync(id, user.GetUserId(), ct);
+                    
                     return TypedResults.Ok(response);
                 })
             .WithName("ArchiveJobApplication")
@@ -117,6 +118,7 @@ public static class JobApplicationEndpoints
                     CancellationToken ct) =>
                 {
                     var response = await service.RestoreAsync(id, user.GetUserId(), ct);
+                    
                     return TypedResults.Ok(response);
                 })
             .WithName("RestoreJobApplication")
