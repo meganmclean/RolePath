@@ -56,13 +56,21 @@ public static class DependencyInjection
 
         services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
-        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
-        var jwt = configuration.GetRequiredSection(JwtOptions.SectionName).Get<JwtOptions>()
-                  ?? throw new InvalidOperationException("JWT configuration section is not configured.");
+        services.AddOptions<JwtOptions>()
+            .BindConfiguration(JwtOptions.SectionName)
+            .Validate(options =>
+                !string.IsNullOrWhiteSpace(options.Issuer) &&
+                !string.IsNullOrWhiteSpace(options.Audience) &&
+                !string.IsNullOrWhiteSpace(options.PrivateKeyPath) &&
+                options.LifetimeMinutes is > 0 and <= 5, "Failed to validate JwtOptions.")
+            .ValidateOnStart();
+
+        var jwtOptions = configuration.GetRequiredSection(JwtOptions.SectionName).Get<JwtOptions>();
+                  
 
         services.AddSingleton<RSA>(_ =>
         {
-            var privateKeyPath = jwt.PrivateKeyPath;
+            var privateKeyPath = jwtOptions.PrivateKeyPath;
 
             var privateKeyPem = File.ReadAllText(privateKeyPath);
 

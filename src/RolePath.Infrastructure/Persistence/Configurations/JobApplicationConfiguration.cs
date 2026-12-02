@@ -89,6 +89,10 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
         builder.HasIndex(application => new { application.UserId, application.ApplicationStatus });
 
         // Retrieve applications sorted by most recently updated
-        builder.HasIndex(application => new { application.CompanyId, application.UpdatedAtUtc });
+        builder.HasIndex(application => new { application.UserId, application.UpdatedAtUtc });
+        
+        builder.HasIndex(application => new { application.UserId, application.IsArchived });
+        
+        builder.HasIndex(application => new { application.UserId, application.CompanyId });
     }
 }

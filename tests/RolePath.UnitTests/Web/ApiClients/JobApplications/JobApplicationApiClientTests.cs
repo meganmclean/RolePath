@@ -1,15 +1,10 @@
 ﻿using System.Net;
-using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using FluentAssertions;
-using Microsoft.AspNetCore.Components.Authorization;
-using NSubstitute;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Domain.Enums;
-using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.JobApplications;
-using RolePath.Web.Authentication;
 
 namespace RolePath.UnitTests.Web.ApiClients.JobApplications;
 
@@ -47,7 +42,34 @@ public class JobApplicationApiClientTests
     }
 
     [Fact]
-    public async Task CrateAsync_ShouldSendEnumsAsStrings()
+    public async Task GetByIdAsync_ShouldSerialiseTimestampsAsUtc()
+    {
+        var id = Guid.NewGuid();
+
+        var handler = new FakeHttpMessageHandler((request, _) =>
+        {
+            request.Method.Should().Be(HttpMethod.Get);
+            request.RequestUri!.AbsolutePath.Should().Be($"{ApplicationsBaseRoute}/{id}");
+            
+            return Task.FromResult(JsonResponse(HttpStatusCode.OK, ApplicationJson(id)));
+        });
+        
+        using var client = ApiClientTestFactory.CreateHttpClient(handler);
+
+        using var response = await client.GetAsync($"{ApplicationsBaseRoute}/{id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        await using var stream = await response.Content.ReadAsStreamAsync();
+        using var json = await JsonDocument.ParseAsync(stream);
+        var root = json.RootElement;
+
+        root.GetProperty("createdAtUtc").GetString().Should().EndWith("Z");
+        root.GetProperty("updatedAtUtc").GetString().Should().EndWith("Z");
+    }
+
+    [Fact]
+    public async Task CreateAsync_ShouldSendEnumsAsStrings()
     {
         string? sentBody = null;
 

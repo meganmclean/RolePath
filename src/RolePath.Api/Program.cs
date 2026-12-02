@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 using RolePath.Api;
 using RolePath.Api.Endpoints;
+using RolePath.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +18,11 @@ app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
+    await using var scope = app.Services.CreateAsyncScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    
+    await dbContext.Database.MigrateAsync();
+    
     app.MapOpenApi();
 }
 
