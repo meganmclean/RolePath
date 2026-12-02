@@ -36,10 +36,10 @@ public sealed class RolePathApiFactory : WebApplicationFactory<Program>
     public async Task InitialiseDatabaseAsync()
     {
         using var scope = Services.CreateScope();
-
+    
         var context = scope.ServiceProvider
             .GetRequiredService<ApplicationDbContext>();
-
+    
         await context.Database.EnsureCreatedAsync();
     }
 

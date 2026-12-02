@@ -23,6 +23,9 @@ public partial class JobApplicationDetails : ComponentBase
     private IDialogService DialogService { get; set; } = default!;
 
     [Inject]
+    private ISnackbar Snackbar { get; set; } = default!;
+    
+    [Inject]
     private IJobApplicationApiClient ApiClient { get; set; } = default!;
 
     [Inject]
@@ -58,24 +61,46 @@ public partial class JobApplicationDetails : ComponentBase
 
     private async Task RestoreAsync()
     {
-        if (!Application!.IsArchived)
+        const string errorMessage = "Failed to restore application. Please try again.";
+        
+        if (Application is null || !Application.IsArchived)
             return;
 
-        await ApiCallRunner.RunAsync(() => ApiClient.RestoreAsync(Id),
-            "Failed to restore application. Please try again.", MapApiError);
+        var result = await ApiCallRunner.RunAsync(
+            () => ApiClient.RestoreAsync(Id),
+            errorMessage, 
+            MapApiError);
 
-        await ApiClient.RestoreAsync(Id);
-        await GetApplicationAsync();
+        if (!result.Succeeded)
+        {
+            Snackbar.Add(result.ErrorMessage ?? errorMessage, Severity.Error);
+            return;
+        }
+
+        Application = result.Value;
+        Snackbar.Add("Application restored", Severity.Success);
     }
 
     private async Task ArchiveAsync()
     {
-        if (Application!.IsArchived)
+        const string errorMessage = "Failed to archive application. Please try again.";
+        
+        if (Application is null || Application.IsArchived)
             return;
 
-        await ApiCallRunner.RunAsync(() => ApiClient.RestoreAsync(Id),
-            "Failed to archive application. Please try again.", MapApiError);
-        await GetApplicationAsync();
+        var result = await ApiCallRunner.RunAsync(
+            () => ApiClient.ArchiveAsync(Id),
+            errorMessage, 
+            MapApiError);
+
+        if (!result.Succeeded)
+        {
+             Snackbar.Add(result.ErrorMessage ?? errorMessage, Severity.Error);
+             return;
+        }
+
+        Application = result.Value;
+        Snackbar.Add("Application archived", Severity.Success);
     }
 
     private async Task OpenEditDialogAsync()

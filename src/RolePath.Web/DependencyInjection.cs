@@ -1,6 +1,7 @@
 ﻿using System.Security.Cryptography;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using MudBlazor.Services;
 using RolePath.Application;
@@ -18,7 +19,7 @@ namespace RolePath.Web;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddWeb(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddWeb(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -26,7 +27,7 @@ public static class DependencyInjection
         services.AddMudServices();
 
         services.AddApplication();
-        services.AddPersistence(configuration);
+        services.AddPersistence(configuration, environment.ContentRootPath);
         
         services.AddCascadingAuthenticationState();
         services.AddScoped<IdentityRedirectManager>();
@@ -65,12 +66,9 @@ public static class DependencyInjection
                 options.LifetimeMinutes is > 0 and <= 5, "Failed to validate JwtOptions.")
             .ValidateOnStart();
 
-        var jwtOptions = configuration.GetRequiredSection(JwtOptions.SectionName).Get<JwtOptions>();
-                  
-
-        services.AddSingleton<RSA>(_ =>
+        services.AddSingleton<RSA>(sp =>
         {
-            var privateKeyPath = jwtOptions.PrivateKeyPath;
+            var privateKeyPath = sp.GetRequiredService<IOptions<JwtOptions>>().Value.PrivateKeyPath;
 
             var privateKeyPem = File.ReadAllText(privateKeyPath);
 

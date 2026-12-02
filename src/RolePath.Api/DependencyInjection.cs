@@ -14,14 +14,13 @@ namespace RolePath.Api;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddApi(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddApi(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
-        services.AddPersistence(configuration);
+        services.AddPersistence(configuration, environment.ContentRootPath);
         services.AddBusinessServices();
         services.AddApplication();
 
         services.AddOpenApi();
-        services.AddEndpointsApiExplorer();
 
         services.ConfigureHttpJsonOptions(options =>
             options.SerializerOptions.Converters.Add(

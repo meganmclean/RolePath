@@ -6,7 +6,7 @@ using RolePath.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddApi(builder.Configuration);
+builder.Services.AddApi(builder.Configuration, builder.Environment);
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
