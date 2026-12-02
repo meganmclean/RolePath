@@ -19,7 +19,7 @@ public abstract class ApiClientBase
         using var request = await _requestFactory.CreateAsync(method, route, ct);
 
         if (content is not null)
-            request.Content = JsonContent.Create(content);
+            request.Content = JsonContent.Create(content, options: ApiJsonOptions.Default);
         
         var response = await _httpClient.SendAsync(request, ct);
 
@@ -43,7 +43,7 @@ public abstract class ApiClientBase
     {
         using var response = await SendAsync(method, route, content, ct: ct);
 
-        return await response.Content.ReadFromJsonAsync<T>(ct)
+        return await response.Content.ReadFromJsonAsync<T>(ApiJsonOptions.Default, ct)
                ?? throw new InvalidOperationException($"The API returned an empty {typeof(T).Name} response.");
     }
 
@@ -55,7 +55,7 @@ public abstract class ApiClientBase
         if (response.StatusCode == HttpStatusCode.NotFound)
             return null;
         
-        return await response.Content.ReadFromJsonAsync<T>(ct)
+        return await response.Content.ReadFromJsonAsync<T>(ApiJsonOptions.Default, ct)
             ?? throw new InvalidOperationException($"The API returned an empty {typeof(T).Name} response.");
     }
 

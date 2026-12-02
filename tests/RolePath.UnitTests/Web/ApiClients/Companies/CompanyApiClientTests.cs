@@ -1,16 +1,11 @@
 ﻿using System.Net;
-using System.Net.Http.Json;
-using System.Security.Claims;
 using FluentAssertions;
-using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using NSubstitute;
 using RolePath.Application.Companies;
 using RolePath.Application.Companies.Responses;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
-using RolePath.Web.Authentication;
 
 namespace RolePath.UnitTests.Web.ApiClients.Companies;
 
@@ -46,9 +41,9 @@ public class CompanyApiClientTests
             });
         });
 
-        using var httpClient = CreateHttpClient(handler);
-        
-        var apiClient = CreateCompanyApiClient(httpClient);
+        using var client = ApiClientTestFactory.CreateHttpClient(handler);
+
+        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
 
         var result = await apiClient.GetAllAsync();
 
@@ -69,9 +64,9 @@ public class CompanyApiClientTests
             });
         });
 
-        using var client = CreateHttpClient(handler);
-        
-        var apiClient = CreateCompanyApiClient(client);
+        using var client = ApiClientTestFactory.CreateHttpClient(handler);
+
+        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
 
         var result = await apiClient.GetAllAsync();
 
@@ -91,9 +86,9 @@ public class CompanyApiClientTests
             })
         }));
 
-        using var httpClient = CreateHttpClient(handler);
+        using var client = ApiClientTestFactory.CreateHttpClient(handler);
 
-        var apiClient = CreateCompanyApiClient(httpClient);
+        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
 
         Func<Task> act = () => apiClient.GetAllAsync();
         
@@ -128,9 +123,9 @@ public class CompanyApiClientTests
             });
         });
 
-        using var client = CreateHttpClient(handler);
+        using var client = ApiClientTestFactory.CreateHttpClient(handler);
 
-        var apiClient = CreateCompanyApiClient(client);
+        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
 
         var result = await apiClient.GetByIdAsync(companyId);
 
@@ -150,9 +145,9 @@ public class CompanyApiClientTests
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
         });
 
-        using var client = CreateHttpClient(handler);
-        
-        var apiClient = CreateCompanyApiClient(client);
+        using var client = ApiClientTestFactory.CreateHttpClient(handler);
+
+        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
         
         var result = await apiClient.GetByIdAsync(companyId);
 
@@ -194,9 +189,9 @@ public class CompanyApiClientTests
             };
         });
 
-        using var client = CreateHttpClient(handler);
-        
-        var apiClient = CreateCompanyApiClient(client);
+        using var client = ApiClientTestFactory.CreateHttpClient(handler);
+
+        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
         
         var result = await apiClient.CreateAsync(command);
         
@@ -239,9 +234,9 @@ public class CompanyApiClientTests
             };
         });
 
-        using var client = CreateHttpClient(handler);
-        
-        var apiClient = CreateCompanyApiClient(client);
+        using var client = ApiClientTestFactory.CreateHttpClient(handler);
+
+        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
         
         var result = await apiClient.UpdateAsync(companyId, command);
         
@@ -261,9 +256,9 @@ public class CompanyApiClientTests
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
         });
 
-        using var client = CreateHttpClient(handler);
-        
-        var apiClient = CreateCompanyApiClient(client);
+        using var client = ApiClientTestFactory.CreateHttpClient(handler);
+
+        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
 
         await apiClient.DeleteAsync(companyId);
     }
@@ -287,46 +282,15 @@ public class CompanyApiClientTests
                 })
             });
         });
-        
-        using var client = CreateHttpClient(handler);
-        
-        var apiClient = CreateCompanyApiClient(client);
+
+        using var client = ApiClientTestFactory.CreateHttpClient(handler);
+
+        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
         
         Func<Task> act = () => apiClient.DeleteAsync(companyId);
         
         var exception = await act.Should().ThrowAsync<ApiException>();
 
         exception.Which.StatusCode.Should().Be(HttpStatusCode.Conflict);
-    }
-
-    private static HttpClient CreateHttpClient(HttpMessageHandler handler) =>
-        new(handler)
-        {
-            BaseAddress = new Uri("https://localhost:5001")
-        };
-    
-    private static CompanyApiClient CreateCompanyApiClient(HttpClient httpClient)
-    {
-        const string userId = "test-user-id";
-
-        var identity = new ClaimsIdentity(
-            [
-                new Claim(ClaimTypes.NameIdentifier, userId)
-            ],
-            authenticationType: "Test");
-
-        var principal = new ClaimsPrincipal(identity);
-
-        var authStateProvider = Substitute.For<AuthenticationStateProvider>();
-
-        authStateProvider.GetAuthenticationStateAsync().Returns(Task.FromResult(new AuthenticationState(principal)));
-        
-        var tokenService = Substitute.For<IDelegatedTokenService>();
-        
-        tokenService.GenerateToken(userId).Returns("test-jwt-token");
-
-        var requestFactory = new AuthenticatedApiRequestFactory(authStateProvider, tokenService);
-
-        return new CompanyApiClient(httpClient, requestFactory);
     }
 }

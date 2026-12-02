@@ -22,7 +22,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\RolePath.Application\RolePath.Application.csproj"/>
-        <ProjectReference Include="..\RolePath.Infrastructure\RolePath.Infrastructure.csproj"/>
+        <ProjectReference Include="..\RolePath.Infrastructure\RolePath.Infrastructure.csproj" />
     </ItemGroup>
 
 </Project>

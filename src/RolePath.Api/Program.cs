@@ -1,8 +1,6 @@
 using System.Security.Claims;
-using FluentValidation;
 using RolePath.Api;
 using RolePath.Api.Endpoints;
-using RolePath.Application.JobApplications.Commands;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,9 +16,7 @@ app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-    app.MapGet("/", () => Results.Redirect("/swagger/index.html"));
+    app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();

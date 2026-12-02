@@ -1,15 +1,19 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using RolePath.Api.Tests.Helpers;
 using RolePath.Api.Tests.Infrastructure;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
+using RolePath.Infrastructure.Persistence;
 
 namespace RolePath.Api.Tests.Endpoints;
 
@@ -86,6 +90,42 @@ public class JobApplicationEndpointTests
     }
     
     [Fact]
+    public async Task GetById_ShouldSerialiseEnumsAsString()
+    {
+        var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+        
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var application = TestDataFactory.CreateJobApplication(user.Id, company.Id);
+
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.Add(company);
+            context.JobApplications.Add(application);
+        });
+
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
+        
+        using var response = await client.GetAsync($"{ApplicationsBaseRoute}/{application.Id}");
+        
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        
+        await using var stream = await response.Content.ReadAsStreamAsync();
+        using var json = await JsonDocument.ParseAsync(stream);
+        
+        var root = json.RootElement;
+
+        var status = root.GetProperty("status");
+        status.ValueKind.Should().Be(JsonValueKind.String);
+        status.GetString().Should().Be(application.ApplicationStatus.ToString());
+
+        root.GetProperty("workArrangement").ValueKind.Should().Be(JsonValueKind.String);
+        root.GetProperty("employmentType").ValueKind.Should().Be(JsonValueKind.String);
+    }
+    
+    [Fact]
     public async Task Create_WithValidCommand_ReturnsCreated()
     {
         using var factory = new RolePathApiFactory();
@@ -117,9 +157,9 @@ public class JobApplicationEndpointTests
 
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
         
-        using var response = await client.PostAsJsonAsync("/api/v1/applications", command);
+        using var response = await client.PostAsJsonAsync("/api/v1/applications", command, options: TestJsonOptions.Default);
         
-        var result = await response.Content.ReadFromJsonAsync<JobApplicationResponse>();
+        var result = await response.Content.ReadFromJsonAsync<JobApplicationResponse>(options: TestJsonOptions.Default);
         
         result!.CompanyId.Should().Be(company.Id);
         result.JobTitle.Should().Be(command.JobTitle);
@@ -162,15 +202,53 @@ public class JobApplicationEndpointTests
 
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
         
-        var response = await client.PostAsJsonAsync(ApplicationsBaseRoute, command);
+        var response = await client.PostAsJsonAsync(ApplicationsBaseRoute, command, options: TestJsonOptions.Default);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         
-        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(options: TestJsonOptions.Default);
 
         problem.Should().NotBeNull();
         problem.Status.Should().Be(StatusCodes.Status400BadRequest);
         problem.Errors.Should().ContainKey("JobUrl");
+    }
+
+    [Fact]
+    public async Task Create_WithNumericEnum_ReturnsBadRequest()
+    {
+        using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+        
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.Add(company);
+        });
+
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
+        
+        var json = $$"""
+            {
+                "companyId": "{{company.Id}}",
+                "jobTitle": "Software Developer",
+                "workArrangement": 1,
+                "employmentType": "FullTime"
+            } 
+            """;
+
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+        using var response = await client.PostAsync(ApplicationsBaseRoute, content);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        
+        (await context.JobApplications.CountAsync()).Should().Be(0);
     }
 
     [Fact]
@@ -208,11 +286,11 @@ public class JobApplicationEndpointTests
 
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
         
-        using var response = await client.PutAsJsonAsync($"{ApplicationsBaseRoute}/{application.Id}", command);
+        using var response = await client.PutAsJsonAsync($"{ApplicationsBaseRoute}/{application.Id}", command, options: TestJsonOptions.Default);
         
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         
-        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(options: TestJsonOptions.Default);
         
         problem.Should().NotBeNull();
         problem.Status.Should().Be(StatusCodes.Status409Conflict);
@@ -226,10 +304,10 @@ public class JobApplicationEndpointTests
     {
         using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
-        
+
         var user = TestDataFactory.CreateTestUser("user@example.com");
         var company = TestDataFactory.CreateCompany(user.Id, "Lego");
-        
+
         var now = DateTime.UtcNow;
         var application = new JobApplication
         {
@@ -242,24 +320,24 @@ public class JobApplicationEndpointTests
             UpdatedAtUtc = now,
             Version = Guid.NewGuid()
         };
-        
+
         var originalVersion = application.Version;
-        
+
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
             context.Users.Add(user);
             context.Companies.Add(company);
             context.JobApplications.Add(application);
         });
-        
+
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
-        
+
         var response = await client.PostAsync($"{ApplicationsBaseRoute}/{application.Id}/archive", null);
-        
+
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var result = await response.Content.ReadFromJsonAsync<JobApplicationResponse>();
-        
+        var result = await response.Content.ReadFromJsonAsync<JobApplicationResponse>(options: TestJsonOptions.Default);
+
         result.Should().NotBeNull();
         result.Id.Should().Be(application.Id);
         result.IsArchived.Should().BeTrue();
