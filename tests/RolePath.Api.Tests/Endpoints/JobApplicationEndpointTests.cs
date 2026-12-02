@@ -30,6 +30,7 @@ public class JobApplicationEndpointTests
     public async Task CompanyEndpoints_WhenUnauthenticated_ShouldReturnUnauthorized(string method, string url)
     {
         using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
         
         using var client = factory.CreateClient();
 

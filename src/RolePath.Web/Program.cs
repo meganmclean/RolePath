@@ -3,7 +3,7 @@ using RolePath.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddWeb(builder.Configuration);
+builder.Services.AddWeb(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 

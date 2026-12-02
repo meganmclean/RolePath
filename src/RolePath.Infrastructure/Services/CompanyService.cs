@@ -173,13 +173,19 @@ public class CompanyService : ICompanyService
 
     private static bool IsForeignKeyViolation(DbUpdateException exception)
     {
-        // SQLite doesn't say which foreign key failed. That's fine here: deleting
-        // a company can only violate one, JobApplications.CompanyId (Restrict).
+        // Deleting a company with applications violates JobApplications.CompanyId.
+        // SQLite reports 787 (SQLITE_CONSTRAINT_FOREIGNKEY) for normal FK checks,
+        // but 1811 (SQLITE_CONSTRAINT_TRIGGER) for ON DELETE RESTRICT, which it
+        // enforces via an internal trigger. 1811 covers any error raised from a
+        // trigger, so the message check confirms it really is an FK failure.
         return exception.InnerException is SqliteException
-        {
-            SqliteErrorCode: 19,
-            SqliteExtendedErrorCode: 787 or 1811
-        };
+               {
+                   SqliteErrorCode: 19,
+                   SqliteExtendedErrorCode: 787 or 1811
+               } sqliteException
+               && sqliteException.Message.Contains(
+                   "FOREIGN KEY constraint failed",
+                   StringComparison.Ordinal);
     }
     
     private static bool IsDuplicateCompanyNameViolation(
