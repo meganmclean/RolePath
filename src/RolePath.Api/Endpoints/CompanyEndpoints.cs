@@ -51,30 +51,28 @@ public static class CompanyEndpoints
             .ProducesValidationProblem();
 
         companies.MapPut("{id:guid}",
-                async Task<Results<Ok<CompanyResponse>, NotFound>> (Guid id,
+                async Task<Ok<CompanyResponse>> (Guid id,
                     UpdateCompanyCommand command, ICompanyService companyService, ClaimsPrincipal user,
                     CancellationToken ct) =>
                 {
                     var response = await companyService.UpdateAsync(id, command, user.GetUserId(), ct);
 
-                    if (response is null)
-                        return TypedResults.NotFound();
-
                     return TypedResults.Ok(response);
                 })
             .WithName("UpdateCompany")
             .AddEndpointFilter<ValidationFilter<UpdateCompanyCommand>>()
-            .ProducesValidationProblem();
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         companies.MapDelete("{id:guid}",
-            async Task<Results<NoContent, NotFound>> (Guid id, ICompanyService companyService, ClaimsPrincipal user,
+            async Task<NoContent> (Guid id, ICompanyService companyService, ClaimsPrincipal user,
                 CancellationToken ct) =>
             {
-                var response = await companyService.DeleteAsync(id, user.GetUserId(), ct);
-                if (!response)
-                    return TypedResults.NotFound();
+                await companyService.DeleteAsync(id, user.GetUserId(), ct);
+                
                 return TypedResults.NoContent();
-            }).WithName("DeleteCompany");
+            }).WithName("DeleteCompany")
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return app;
     }

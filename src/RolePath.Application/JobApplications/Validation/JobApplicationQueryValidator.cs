@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using RolePath.Application.Common.Pagination;
 using RolePath.Application.JobApplications.Queries;
 
 namespace RolePath.Application.JobApplications.Validation;
@@ -25,7 +26,7 @@ public class JobApplicationQueryValidator : AbstractValidator<JobApplicationQuer
             .WithMessage("Page Number between 1 and 50.");
 
         RuleFor(x => x.PageSize)
-            .InclusiveBetween(1, 100)
-            .WithMessage("Page Size must be between 1 and 100.");
+            .Must(x => PageSizes.Allowed.Contains(x))
+            .WithMessage($"Page Size must one of: {string.Join(", ", PageSizes.Allowed)}.");
     }
 }

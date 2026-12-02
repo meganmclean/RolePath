@@ -1,8 +1,8 @@
 ﻿using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using RolePath.Application.Common;
-using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Companies;
+using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.JobApplications.Exceptions;
 
 namespace RolePath.Api.ExceptionHandling;

@@ -18,7 +18,7 @@ public interface IJobApplicationService
     Task<JobApplicationResponse> UpdateAsync(Guid id, UpdateJobApplicationCommand command, string userId,
         CancellationToken ct = default);
 
-    Task<bool> DeleteAsync(Guid id, string userId, CancellationToken ct = default);
+    Task DeleteAsync(Guid id, string userId, CancellationToken ct = default);
 
     Task<JobApplicationResponse> ReopenAsync(Guid id, ReopenApplicationCommand command, string userId,
         CancellationToken ct = default);

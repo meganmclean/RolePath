@@ -1,14 +1,9 @@
 ﻿using System.Security.Cryptography;
-using FluentValidation;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using MudBlazor.Services;
 using RolePath.Application;
-using RolePath.Application.Companies;
-using RolePath.Application.Companies.Validation;
-using RolePath.Application.JobApplications.Commands;
-using RolePath.Application.JobApplications.Validation;
 using RolePath.Infrastructure;
 using RolePath.Infrastructure.Identity;
 using RolePath.Infrastructure.Persistence;
@@ -31,7 +26,7 @@ public static class DependencyInjection
         services.AddMudServices();
 
         services.AddApplication();
-        services.AddInfrastructure(configuration);
+        services.AddPersistence(configuration);
         
         services.AddCascadingAuthenticationState();
         services.AddScoped<IdentityRedirectManager>();
@@ -48,6 +43,7 @@ public static class DependencyInjection
 
         services.AddDatabaseDeveloperPageExceptionFilter();
 
+        // ApplicationDbContext is registered for Identity stores only; business data goes through the API, §3.4
         services.AddIdentityCore<ApplicationUser>(options =>
             {
                 options.SignIn.RequireConfirmedAccount = true;
@@ -60,13 +56,21 @@ public static class DependencyInjection
 
         services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
-        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
-        var jwt = configuration.GetRequiredSection(JwtOptions.SectionName).Get<JwtOptions>()
-                  ?? throw new InvalidOperationException("JWT configuration section is not configured.");
+        services.AddOptions<JwtOptions>()
+            .BindConfiguration(JwtOptions.SectionName)
+            .Validate(options =>
+                !string.IsNullOrWhiteSpace(options.Issuer) &&
+                !string.IsNullOrWhiteSpace(options.Audience) &&
+                !string.IsNullOrWhiteSpace(options.PrivateKeyPath) &&
+                options.LifetimeMinutes is > 0 and <= 5, "Failed to validate JwtOptions.")
+            .ValidateOnStart();
+
+        var jwtOptions = configuration.GetRequiredSection(JwtOptions.SectionName).Get<JwtOptions>();
+                  
 
         services.AddSingleton<RSA>(_ =>
         {
-            var privateKeyPath = jwt.PrivateKeyPath;
+            var privateKeyPath = jwtOptions.PrivateKeyPath;
 
             var privateKeyPem = File.ReadAllText(privateKeyPath);
 

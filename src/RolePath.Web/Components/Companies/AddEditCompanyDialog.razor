@@ -1,32 +1,51 @@
-﻿@inherits RolePath.Web.Components.Shared.FormDialogBase
+﻿
+@inherits RolePath.Web.Components.Shared.FormDialogBase
 
-<MudDialog Style="width: stretch;">
+<MudDialog Style="width: 100%; max-width: 560px;">
+
     <TitleContent>
-        <MudText Typo="Typo.h6">
-            @(IsEditMode ? "Edit company" : "Add company")
-        </MudText>
+        <MudStack Spacing="1">
+            <MudText Typo="Typo.h6">
+                @(IsEditMode ? "Edit company" : "Add company")
+            </MudText>
+
+            <MudText Typo="Typo.body2"
+                     Color="Color.Secondary">
+                @(IsEditMode
+                    ? "Update the company's information."
+                    : "Enter the details of the company you'd like to track.")
+            </MudText>
+        </MudStack>
     </TitleContent>
+
     <DialogContent>
-        
+
         @if (!string.IsNullOrWhiteSpace(ErrorMessage))
         {
-            <MudAlert Severity="Severity.Error" Class="mb-4">
+            <MudAlert Severity="Severity.Error"
+                      Variant="Variant.Outlined"
+                      Class="mb-4">
                 @ErrorMessage
             </MudAlert>
         }
-        
+
         <MudForm @ref="Form"
                  Model="@_model"
                  Validation="ValidateFieldAsync">
 
             <MudStack Spacing="3">
+
                 <MudTextField T="string"
-                              Label="Name"
+                              Label="Company name"
                               @bind-Value="_model.Name"
                               @bind-Value:after="() => ClearServerError(nameof(CompanyFormModel.Name))"
                               For="@(() => _model.Name)"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
                               Immediate="true"
-                              Disabled="IsSaving"/>
+                              Disabled="IsSaving"
+                              Required="true"
+                              FullWidth="true" />
 
                 <MudTextField T="string"
                               Label="Website URL"
@@ -35,42 +54,67 @@
                               For="@(() => _model.WebsiteUrl)"
                               Placeholder="https://example.com"
                               InputType="InputType.Url"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
                               Immediate="true"
-                              Disabled="IsSaving"/>
+                              Disabled="IsSaving"
+                              FullWidth="true" />
 
                 <MudTextField T="string"
                               Label="Location"
                               @bind-Value="_model.Location"
                               @bind-Value:after="() => ClearServerError(nameof(CompanyFormModel.Location))"
                               For="@(() => _model.Location)"
+                              Placeholder="e.g. Perth, WA"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
                               Immediate="true"
-                              Disabled="IsSaving"/>
+                              Disabled="IsSaving"
+                              FullWidth="true" />
 
                 <MudTextField T="string"
                               Label="Notes"
                               @bind-Value="_model.Notes"
                               @bind-Value:after="() => ClearServerError(nameof(CompanyFormModel.Notes))"
                               For="@(() => _model.Notes)"
+                              Placeholder="Add any relevant notes about this company..."
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
                               Lines="4"
                               MaxLength="2000"
                               Counter="2000"
                               Immediate="true"
-                              Disabled="IsSaving"/>
+                              Disabled="IsSaving"
+                              FullWidth="true" />
+
             </MudStack>
+
         </MudForm>
     </DialogContent>
 
     <DialogActions>
-        <MudButton OnClick="CancelAsync"
-                   Disabled="IsSaving">
-            Cancel
-        </MudButton>
+        <MudStack Row="true"
+                  AlignItems="AlignItems.Center"
+                  Justify="Justify.FlexEnd"
+                  Spacing="2"
+                  Class="pa-2">
 
-        <MudButton Variant="Variant.Filled"
-                   Color="Color.Primary"
-                   Disabled="IsSaving"
-                   OnClick="SaveAsync">
-            @(IsEditMode ? "Save Changes" : "Add Company")
-        </MudButton>
+            <MudButton Variant="Variant.Text"
+                       Color="Color.Secondary"
+                       Disabled="IsSaving"
+                       OnClick="CancelAsync">
+                Cancel
+            </MudButton>
+
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Save"
+                       Disabled="IsSaving"
+                       OnClick="SaveAsync">
+                @(IsEditMode ? "Save Changes" : "Add Company")
+            </MudButton>
+
+        </MudStack>
     </DialogActions>
+
 </MudDialog>

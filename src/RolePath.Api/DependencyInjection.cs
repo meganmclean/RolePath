@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.Extensions.Options;
@@ -7,10 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using RolePath.Api.Configuration;
 using RolePath.Api.ExceptionHandling;
 using RolePath.Application;
-using RolePath.Application.Companies;
-using RolePath.Application.JobApplications;
 using RolePath.Infrastructure;
-using RolePath.Infrastructure.Services;
 
 namespace RolePath.Api;
 
@@ -18,14 +16,16 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApi(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddInfrastructure(configuration);
+        services.AddPersistence(configuration);
+        services.AddBusinessServices();
         services.AddApplication();
 
+        services.AddOpenApi();
         services.AddEndpointsApiExplorer();
-        services.AddSwaggerGen();
 
-        services.AddScoped<ICompanyService, CompanyService>();
-        services.AddScoped<IJobApplicationService, JobApplicationService>();
+        services.ConfigureHttpJsonOptions(options =>
+            options.SerializerOptions.Converters.Add(
+                new JsonStringEnumConverter(allowIntegerValues: false)));
         
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();

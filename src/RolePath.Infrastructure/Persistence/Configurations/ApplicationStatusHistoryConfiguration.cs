@@ -34,5 +34,7 @@ public class ApplicationStatusHistoryConfiguration : IEntityTypeConfiguration<Ap
             .WithMany(application => application.StatusHistory)
             .HasForeignKey(history => history.JobApplicationId)
             .OnDelete(DeleteBehavior.Cascade);
+        
+        builder.HasIndex(history => new { history.JobApplicationId, history.ChangedAtUtc });
     }
 }

@@ -15,7 +15,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130093021_FixSalaryPeriod";
+    public override string LastMigrationId => "20261202085823_AlignIndexesWithSpec";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -177,7 +177,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("JobApplicationId");
+                b.HasIndex("JobApplicationId", "ChangedAtUtc");
 
                 b.ToTable("ApplicationStatusHistories");
             });
@@ -260,7 +260,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("JobApplicationId");
+                b.HasIndex("JobApplicationId", "DueOn");
 
                 b.ToTable("FollowUps");
             });
@@ -310,9 +310,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("JobApplicationId");
-
-                b.HasIndex("ScheduledStartUtc");
+                b.HasIndex("JobApplicationId", "ScheduledStartUtc");
 
                 b.ToTable("Interviews", t =>
                     {
@@ -407,9 +405,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("CompanyId", "UpdatedAtUtc");
+                b.HasIndex("CompanyId");
 
                 b.HasIndex("UserId", "ApplicationStatus");
+
+                b.HasIndex("UserId", "CompanyId");
+
+                b.HasIndex("UserId", "IsArchived");
+
+                b.HasIndex("UserId", "UpdatedAtUtc");
 
                 b.ToTable("JobApplications");
             });

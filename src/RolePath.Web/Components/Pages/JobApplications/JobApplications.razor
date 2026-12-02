@@ -3,6 +3,7 @@
 @inherits RolePath.Web.Components.Shared.DataGridPageBase
 
 @using System.Globalization
+@using RolePath.Application.Common.Pagination
 @using RolePath.Application.JobApplications.Queries
 @using RolePath.Application.JobApplications.Responses
 @using RolePath.Domain.Enums
@@ -178,7 +179,7 @@
             }
         </NoRecordsContent>
         <PagerContent>
-            <MudDataGridPager T="JobApplicationResponse" PageSizeOptions="new[] { 10, 20, 50 }"/>
+            <MudDataGridPager T="JobApplicationResponse" PageSizeOptions="@PageSizes.Allowed"/>
         </PagerContent>
     </MudDataGrid>
 </MudContainer>

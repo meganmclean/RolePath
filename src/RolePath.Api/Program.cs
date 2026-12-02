@@ -1,17 +1,12 @@
 using System.Security.Claims;
-using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using RolePath.Api;
 using RolePath.Api.Endpoints;
-using RolePath.Application.JobApplications.Commands;
+using RolePath.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-
 builder.Services.AddApi(builder.Configuration);
-
-foreach (var r in AssemblyScanner.FindValidatorsInAssembly(
-             typeof(CreateJobApplicationCommand).Assembly, includeInternalTypes: true))
-    Console.WriteLine($"{r.InterfaceType} -> {r.ValidatorType}");
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
@@ -23,9 +18,12 @@ app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-    app.MapGet("/", () => Results.Redirect("/swagger/index.html"));
+    await using var scope = app.Services.CreateAsyncScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    
+    await dbContext.Database.MigrateAsync();
+    
+    app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();

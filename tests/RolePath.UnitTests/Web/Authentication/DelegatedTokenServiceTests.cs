@@ -4,7 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
-using RolePath.UnitTests.Fixtures;
+using RolePath.UnitTests.Infrastructure;
 using RolePath.Web.Authentication;
 using RolePath.Web.Configuration;
 

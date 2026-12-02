@@ -35,5 +35,7 @@ public class FollowUpConfiguration : IEntityTypeConfiguration<FollowUp>
             .WithMany(jobApplication => jobApplication.FollowUps)
             .HasForeignKey(followUp => followUp.JobApplicationId)
             .OnDelete(DeleteBehavior.Cascade);
+        
+        builder.HasIndex(followUp => new { followUp.JobApplicationId, followUp.DueOn });
     }
 }

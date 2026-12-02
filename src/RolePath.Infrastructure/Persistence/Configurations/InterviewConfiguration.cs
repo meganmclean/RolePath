@@ -54,6 +54,6 @@ public class InterviewConfiguration : IEntityTypeConfiguration<Interview>
             .OnDelete(DeleteBehavior.Cascade);
 
         // Support for querying scheduled interviews
-        builder.HasIndex(interview => interview.ScheduledStartUtc);
+        builder.HasIndex(interview => new { interview.JobApplicationId, interview.ScheduledStartUtc });
     }
 }

@@ -3,7 +3,7 @@ using RolePath.Application.JobApplications.Commands;
 
 namespace RolePath.Application.JobApplications.Validation;
 
-public class UpdateJobApplicationCommandValidator : AbstractValidator<UpdateJobApplicationCommand>
+public class UpdateJobApplicationCommandValidator : JobApplicationDetailsCommandValidator<UpdateJobApplicationCommand>
 {
     public UpdateJobApplicationCommandValidator()
     {

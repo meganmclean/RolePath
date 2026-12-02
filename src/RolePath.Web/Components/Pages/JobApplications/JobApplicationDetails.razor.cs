@@ -61,6 +61,9 @@ public partial class JobApplicationDetails : ComponentBase
         if (!Application!.IsArchived)
             return;
 
+        await ApiCallRunner.RunAsync(() => ApiClient.RestoreAsync(Id),
+            "Failed to restore application. Please try again.", MapApiError);
+
         await ApiClient.RestoreAsync(Id);
         await GetApplicationAsync();
     }
@@ -70,7 +73,8 @@ public partial class JobApplicationDetails : ComponentBase
         if (Application!.IsArchived)
             return;
 
-        await ApiClient.ArchiveAsync(Id);
+        await ApiCallRunner.RunAsync(() => ApiClient.RestoreAsync(Id),
+            "Failed to archive application. Please try again.", MapApiError);
         await GetApplicationAsync();
     }
 

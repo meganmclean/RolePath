@@ -1,6 +1,6 @@
 ﻿using RolePath.Web.Configuration;
 
-namespace RolePath.UnitTests.Fixtures;
+namespace RolePath.UnitTests.Infrastructure;
 
 public static class WebJwtOptionsFactory
 {

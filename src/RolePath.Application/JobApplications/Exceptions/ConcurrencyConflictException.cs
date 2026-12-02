@@ -1,5 +1,5 @@
 ﻿namespace RolePath.Application.JobApplications.Exceptions;
 
-public class ConcurrencyConflictException : Exception
+public sealed class ConcurrencyConflictException : Exception
 {
 }
