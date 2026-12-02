@@ -22,7 +22,7 @@ public class JobApplicationQueryValidator : AbstractValidator<JobApplicationQuer
             .IsInEnum();
 
         RuleFor(x => x.PageNumber)
-            .InclusiveBetween(1, 50)
+            .GreaterThanOrEqualTo(1)
             .WithMessage("Page Number between 1 and 50.");
 
         RuleFor(x => x.PageSize)
