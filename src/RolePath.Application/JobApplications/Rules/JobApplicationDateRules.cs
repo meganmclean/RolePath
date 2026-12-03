@@ -12,12 +12,4 @@ public static class JobApplicationDateRules
             ApplicationStatus.Accepted or
             ApplicationStatus.Rejected;
     }
-
-    public static bool IsValidAppliedOn(ApplicationStatus status, DateOnly? appliedOn, DateOnly today)
-    {
-        if (!RequiresAppliedOn(status))
-            return true;
-
-        return appliedOn.HasValue && appliedOn.Value <= today;
-    }
 }

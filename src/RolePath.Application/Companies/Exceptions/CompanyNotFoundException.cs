@@ -1,8 +1,7 @@
-﻿namespace RolePath.Application.Companies.Exceptions;
+﻿using RolePath.Application.Common;
+using RolePath.Application.Common.Exceptions;
 
-public sealed class CompanyNotFoundException : Exception
-{
-    public CompanyNotFoundException() : base("The company was not found.")
-    {
-    }
-}
+namespace RolePath.Application.Companies.Exceptions;
+
+public sealed class CompanyNotFoundException()
+    : NotFoundException(ApiErrorCodes.CompanyNotFound, "The company was not found.");

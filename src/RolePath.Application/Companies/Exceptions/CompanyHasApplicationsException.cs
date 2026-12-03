@@ -1,8 +1,7 @@
-﻿namespace RolePath.Application.Companies;
+﻿using RolePath.Application.Common;
+using RolePath.Application.Common.Exceptions;
 
-public sealed class CompanyHasApplicationsException : Exception
-{
-    public CompanyHasApplicationsException() : base("The company cannot be deleted while it has job applications.")
-    {
-    }
-}
+namespace RolePath.Application.Companies.Exceptions;
+
+public sealed class CompanyHasApplicationsException() : ConflictException(ApiErrorCodes.CompanyHasApplications,
+    "The company cannot be deleted while it has job applications.");
