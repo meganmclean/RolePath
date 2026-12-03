@@ -23,15 +23,13 @@ public class SqliteTestDbContextFactory : IAsyncDisposable
         var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
 
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseSqlite(connection)
-            .Options;
+        var options = TestDbContextOptions.Create(connection);
 
         var context = new ApplicationDbContext(options);
 
         try
         {
-            await context.Database.EnsureCreatedAsync();
+            await context.Database.MigrateAsync();
 
             return new SqliteTestDbContextFactory(connection, context);
         }
@@ -49,10 +47,7 @@ public class SqliteTestDbContextFactory : IAsyncDisposable
     /// </summary>
     public ApplicationDbContext CreateContext(params IInterceptor[] interceptors)
     {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseSqlite(_connection)
-            .AddInterceptors(interceptors)
-            .Options;
+        var options = TestDbContextOptions.Create(_connection, interceptors);
 
         return new ApplicationDbContext(options);
     }
