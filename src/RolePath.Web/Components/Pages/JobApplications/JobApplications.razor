@@ -63,12 +63,21 @@
 
     <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap" Class="pa-4"
               Spacing="2">
-        <MudTextField T="string" @bind-Value="_search" Label="Search" Immediate="true" Class="search-input"
-                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+        <MudTextField T="string" 
+                      @bind-Value="_searchText" 
+                      OnDebounceIntervalElapsed="@(_ => OnFilterChanged())"
+                      Label="Search"
+                      Placeholder="Role or company name"
+                      Adornment="Adornment.Start" 
+                      AdornmentIcon="@Icons.Material.Filled.Search"
                       Variant="Variant.Outlined"
-                      Margin="Margin.Dense" Style="min-width: 280px;" DebounceInterval="400"
-                      OnDebounceIntervalElapsed="@(_ => OnFilterChanged())" Clearable="true"
-                      Placeholder="Role or Company"/>
+                      Immediate="true" 
+                      DebounceInterval="300"
+                      Clearable="true"
+                      MaxLength="150"
+                      Margin="Margin.Dense"
+                      Style="min-width: 280px;"/>
+        
         <MudSelect T="ApplicationStatus" MultiSelection="true" Label="Status" Clearable="true"
                    Variant="Variant.Outlined"
                    Margin="Margin.Dense" Style="min-width: 200px;" @bind-SelectedValues="_statuses"
@@ -85,101 +94,121 @@
             <MudSelectItem T="ArchiveFilter" Value="ArchiveFilter.Archived">Archived</MudSelectItem>
             <MudSelectItem T="ArchiveFilter" Value="ArchiveFilter.All">All</MudSelectItem>
         </MudSelect>
-        <MudButton OnClick="ClearFiltersAsync" Variant="Variant.Text" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.FilterAltOff">Clear Filters</MudButton>
+        <MudButton OnClick="ClearFiltersAsync" Variant="Variant.Text" Color="Color.Secondary"
+                   StartIcon="@Icons.Material.Filled.FilterAltOff">Clear Filters
+        </MudButton>
     </MudStack>
 
     <MudDivider/>
+    <MudPaper Outlined="true" Class="pa-0">
+        <MudDataGrid T="JobApplicationResponse" @ref="_grid" ServerData="LoadServerData"
+                     RowsPerPage="20" Hover="true" Dense="false" RowClick="OnRowClick">
+            <Columns>
+                <PropertyColumn Property="x => x.JobTitle" Title="Company">
+                    <CellTemplate>
+                        <MudText Typo="Typo.body1" Style="font-weight: 500">@context.Item.CompanyName</MudText>
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.CompanyName" Title="Role">
+                    <CellTemplate>
+                        <MudText Typo="Typo.body1" Color="Color.Inherit">@context.Item.JobTitle</MudText>
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.Status" Title="Status">
+                    <CellTemplate>
+                        <MudChip T="string" Size="Size.Small"
+                                 Color="@ApplicationStatusDisplay.GetStatusColour(context.Item.Status)">
+                            @Humanise(context.Item.Status)
+                        </MudChip>
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.AppliedOn" Title="Applied">
+                    <CellTemplate>
+                        <MudText Typo="Typo.body2"
+                                 Color="Color.Secondary">
+                            @(context.Item.AppliedOn?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")
+                        </MudText>
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.Location" Title="Location" Sortable="false">
+                    <CellTemplate>
+                        <MudText Typo="Typo.body2">
+                            @(string.IsNullOrWhiteSpace(context.Item.Location) ? "—" : context.Item.Location)
+                        </MudText>
+                    </CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn>
+                    <CellTemplate>
+                        <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small"
+                                 AriaLabel="Application actions">
+                            <MudMenuItem OnClick="@(() => OpenEditDialogAsync(context.Item))"
+                                         Icon="@Icons.Material.Filled.Edit">
+                                Edit
+                            </MudMenuItem>
+                            <MudMenuItem
+                                OnClick="@(() => context.Item.IsArchived ? RestoreAsync(context.Item) : ArchiveAsync(context.Item))"
+                                Icon="@(context.Item.IsArchived ? Icons.Material.Filled.Unarchive : Icons.Material.Filled.Archive)">
+                                @(context.Item.IsArchived
+                                    ? "Restore"
+                                    : "Archive")
+                            </MudMenuItem>
+                            <MudDivider/>
+                            <MudMenuItem OnClick="@(() => OpenDeleteDialogAsync(context.Item))"
+                                         Icon="@Icons.Material.Filled.Delete">
+                                Delete
+                            </MudMenuItem>
+                        </MudMenu>
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <NoRecordsContent>
+                @if (string.IsNullOrWhiteSpace(ErrorMessage))
+                {
+                    <MudStack AlignItems="AlignItems.Center"
+                              Spacing="2"
+                              Class="pa-8">
 
-    <MudDataGrid T="JobApplicationResponse" @ref="_grid" ServerData="LoadServerData"
-                 RowsPerPage="20" Hover="true" Dense="false" RowClick="OnRowClick">
-        <Columns>
-            <PropertyColumn Property="x => x.JobTitle" Title="Company">
-                <CellTemplate>
-                    <MudText Typo="Typo.body1" Style="font-weight: 500">@context.Item.CompanyName</MudText>
-                </CellTemplate>
-            </PropertyColumn>
-            <PropertyColumn Property="x => x.CompanyName" Title="Role">
-                <CellTemplate>
-                    <MudText Typo="Typo.body1" Color="Color.Inherit">@context.Item.JobTitle</MudText>
-                </CellTemplate>
-            </PropertyColumn>
-            <PropertyColumn Property="x => x.Status" Title="Status">
-                <CellTemplate>
-                    <MudChip T="string" Size="Size.Small" Color="@ApplicationStatusDisplay.GetStatusColour(context.Item.Status)">
-                        @Humanise(context.Item.Status)
-                    </MudChip>
-                </CellTemplate>
-            </PropertyColumn>
-            <PropertyColumn Property="x => x.AppliedOn" Title="Applied">
-                <CellTemplate>
-                    <MudText Typo="Typo.body2"
-                             Color="Color.Secondary">
-                        @(context.Item.AppliedOn?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? "—")
-                    </MudText>
-                </CellTemplate>
-            </PropertyColumn>
-            <PropertyColumn Property="x => x.Location" Title="Location" Sortable="false">
-                <CellTemplate>
-                    <MudText Typo="Typo.body2">
-                        @(string.IsNullOrWhiteSpace(context.Item.Location) ? "—" : context.Item.Location)
-                    </MudText>
-                </CellTemplate>
-            </PropertyColumn>
-            <TemplateColumn>
-                <CellTemplate>
-                    <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" AriaLabel="Application actions">
-                        <MudMenuItem OnClick="@(() => OpenEditDialogAsync(context.Item))"
-                                     Icon="@Icons.Material.Filled.Edit">
-                            Edit
-                        </MudMenuItem>
-                        <MudMenuItem OnClick="@(() => context.Item.IsArchived ? RestoreAsync(context.Item) : ArchiveAsync(context.Item))"
-                                     Icon="@(context.Item.IsArchived ? Icons.Material.Filled.Unarchive : Icons.Material.Filled.Archive)">
-                            @(context.Item.IsArchived
-                                ? "Restore"
-                                : "Archive")
-                        </MudMenuItem>
-                        <MudDivider/>
-                        <MudMenuItem OnClick="@(() => OpenDeleteDialogAsync(context.Item))"
-                                     Icon="@Icons.Material.Filled.Delete">
-                            Delete
-                        </MudMenuItem>
-                    </MudMenu>
-                </CellTemplate>
-            </TemplateColumn>
-        </Columns>
-        <NoRecordsContent>
-            @if (string.IsNullOrWhiteSpace(ErrorMessage))
-            {
-                <MudStack AlignItems="AlignItems.Center"
-                          Spacing="2"
-                          Class="pa-8">
+                        <MudIcon Icon="@Icons.Material.Filled.WorkOutline"
+                                 Color="Color.Secondary"
+                                 Size="Size.Large" />
 
-                    <MudIcon Icon="@Icons.Material.Filled.WorkOutline"
-                             Color="Color.Secondary"
-                             Size="Size.Large"/>
+                        <MudText Typo="Typo.subtitle1">
+                            No applications to display
+                        </MudText>
 
-                    <MudText Typo="Typo.subtitle1">
-                        No applications found
-                    </MudText>
+                        <MudText Typo="Typo.body2"
+                                 Color="Color.Secondary"
+                                 Align="Align.Center">
+                            You haven't added any applications yet,
+                            or none match your current search and filters.
+                        </MudText>
 
-                    <MudText Typo="Typo.body2"
-                             Color="Color.Secondary"
-                             Align="Align.Center">
-                        Add an application or adjust your filters.
-                    </MudText>
+                        <MudStack Row="true"
+                                  Justify="Justify.Center"
+                                  Wrap="Wrap.Wrap"
+                                  Spacing="2"
+                                  Class="mt-2">
 
-                    <MudButton Variant="Variant.Outlined"
-                               Color="Color.Primary"
-                               StartIcon="@Icons.Material.Filled.Add"
-                               OnClick="OpenAddDialogAsync">
-                        Add application
-                    </MudButton>
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.FilterAltOff"
+                                       OnClick="ClearFiltersAsync">
+                                Clear filters
+                            </MudButton>
 
-                </MudStack>
-            }
-        </NoRecordsContent>
-        <PagerContent>
-            <MudDataGridPager T="JobApplicationResponse" PageSizeOptions="@PageSizes.Allowed"/>
-        </PagerContent>
-    </MudDataGrid>
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Add"
+                                       OnClick="OpenAddDialogAsync">
+                                Add application
+                            </MudButton>
+                        </MudStack>
+                    </MudStack>
+                }
+            </NoRecordsContent>
+            <PagerContent>
+                <MudDataGridPager T="JobApplicationResponse" PageSizeOptions="@PageSizes.Allowed"/>
+            </PagerContent>
+        </MudDataGrid>
+    </MudPaper>
 </MudContainer>

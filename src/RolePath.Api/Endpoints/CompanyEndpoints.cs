@@ -18,13 +18,21 @@ public static class CompanyEndpoints
             .WithTags("Companies");
 
         companies.MapGet("",
-            async Task<Ok<IReadOnlyList<CompanyResponse>>> (ICompanyService companyService, ClaimsPrincipal user,
+            async Task<Ok<IReadOnlyList<CompanyResponse>>> (string? search, ICompanyService companyService, ClaimsPrincipal user,
                 CancellationToken ct) =>
             {
-                var response = await companyService.GetAllAsync(user.GetUserId(), ct);
+                if (search?.Length > 150)
+                    TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                    {
+                        ["search"] = ["Search cannot be longer than 150 characters"]
+                    });
+                
+                var response = await companyService.GetAllAsync(search, user.GetUserId(), ct);
 
                 return TypedResults.Ok(response);
-            }).WithName("GetAllCompanies");
+            })
+            .WithName("GetAllCompanies")
+            .ProducesValidationProblem(400);
 
         companies.MapGet("{id:guid}", async Task<Results<Ok<CompanyResponse>, NotFound>> (Guid id,
             ICompanyService companyService, ClaimsPrincipal user,

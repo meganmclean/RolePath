@@ -1,4 +1,5 @@
-﻿using Microsoft.Data.Sqlite;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,8 @@ public static class DependencyInjection
 
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(connectionString));
 
+        AddIdentityStoreOptions(services);
+        
         return services;
     }
 
@@ -42,6 +45,15 @@ public static class DependencyInjection
     {
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IJobApplicationService, JobApplicationService>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddIdentityStoreOptions(this IServiceCollection services)
+    {
+        // Part of the database model. Every host (and test) must agree on it,
+        // otherwise hosts build different models from the same DbContext.
+        services.Configure<IdentityOptions>(options => options.Stores.SchemaVersion = IdentitySchemaVersions.Version3);
 
         return services;
     }

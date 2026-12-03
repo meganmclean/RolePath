@@ -11,8 +11,8 @@ using RolePath.Infrastructure.Persistence;
 namespace RolePath.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261130093021_FixSalaryPeriod")]
-partial class _20261130093021_FixSalaryPeriod
+[Migration("20261202115702_InitialCreate")]
+partial class _20261202115702_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -175,7 +175,7 @@ partial class _20261130093021_FixSalaryPeriod
 
                 b.HasKey("Id");
 
-                b.HasIndex("JobApplicationId");
+                b.HasIndex("JobApplicationId", "ChangedAtUtc");
 
                 b.ToTable("ApplicationStatusHistories");
             });
@@ -258,7 +258,7 @@ partial class _20261130093021_FixSalaryPeriod
 
                 b.HasKey("Id");
 
-                b.HasIndex("JobApplicationId");
+                b.HasIndex("JobApplicationId", "DueOn");
 
                 b.ToTable("FollowUps");
             });
@@ -308,9 +308,7 @@ partial class _20261130093021_FixSalaryPeriod
 
                 b.HasKey("Id");
 
-                b.HasIndex("JobApplicationId");
-
-                b.HasIndex("ScheduledStartUtc");
+                b.HasIndex("JobApplicationId", "ScheduledStartUtc");
 
                 b.ToTable("Interviews", t =>
                     {
@@ -405,9 +403,15 @@ partial class _20261130093021_FixSalaryPeriod
 
                 b.HasKey("Id");
 
-                b.HasIndex("CompanyId", "UpdatedAtUtc");
+                b.HasIndex("CompanyId");
 
                 b.HasIndex("UserId", "ApplicationStatus");
+
+                b.HasIndex("UserId", "CompanyId");
+
+                b.HasIndex("UserId", "IsArchived");
+
+                b.HasIndex("UserId", "UpdatedAtUtc");
 
                 b.ToTable("JobApplications");
             });

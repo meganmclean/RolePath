@@ -1,4 +1,5 @@
-﻿using RolePath.Application.Companies;
+﻿using Microsoft.AspNetCore.WebUtilities;
+using RolePath.Application.Companies;
 using RolePath.Application.Companies.Responses;
 
 namespace RolePath.Web.ApiClients.Companies;
@@ -11,9 +12,9 @@ public class CompanyApiClient : ApiClientBase, ICompanyApiClient
     {
     }
 
-    public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(string? search, CancellationToken ct = default)
     {
-        return await SendForJsonAsync<IReadOnlyList<CompanyResponse>>(HttpMethod.Get, CompaniesRoute, ct: ct);
+        return await SendForJsonAsync<IReadOnlyList<CompanyResponse>>(HttpMethod.Get, BuildQueryUrl(search), ct: ct);
     }
 
     public async Task<CompanyResponse?> GetByIdAsync(Guid id, CancellationToken ct = default)
@@ -36,4 +37,9 @@ public class CompanyApiClient : ApiClientBase, ICompanyApiClient
     {
         await SendNoContentAsync(HttpMethod.Delete, $"{CompaniesRoute}/{id}", ct: ct);
     }
+    
+    private static string BuildQueryUrl(string? search) =>
+        string.IsNullOrWhiteSpace(search)
+            ? CompaniesRoute
+            : QueryHelpers.AddQueryString(CompaniesRoute, "Search", search);
 }
