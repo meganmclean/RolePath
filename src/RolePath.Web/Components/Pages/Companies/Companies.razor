@@ -56,6 +56,22 @@
         }
     </div>
     
+    <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap" Class="pa-4" Spacing="2">
+        <MudTextField T="string" 
+                      Value="_searchText" 
+                      ValueChanged="OnSearchTextChanged" 
+                      Label="Search"
+                      Placeholder="Company name"
+                      Adornment="Adornment.Start" 
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      Variant="Variant.Outlined"
+                      Immediate="true" 
+                      DebounceInterval="300"
+                      Clearable="true"
+                      MaxLength="150"
+                      Margin="Margin.Dense"/>
+    </MudStack>
+    
     <MudPaper Outlined="true" Class="pa-0">
         <MudDataGrid T="CompanyResponse"
                      Items="@_companies"
@@ -160,24 +176,26 @@
                               Spacing="2"
                               Class="pa-8">
 
-                        <MudIcon Icon="@Icons.Material.Filled.Business"
+                        <MudIcon Icon="@(HasActiveSearch
+                                           ? Icons.Material.Filled.SearchOff
+                                           : Icons.Material.Filled.Business)"
                                  Color="Color.Secondary"
-                                 Size="Size.Large"/>
+                                 Size="Size.Large" />
 
                         <MudText Typo="Typo.subtitle1">
-                            No companies exist
+                            @(HasActiveSearch
+                                ? "No matching companies"
+                                : "No companies yet")
                         </MudText>
+
                         <MudText Typo="Typo.body2"
                                  Color="Color.Secondary"
                                  Align="Align.Center">
-                            Add your first company to get started.
+                            @(HasActiveSearch
+                                ? "No companies match your search. Try a different company name."
+                                : "Add your first company to get started.")
                         </MudText>
-                        <MudButton Variant="Variant.Outlined"
-                                   Color="Color.Primary"
-                                   StartIcon="@Icons.Material.Filled.Add"
-                                   OnClick="OpenAddDialogAsync">
-                            Add company
-                        </MudButton>
+                        
                     </MudStack>
                 }
             </NoRecordsContent>

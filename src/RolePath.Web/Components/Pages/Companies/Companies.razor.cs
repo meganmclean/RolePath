@@ -11,13 +11,17 @@ using RolePath.Web.Routing;
 
 namespace RolePath.Web.Components.Pages.Companies;
 
-public partial class Companies : DataGridPageBase
+public partial class Companies : DataGridPageBase, IDisposable
 {
     private IReadOnlyList<CompanyResponse> _companies = [];
-
+    private string? _searchText;
+    private CancellationTokenSource? _loadCts;
+    
     [Inject]
     private ICompanyApiClient ApiClient { get; set; } = default!;
 
+    private bool HasActiveSearch => !string.IsNullOrWhiteSpace(_searchText);
+    
     protected override async Task OnInitializedAsync()
     {
         await LoadCompaniesAsync();
@@ -25,29 +29,20 @@ public partial class Companies : DataGridPageBase
 
     private async Task LoadCompaniesAsync()
     {
-        ErrorMessage = string.Empty;
-        _companies = [];
-        IsLoading = true;
-        
-        try
-        {
-            var result = await LoadAsync(
-                () => ApiClient.GetAllAsync(),
-                "An unexpected error occurred while loading companies. Please try again.");
-        
-            if(!result.Succeeded)
-            {
-                ErrorMessage = result.ErrorMessage;
-                _companies = [];
-                return;
-            }
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        _loadCts = new CancellationTokenSource();
+        var ct = _loadCts.Token;
+            
+        var result = await LoadAsync(
+            () => ApiClient.GetAllAsync(_searchText, ct),
+            "An unexpected error occurred while loading companies. Please try again.", 
+            ct);
 
-            _companies = result.Value!;
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+        if (result.Cancelled)
+            return;
+
+        _companies = result.Succeeded ? result.Value! : [];
     }
     
     protected override string? MapApiError(ApiException ex)
@@ -96,4 +91,19 @@ public partial class Companies : DataGridPageBase
         if(await DialogService.ShowAndWaitAsync<DeleteCompanyDialog>("Delete Company", parameters))
             await LoadCompaniesAsync();
     }
+   
+    private async Task OnSearchTextChanged(string searchText)
+    {
+        _searchText = searchText;
+        await LoadCompaniesAsync();
+
+    }
+
+    public void Dispose()
+    {
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+    }
+
+    
 }

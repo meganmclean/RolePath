@@ -28,11 +28,20 @@ public class CompanyService : ICompanyService
         _dbContext = dbContext;
     }
 
-    public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(string userId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(string? search, string userId, CancellationToken ct = default)
     {
-        return await _dbContext.Companies
+        var companies = _dbContext.Companies
             .AsNoTracking()
-            .Where(c => c.UserId == userId)
+            .Where(c => c.UserId == userId);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var normalisedSearch = CompanyNameNormaliser.Normalise(search);
+            companies = companies.Where(c => c.NormalisedName.Contains(normalisedSearch));
+        }
+        
+        return await companies
+            .OrderBy(c => c.Name)
             .Select(CompanyProjection)
             .ToListAsync(ct);
     }

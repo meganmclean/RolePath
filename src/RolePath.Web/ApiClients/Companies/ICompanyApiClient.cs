@@ -5,7 +5,7 @@ namespace RolePath.Web.ApiClients.Companies;
 
 public interface ICompanyApiClient
 {
-    Task<IReadOnlyList<CompanyResponse>> GetAllAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<CompanyResponse>> GetAllAsync(string? search, CancellationToken ct = default);
 
     Task<CompanyResponse?> GetByIdAsync(Guid id, CancellationToken ct = default);
 

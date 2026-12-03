@@ -60,7 +60,7 @@ public partial class AddEditJobApplicationsDialog : FormDialogBase
     {
         _loadingCompanies = true;
         
-        var result = await RunApiAsync(async () => _companies = await CompanyApiClient.GetAllAsync(),
+        var result = await RunApiAsync(async () => _companies = await CompanyApiClient.GetAllAsync(null),
             "An unexpected error occurred while fetching the companies. Please try again.");
 
         if (result.Succeeded)

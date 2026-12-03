@@ -30,7 +30,7 @@ public class CompanyServiceTests
         
         var service = new CompanyService(context);
 
-        var result = await service.GetAllAsync(user.Id);
+        var result = await service.GetAllAsync(null, user.Id);
         
         result.Should().ContainSingle().Which.Name.Should().Be("Nike");
     }
@@ -50,7 +50,7 @@ public class CompanyServiceTests
         await context.SaveChangesAsync();
         
         var service = new CompanyService(context);
-        var result = await service.GetAllAsync(user.Id);
+        var result = await service.GetAllAsync(null, user.Id);
         
         result.Should().BeEmpty();
     }

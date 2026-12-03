@@ -17,7 +17,7 @@ public partial class JobApplications : DataGridPageBase
 {
     private const string DefaultErrorMessage = "An unexpected error occurred while fetching the job applications. Please try again.";
     private MudDataGrid<JobApplicationResponse>? _grid = null!;
-    private string? _search;
+    private string? _searchText;
     private IReadOnlyCollection<ApplicationStatus> _statuses = [];
     private ArchiveFilter _archived = ArchiveFilter.Active;
     private Guid? _previousCompanyId;
@@ -46,7 +46,7 @@ public partial class JobApplications : DataGridPageBase
 
         var query = new JobApplicationQuery(
             CompanyId: CompanyId,
-            Search: _search,
+            Search: _searchText,
             Statuses: _statuses.ToArray(),
             Archived: _archived,
             SortBy: MapSortBy(sort?.SortBy),
@@ -155,7 +155,7 @@ public partial class JobApplications : DataGridPageBase
 
     private async Task ClearFiltersAsync()
     {
-        _search = null;
+        _searchText = null;
         _statuses = new List<ApplicationStatus>();
         _archived = ArchiveFilter.Active;
 

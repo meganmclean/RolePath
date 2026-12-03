@@ -4,7 +4,7 @@ namespace RolePath.Application.Companies;
 
 public interface ICompanyService
 {
-    Task<IReadOnlyList<CompanyResponse>> GetAllAsync(string userId, CancellationToken ct = default);
+    Task<IReadOnlyList<CompanyResponse>> GetAllAsync(string? search, string userId, CancellationToken ct = default);
 
     Task<CompanyResponse?> GetByIdAsync(Guid id, string userId, CancellationToken ct = default);
 
