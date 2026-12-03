@@ -15,15 +15,10 @@ public partial class DeleteCompanyDialog : FormDialogBase
     [Inject]
     private ICompanyApiClient CompanyApiClient { get; set; } = default!;
 
-    [Inject]
-    private ILogger<DeleteCompanyDialog> Logger { get; set; } = default!;
-
     [Parameter]
-    [EditorRequired]
     public Guid CompanyId { get; set; }
 
     [Parameter]
-    [EditorRequired]
     public string CompanyName { get; set; }
     
     private async Task DeleteAsync()
@@ -35,8 +30,10 @@ public partial class DeleteCompanyDialog : FormDialogBase
         
         try
         {
-            await RunApiAsync(async () => await CompanyApiClient.DeleteAsync(CompanyId));
-            MudDialog.Close(DialogResult.Ok(true));
+            var result = await RunApiAsync(async () => await CompanyApiClient.DeleteAsync(CompanyId));
+
+            if(result.Succeeded)
+                MudDialog.Close(DialogResult.Ok(true));
         }
         finally
         {
@@ -50,8 +47,6 @@ public partial class DeleteCompanyDialog : FormDialogBase
         {
             { StatusCode: HttpStatusCode.Conflict, Code: ApiErrorCodes.CompanyHasApplications }
                 => "This company is linked to one or more job applications. To delete it, you must first delete or reassign those applications to another company.",
-            { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.CompanyNotFound } =>
-                "This company no longer exists.",
             { StatusCode: HttpStatusCode.Conflict } => ApiMessages.ConcurrencyConflict,
             { StatusCode: HttpStatusCode.NotFound } => "This company no longer exists.",
             _ => null

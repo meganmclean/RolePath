@@ -1,4 +1,6 @@
-﻿<MudDialog Style="width: 100%; max-width: 480px;">
+﻿@inherits RolePath.Web.Components.Shared.FormDialogBase
+
+<MudDialog Style="width: 100%; max-width: 480px;">
     <TitleContent>
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
             <MudIcon Icon="@Icons.Material.Filled.DeleteOutline" Color="Color.Error" />
@@ -15,10 +17,10 @@
                 This action cannot be undone.
             </MudText>
 
-            @if (!string.IsNullOrWhiteSpace(_errorMessage))
+            @if (!string.IsNullOrWhiteSpace(ErrorMessage))
             {
                 <MudAlert Severity="Severity.Error" Variant="Variant.Outlined">
-                    @_errorMessage
+                    @ErrorMessage
                 </MudAlert>
             }
         </MudStack>
