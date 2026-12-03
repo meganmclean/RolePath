@@ -121,7 +121,6 @@ public partial class AddEditJobApplicationsDialog : FormDialogBase
             => "This job application no longer exists.",
         { StatusCode: HttpStatusCode.Conflict, Code: ApiErrorCodes.ConcurrencyConflict } 
             => ApiMessages.ConcurrencyConflict,
-        { StatusCode: HttpStatusCode.BadRequest, Code: ApiErrorCodes.InvalidJobApplication } => ex.Message,
         { StatusCode: HttpStatusCode.Conflict } => ex.Message,
         {StatusCode: HttpStatusCode.InternalServerError } => ex.Message,
         _ => null
