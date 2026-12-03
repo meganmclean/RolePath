@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using RolePath.Application.Common;
-using RolePath.Application.Companies;
+using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.JobApplications.Exceptions;
 
@@ -37,9 +37,6 @@ public class GlobalExceptionHandler : IExceptionHandler
 
             JobApplicationNotFoundException =>
                 (StatusCodes.Status404NotFound, "Job application not found", ApiErrorCodes.JobApplicationNotFound),
-
-            InvalidJobApplicationException =>
-                (StatusCodes.Status400BadRequest, "Invalid job application", ApiErrorCodes.InvalidJobApplication),
 
             _ => (0, null, null)
         };

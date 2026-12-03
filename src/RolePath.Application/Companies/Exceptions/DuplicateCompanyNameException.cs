@@ -1,8 +1,7 @@
-﻿namespace RolePath.Application.Companies;
+﻿using RolePath.Application.Common;
+using RolePath.Application.Common.Exceptions;
 
-public sealed class DuplicateCompanyNameException : Exception
-{
-    public DuplicateCompanyNameException() : base("A company with this name already exists.")
-    {
-    }
-}
+namespace RolePath.Application.Companies.Exceptions;
+
+public sealed class DuplicateCompanyNameException()
+    : ConflictException(ApiErrorCodes.DuplicateCompanyName, "A company with this name already exists.");

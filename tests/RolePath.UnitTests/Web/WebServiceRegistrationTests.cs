@@ -1,6 +1,8 @@
 ﻿using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using NSubstitute;
 using RolePath.Application.Companies;
 using RolePath.Application.JobApplications;
 using RolePath.Web;
@@ -27,8 +29,11 @@ public class WebServiceRegistrationTests
             })
             .Build();
 
+        var environment = Substitute.For<IHostEnvironment>();
+        environment.ContentRootPath.Returns(AppContext.BaseDirectory);
+        
         var services = new ServiceCollection();
-        services.AddWeb(configuration);
+        services.AddWeb(configuration, environment);
 
         return services;
     }

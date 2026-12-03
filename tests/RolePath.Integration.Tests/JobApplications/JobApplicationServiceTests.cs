@@ -1,5 +1,6 @@
 ﻿using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Exceptions;

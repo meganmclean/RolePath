@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Common.Pagination;
 using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.JobApplications;
@@ -117,18 +118,15 @@ public class JobApplicationService : IJobApplicationService
         if (application.Version != command.Version)
             throw new ConcurrencyConflictException();
 
+        if (JobApplicationDateRules.RequiresAppliedOn(application.ApplicationStatus) && command.AppliedOn is null)
+            throw new AppliedOnRequiredException();
+
+        if (application.ApplicationStatus == ApplicationStatus.Withdrawn
+            && application.AppliedOn.HasValue
+            && command.AppliedOn is null)
+            throw new AppliedOnCannotBeRemovedException();
+        
         var company = await GetOwnedCompanyOrThrowAsync(command.CompanyId, userId, ct);
-
-        var today = DateOnly.FromDateTime(DateTime.Today);
-
-        if (!JobApplicationDateRules.IsValidAppliedOn(application.ApplicationStatus, command.AppliedOn, today))
-            throw new InvalidJobApplicationException(
-                "An application date is required and cannot be in the future.");
-
-        if (application.ApplicationStatus == ApplicationStatus.Withdrawn && application.AppliedOn.HasValue &&
-            !command.AppliedOn.HasValue)
-            throw new InvalidJobApplicationException(
-                "The application date cannot be removed from a withdrawn application that was previously submitted.");
 
         JobApplicationMapper.ApplyUpdate(command, application);
 

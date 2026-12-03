@@ -45,7 +45,7 @@ public class CompanyApiClientTests
 
         var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
 
-        var result = await apiClient.GetAllAsync();
+        var result = await apiClient.GetAllAsync(null);
 
         result.Should().BeEquivalentTo(expected);
     }
@@ -68,7 +68,7 @@ public class CompanyApiClientTests
 
         var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
 
-        var result = await apiClient.GetAllAsync();
+        var result = await apiClient.GetAllAsync(null);
 
         result.Should().BeEmpty();
     }
@@ -90,7 +90,7 @@ public class CompanyApiClientTests
 
         var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
 
-        Func<Task> act = () => apiClient.GetAllAsync();
+        Func<Task> act = () => apiClient.GetAllAsync(null);
         
         var exception = await act.Should().ThrowAsync<ApiException>();
 
