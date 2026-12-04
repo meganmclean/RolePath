@@ -6,7 +6,7 @@ namespace RolePath.Api.Tests.Helpers;
 
 internal static class TestDataFactory
 {
-    public static ApplicationUser CreateTestUser(string email) =>
+    public static ApplicationUser CreateTestUser(string email = "user@example.com") =>
         new()
         {
             Id = Guid.NewGuid().ToString(),

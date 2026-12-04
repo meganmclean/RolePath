@@ -53,7 +53,7 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var user = TestDataFactory.CreateTestUser();
 
         await DatabaseSeeder.SeedAsync(factory, context => context.Users.Add(user));
         
@@ -75,7 +75,7 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var user = TestDataFactory.CreateTestUser();
         var company = TestDataFactory.CreateCompany(user.Id, "Lego");
 
         await DatabaseSeeder.SeedAsync(factory, context =>
@@ -90,7 +90,7 @@ public class JobApplicationEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         
-        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(options: TestJsonOptions.Default);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails                                                                >(options: TestJsonOptions.Default);
 
         problem.Should().NotBeNull();
         problem.Errors.Keys.Should().Contain("PageSize");
@@ -104,7 +104,7 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var user = TestDataFactory.CreateTestUser();
         var otherUser = TestDataFactory.CreateTestUser("other@example.com");
 
         var company = TestDataFactory.CreateCompany(otherUser.Id, "Lego");
@@ -137,7 +137,7 @@ public class JobApplicationEndpointTests
         var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
         
-        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var user = TestDataFactory.CreateTestUser();
         var company = TestDataFactory.CreateCompany(user.Id, "Lego");
         var application = TestDataFactory.CreateJobApplication(user.Id, company.Id);
 
@@ -173,7 +173,7 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var user = TestDataFactory.CreateTestUser();
         var company = TestDataFactory.CreateCompany(user.Id, "Lego");
 
         await DatabaseSeeder.SeedAsync(factory, context =>
@@ -218,7 +218,7 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var user = TestDataFactory.CreateTestUser();
         var company = TestDataFactory.CreateCompany(user.Id, "Lego");
 
         await DatabaseSeeder.SeedAsync(factory, context =>
@@ -261,7 +261,7 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
         
-        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var user = TestDataFactory.CreateTestUser();
         var company = TestDataFactory.CreateCompany(user.Id, "Lego");
 
         await DatabaseSeeder.SeedAsync(factory, context =>
@@ -299,7 +299,7 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var user = TestDataFactory.CreateTestUser();
 
         await DatabaseSeeder.SeedAsync(factory, context => context.Users.Add(user));
 
@@ -326,7 +326,7 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
         
-        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var user = TestDataFactory.CreateTestUser();
         var company = TestDataFactory.CreateCompany(user.Id, "Lego");
         var application = TestDataFactory.CreateJobApplication(user.Id, company.Id);
         
@@ -364,7 +364,7 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var user = TestDataFactory.CreateTestUser();
         var company = TestDataFactory.CreateCompany(user.Id, "Lego");
         var application = TestDataFactory.CreateJobApplication(user.Id, company.Id);
 
@@ -398,7 +398,7 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
         
-        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var user = TestDataFactory.CreateTestUser();
         var company = TestDataFactory.CreateCompany(user.Id, "Lego");
 
         var created = DateTime.UtcNow.AddDays(-5);
@@ -446,7 +446,7 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var user = TestDataFactory.CreateTestUser();
         var company = TestDataFactory.CreateCompany(user.Id, "Lego");
 
         var now = DateTime.UtcNow;

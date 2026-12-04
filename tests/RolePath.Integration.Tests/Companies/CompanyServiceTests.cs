@@ -1,10 +1,7 @@
 ﻿using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using RolePath.Application.Companies;
+using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Exceptions;
-using RolePath.Application.JobApplications.Exceptions;
-using RolePath.Domain.Entities;
-using RolePath.Domain.Enums;
 using RolePath.Infrastructure.Services;
 using RolePath.Integration.Tests.Infrastructure;
 

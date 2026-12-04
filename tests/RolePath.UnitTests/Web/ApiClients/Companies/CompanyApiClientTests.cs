@@ -2,7 +2,7 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using RolePath.Application.Companies;
+using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Responses;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;

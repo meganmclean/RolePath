@@ -1,10 +1,12 @@
-﻿using RolePath.Application.Companies.Responses;
+﻿using RolePath.Application.Companies.Commands;
+using RolePath.Application.Companies.Queries;
+using RolePath.Application.Companies.Responses;
 
 namespace RolePath.Application.Companies;
 
 public interface ICompanyService
 {
-    Task<IReadOnlyList<CompanyResponse>> GetAllAsync(string? search, string userId, CancellationToken ct = default);
+    Task<IReadOnlyList<CompanyResponse>> GetAllAsync(CompanyQuery query, string userId, CancellationToken ct = default);
 
     Task<CompanyResponse?> GetByIdAsync(Guid id, string userId, CancellationToken ct = default);
 

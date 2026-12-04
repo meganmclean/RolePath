@@ -1,5 +1,5 @@
 ﻿using FluentValidation.TestHelper;
-using RolePath.Application.Companies;
+using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Validation;
 using RolePath.UnitTests.Helpers;
 

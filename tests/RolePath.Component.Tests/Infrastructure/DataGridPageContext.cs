@@ -1,7 +1,7 @@
 ﻿using FluentValidation;
 using Microsoft.Extensions.Logging.Abstractions;
 using MudBlazor.Services;
-using RolePath.Application.Companies;
+using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Validation;
 using RolePath.Web.ApiClients;
 

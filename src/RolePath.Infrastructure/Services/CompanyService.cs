@@ -2,7 +2,9 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using RolePath.Application.Companies;
+using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Exceptions;
+using RolePath.Application.Companies.Queries;
 using RolePath.Application.Companies.Responses;
 using RolePath.Domain.Entities;
 using RolePath.Infrastructure.Persistence;
@@ -28,15 +30,15 @@ public class CompanyService : ICompanyService
         _dbContext = dbContext;
     }
 
-    public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(string? search, string userId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(CompanyQuery query, string userId, CancellationToken ct = default)
     {
         var companies = _dbContext.Companies
             .AsNoTracking()
             .Where(c => c.UserId == userId);
 
-        if (!string.IsNullOrWhiteSpace(search))
+        if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var normalisedSearch = CompanyNameNormaliser.Normalise(search);
+            var normalisedSearch = CompanyNameNormaliser.Normalise(query.Search);
             companies = companies.Where(c => c.NormalisedName.Contains(normalisedSearch));
         }
         

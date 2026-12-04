@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using RolePath.Application.Common.Validation;
+using RolePath.Application.Companies.Commands;
 
 namespace RolePath.Application.Companies.Validation;
 
