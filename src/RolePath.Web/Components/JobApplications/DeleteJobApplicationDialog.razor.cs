@@ -37,16 +37,6 @@ public partial class DeleteJobApplicationDialog : FormDialogBase
             _isDeleting = false;
         }
     }
-    
-    protected override string? MapApiError(ApiException ex)
-    {
-        return ex switch
-        {
-            { StatusCode: HttpStatusCode.Conflict } => ApiMessages.ConcurrencyConflict,
-            { StatusCode: HttpStatusCode.NotFound } => "This job application no longer exists.",
-            _ => null
-        };
-    }
 
     private void Cancel() => MudDialog.Cancel();
 }

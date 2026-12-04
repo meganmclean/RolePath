@@ -116,14 +116,7 @@ public partial class AddEditJobApplicationsDialog : FormDialogBase
     protected override string? MapApiError(ApiException ex) => ex switch
     {
         { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.CompanyNotFound }
-            => "This company no longer exists.",
-        { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.JobApplicationNotFound }
-            => "This job application no longer exists.",
-        { StatusCode: HttpStatusCode.Conflict, Code: ApiErrorCodes.ConcurrencyConflict } 
-            => ApiMessages.ConcurrencyConflict,
-        { StatusCode: HttpStatusCode.Conflict } => ex.Message,
-        {StatusCode: HttpStatusCode.InternalServerError } => ex.Message,
-        _ => null
+            => "The selected company no longer exists. Choose another company and try again."
     };
 
     private async Task CancelAsync()

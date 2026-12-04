@@ -10,35 +10,36 @@ public static class ApiResponseHandler
         if (response.IsSuccessStatusCode)
             return;
 
-        ProblemDetails? problem = null;
+        HttpValidationProblemDetails? problem = null;
 
         var mediaType = response.Content.Headers.ContentType?.MediaType;
 
         if (mediaType is "application/problem+json" or "application/json")
+        {
             try
             {
-                problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(ct);
+                problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(ct);
             }
             catch (JsonException)
             {
-                // Fall back to HTTP status code
+                // Not a Problem Details body. Fall back to HTTP status code alone.
             }
-
-        var code = problem?.Extensions.TryGetValue("code", out var codeValue) == true
-            ? codeValue?.ToString()
-            : null;
-
-        Dictionary<string, string[]>? errors = null;
-
-        if (problem?.Extensions.TryGetValue(
-                "errors", out var errorValues) == true &&
-            errorValues is JsonElement { ValueKind: JsonValueKind.Object } element)
-            errors = element.Deserialize<Dictionary<string, string[]>>();
-
+        }
+        
         throw new ApiException(
             response.StatusCode,
-            problem?.Detail ?? problem?.Title ?? $"API request failed ({(int)response.StatusCode}).",
-            code,
-            errors);
+            code: GetString(problem, "code"),
+            detail: problem?.Detail,
+            traceId: GetString(problem, "traceId"),
+            errors: problem?.Errors is {Count: > 0 } errors
+                ? new Dictionary<string, string[]>(errors, StringComparer.OrdinalIgnoreCase)
+                : null
+        );
     }
+
+    private static string? GetString(ProblemDetails? problem, string key) =>
+        problem?.Extensions.TryGetValue(key, out var value) == true
+        && value is JsonElement { ValueKind: JsonValueKind.String } element
+            ? element.GetString()
+            : null;
 }

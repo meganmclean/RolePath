@@ -45,18 +45,6 @@ public partial class Companies : DataGridPageBase, IDisposable
         _companies = result.Succeeded ? result.Value! : [];
     }
     
-    protected override string? MapApiError(ApiException ex)
-    {
-        return ex switch
-        {
-            { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.CompanyNotFound }
-                => "This company no longer exists.",
-            { StatusCode: HttpStatusCode.Forbidden } => ApiMessages.Forbidden,
-            { StatusCode: HttpStatusCode.Unauthorized } => ApiMessages.SessionExpired,
-            _ => null
-        };
-    }
-
     private void OnRowClick(DataGridRowClickEventArgs<CompanyResponse> args)
     {
         NavigationManager.NavigateTo(AppRoutes.Company(args.Item.Id));

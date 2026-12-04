@@ -59,17 +59,6 @@ public partial class AddEditCompanyDialog : FormDialogBase
             : CompanyApiClient.CreateAsync(ToCreateCommand()));
     }
 
-    protected override string? MapApiError(ApiException ex) => ex switch
-    {
-        { StatusCode: HttpStatusCode.Conflict, Code: ApiErrorCodes.DuplicateCompanyName }
-            => "A company with this name already exists.",
-        { StatusCode: HttpStatusCode.Conflict, Code: ApiErrorCodes.ConcurrencyConflict } => ApiMessages.ConcurrencyConflict,
-        { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.CompanyNotFound } => "This company no longer exists.",
-        { StatusCode: HttpStatusCode.Conflict } => ex.Message,
-        { StatusCode: HttpStatusCode.NotFound } => "This company no longer exists.",
-        _ => null
-    };
-
     private async Task CancelAsync()
     {
         if (!HasUnsavedChanges)

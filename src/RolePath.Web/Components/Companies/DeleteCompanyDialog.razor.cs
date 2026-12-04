@@ -20,37 +20,25 @@ public partial class DeleteCompanyDialog : FormDialogBase
 
     [Parameter]
     public string CompanyName { get; set; }
-    
+
     private async Task DeleteAsync()
     {
         if (_isDeleting)
             return;
 
         _isDeleting = true;
-        
+
         try
         {
             var result = await RunApiAsync(async () => await CompanyApiClient.DeleteAsync(CompanyId));
 
-            if(result.Succeeded)
+            if (result.Succeeded)
                 MudDialog.Close(DialogResult.Ok(true));
         }
         finally
         {
             _isDeleting = false;
         }
-    }
-    
-    protected override string? MapApiError(ApiException ex)
-    {
-        return ex switch
-        {
-            { StatusCode: HttpStatusCode.Conflict, Code: ApiErrorCodes.CompanyHasApplications }
-                => "This company is linked to one or more job applications. To delete it, you must first delete or reassign those applications to another company.",
-            { StatusCode: HttpStatusCode.Conflict } => ApiMessages.ConcurrencyConflict,
-            { StatusCode: HttpStatusCode.NotFound } => "This company no longer exists.",
-            _ => null
-        };
     }
 
     private void Cancel() => MudDialog.Cancel();

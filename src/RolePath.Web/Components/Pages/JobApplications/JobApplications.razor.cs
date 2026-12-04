@@ -141,18 +141,6 @@ public partial class JobApplications : DataGridPageBase
         await ReloadAsync();
     }
 
-    protected override string? MapApiError(ApiException ex)
-    {
-        return ex switch
-        {
-            { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.JobApplicationNotFound }
-                => "This job application no longer exists.",
-            { StatusCode: HttpStatusCode.Forbidden } => ApiMessages.Forbidden,
-            { StatusCode: HttpStatusCode.Unauthorized } => ApiMessages.SessionExpired,
-            _ => null
-        };
-    }
-
     private async Task ClearFiltersAsync()
     {
         _searchText = null;

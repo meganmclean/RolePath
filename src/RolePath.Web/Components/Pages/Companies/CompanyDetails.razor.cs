@@ -44,8 +44,7 @@ public partial class CompanyDetails : ComponentBase
 
         var result = await ApiCallRunner.RunAsync(
             () => ApiClient.GetByIdAsync(Id),
-            DefaultError,
-            MapApiError);
+            DefaultError);
 
         if (!result.Succeeded)
         {
@@ -77,16 +76,6 @@ public partial class CompanyDetails : ComponentBase
 
         if(await DialogService.ShowAndWaitAsync("Delete Company", parameters))
             NavigationManager.NavigateTo(AppRoutes.Companies);
-    }
-
-    private string? MapApiError(ApiException ex)
-    {
-        return ex switch
-        {
-            { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.CompanyNotFound }
-                => "This company no longer exists.",
-            _ => null
-        };
     }
 
     private void NavigateToCompanyApplications()
