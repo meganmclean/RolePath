@@ -27,7 +27,7 @@ public class JobApplicationEndpointTests
     [InlineData("POST", "/api/v1/applications")]
     [InlineData("PUT", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
     [InlineData("DELETE", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
-    public async Task CompanyEndpoints_WhenUnauthenticated_ShouldReturnUnauthorized(string method, string url)
+    public async Task JobApplicationEndpoints_WhenUnauthenticated_ShouldReturnUnauthorized(string method, string url)
     {
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
@@ -39,6 +39,12 @@ public class JobApplicationEndpointTests
         using var response = await client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+
+        problem.Should().NotBeNull();
+        problem.Code().Should().Be(ApiErrorCodes.Unauthenticated);
+        problem.TraceId().Should().NotBeNull();
     }
 
     [Fact]
@@ -61,6 +67,35 @@ public class JobApplicationEndpointTests
 
         result!.Status.Should().Be(StatusCodes.Status400BadRequest);
         result.Errors.Keys.Should().Contain("PageSize");
+    }
+
+    [Fact]
+    public async Task GetPaged_WhenPageSizeIsInvalid_Returns400()
+    {
+        await using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.Add(company);
+        });
+
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
+        
+        var response = await client.GetAsync($"{ApplicationsBaseRoute}?pageSize=30");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(options: TestJsonOptions.Default);
+
+        problem.Should().NotBeNull();
+        problem.Errors.Keys.Should().Contain("PageSize");
+        problem.Code().Should().Be(ApiErrorCodes.ValidationFailed);
+        problem.TraceId().Should().NotBeNullOrWhiteSpace();
     }
     
     [Fact]
@@ -88,6 +123,12 @@ public class JobApplicationEndpointTests
         var response = await client.GetAsync($"{ApplicationsBaseRoute}/{application.Id}");
         
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(options: TestJsonOptions.Default);
+
+        problem.Should().NotBeNull();
+        problem.Code().Should().Be(ApiErrorCodes.JobApplicationNotFound);
+        problem.TraceId().Should().NotBeNullOrWhiteSpace();
     }
     
     [Fact]
