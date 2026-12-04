@@ -1,15 +1,12 @@
 ﻿using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection;
 using RolePath.Api.Tests.Infrastructure;
 using RolePath.Api.Tests.Helpers;
+using RolePath.Application.Common;
 using RolePath.Application.Companies;
 using RolePath.Application.Companies.Responses;
-using RolePath.Infrastructure.Persistence;
 
 namespace RolePath.Api.Tests.Endpoints;
 
@@ -20,7 +17,7 @@ public class CompanyEndpointTests
     [Fact]
     public async Task GetAll_WhenAuthenticated_ShouldReturnOnlyOwnedCompanies()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -51,7 +48,7 @@ public class CompanyEndpointTests
     [Fact]
     public async Task GetById_WhenCompanyExistsAndBelongsToUser_ShouldReturnCompany()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -81,7 +78,7 @@ public class CompanyEndpointTests
     [InlineData(true)]
     public async Task GetById_WhenCompanyDoesNotExistOrBelongsToAnotherUser_ShouldReturnNotFound(bool belongsToAnotherUser)
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -107,7 +104,7 @@ public class CompanyEndpointTests
     [Fact]
     public async Task Create_WhenValidCommand_ShouldReturnCreatedCompany()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -138,7 +135,7 @@ public class CompanyEndpointTests
     [Fact]
     public async Task Create_WhenInvalidCommand_ShouldReturnBadRequest()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -147,7 +144,7 @@ public class CompanyEndpointTests
 
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
 
-        var command = new CreateCompanyCommand(null, "https://lego.com", "Sydney", "Potential employer");
+        var command = new CreateCompanyCommand(null!, "https://lego.com", "Sydney", "Potential employer");
         
         var response = await client.PostAsJsonAsync(CompaniesRoute, command);
         
@@ -163,7 +160,7 @@ public class CompanyEndpointTests
     [Fact]
     public async Task Create_WhenDuplicateCompanyName_ShouldReturnConflict()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -185,14 +182,14 @@ public class CompanyEndpointTests
         
         problem.Should().NotBeNull();
         problem.Status.Should().Be(StatusCodes.Status409Conflict);
-        problem!.Extensions["code"]?.ToString()
+        problem.Extensions["code"]?.ToString()
             .Should().Be("company_name_duplicate");
     }
 
     [Fact]
     public async Task Update_WhenValidCommand_ShouldReturnUpdatedCompany()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -225,7 +222,7 @@ public class CompanyEndpointTests
     [Fact]
     public async Task Update_WhenInvalidCommand_ShouldReturnBadRequest()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -239,7 +236,7 @@ public class CompanyEndpointTests
         
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
         
-        var command = new UpdateCompanyCommand(null, "https://nike.com", "Sydney", "Potential employer");
+        var command = new UpdateCompanyCommand(null!, "https://nike.com", "Sydney", "Potential employer");
 
         var response = await client.PutAsJsonAsync($"{CompaniesRoute}/{company.Id}", command);
         
@@ -255,7 +252,7 @@ public class CompanyEndpointTests
     [Fact]
     public async Task Update_WhenCompanyBelongsToAnotherUser_ShouldReturnNotFound()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -281,7 +278,7 @@ public class CompanyEndpointTests
     [Fact]
     public async Task Update_WhenCompanyNameExists_ShouldReturnConflict()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -306,7 +303,7 @@ public class CompanyEndpointTests
     [Fact]
     public async Task Delete_WhenCompanyExists_ShouldReturnNoContent()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -330,7 +327,7 @@ public class CompanyEndpointTests
     [InlineData(true)]
     public async Task Delete_WhenCompanyDoesNotExistOrBelongsToAnotherUser_ShouldReturnNotFound(bool belongsToAnotherUser)
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -356,7 +353,7 @@ public class CompanyEndpointTests
     [Fact]
     public async Task Delete_WhenCompanyHasApplications_ShouldReturnConflict()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -380,8 +377,7 @@ public class CompanyEndpointTests
         
         problem.Should().NotBeNull();
         problem.Status.Should().Be(StatusCodes.Status409Conflict);
-        problem.Extensions["code"]?.ToString()
-            .Should().Be("company_has_applications");
+        problem.Code().Should().Be(ApiErrorCodes.CompanyHasApplications);
     }
     
     [Theory]
@@ -392,7 +388,7 @@ public class CompanyEndpointTests
     [InlineData("DELETE", "/api/v1/companies/00000000-0000-0000-0000-000000000001")]
     public async Task CompanyEndpoints_WhenUnauthenticated_ShouldReturnUnauthorized(string method, string url)
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         
         using var client = factory.CreateClient();
 
@@ -401,5 +397,12 @@ public class CompanyEndpointTests
         using var response = await client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+
+        problem.Should().NotBeNull();
+        problem.Status.Should().Be(StatusCodes.Status401Unauthorized);
+        problem.Code().Should().Be(ApiErrorCodes.Unauthenticated);
+        problem.TraceId().Should().NotBeNull();
     }
 }
