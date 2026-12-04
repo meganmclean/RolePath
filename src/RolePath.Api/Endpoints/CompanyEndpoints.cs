@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using RolePath.Api.Authentication;
 using RolePath.Api.Filters;
 using RolePath.Application.Companies;
+using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Exceptions;
+using RolePath.Application.Companies.Queries;
 using RolePath.Application.Companies.Responses;
 
 namespace RolePath.Api.Endpoints;
@@ -19,21 +21,16 @@ public static class CompanyEndpoints
             .WithTags("Companies");
 
         companies.MapGet("",
-                async Task<Ok<IReadOnlyList<CompanyResponse>>> (string? search, ICompanyService companyService,
+                async Task<Ok<IReadOnlyList<CompanyResponse>>> ([AsParameters] CompanyQuery query, ICompanyService companyService,
                     ClaimsPrincipal user,
                     CancellationToken ct) =>
                 {
-                    if (search?.Length > 150)
-                        TypedResults.ValidationProblem(new Dictionary<string, string[]>
-                        {
-                            ["search"] = ["Search cannot be longer than 150 characters"]
-                        });
-
-                    var response = await companyService.GetAllAsync(search, user.GetUserId(), ct);
+                    var response = await companyService.GetAllAsync(query, user.GetUserId(), ct);
 
                     return TypedResults.Ok(response);
                 })
             .WithName("GetAllCompanies")
+            .AddEndpointFilter<ValidationFilter<CompanyQuery>>()
             .ProducesValidationProblem();
 
         companies.MapGet("{id:guid}", async Task<Ok<CompanyResponse>> (Guid id,

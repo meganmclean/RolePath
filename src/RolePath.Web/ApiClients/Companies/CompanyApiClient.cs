@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.WebUtilities;
-using RolePath.Application.Companies;
+using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Responses;
 
 namespace RolePath.Web.ApiClients.Companies;

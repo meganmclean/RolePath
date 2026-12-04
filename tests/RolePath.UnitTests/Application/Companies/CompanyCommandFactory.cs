@@ -1,4 +1,4 @@
-﻿using RolePath.Application.Companies;
+﻿using RolePath.Application.Companies.Commands;
 
 namespace RolePath.UnitTests.Application.Companies;
 

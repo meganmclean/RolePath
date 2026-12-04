@@ -1,4 +1,4 @@
-﻿namespace RolePath.Application.Companies;
+﻿namespace RolePath.Application.Companies.Commands;
 
 public sealed record CreateCompanyCommand(
     string Name,
