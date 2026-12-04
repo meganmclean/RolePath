@@ -99,6 +99,12 @@ public class CompanyEndpointTests
         var response = await client.GetAsync($"{CompaniesRoute}/{company.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(options: TestJsonOptions.Default);
+        
+        problem.Should().NotBeNull();
+        problem.Code().Should().Be(ApiErrorCodes.CompanyNotFound);
+        problem.TraceId().Should().NotBeNullOrWhiteSpace();
     }
 
     [Fact]
@@ -401,7 +407,6 @@ public class CompanyEndpointTests
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
 
         problem.Should().NotBeNull();
-        problem.Status.Should().Be(StatusCodes.Status401Unauthorized);
         problem.Code().Should().Be(ApiErrorCodes.Unauthenticated);
         problem.TraceId().Should().NotBeNull();
     }

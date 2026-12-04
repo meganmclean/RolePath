@@ -8,6 +8,7 @@ using RolePath.Api.Requests;
 using RolePath.Application.Common.Pagination;
 using RolePath.Application.JobApplications;
 using RolePath.Application.JobApplications.Commands;
+using RolePath.Application.JobApplications.Exceptions;
 using RolePath.Application.JobApplications.Queries;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Domain.Enums;
@@ -35,12 +36,7 @@ public static class JobApplicationEndpoints
 
                     if (!validation.IsValid)
                     {
-                        var errors = validation.Errors
-                            .GroupBy(e => e.PropertyName)
-                            .ToDictionary(
-                                g => g.Key,
-                                g => g.Select(e => e.ErrorMessage).ToArray());
-                        return TypedResults.ValidationProblem(errors);
+                        return TypedResults.ValidationProblem(validation.ToDictionary());
                     }
 
                     var response = await applicationService.GetPagedAsync(query, user.GetUserId(), ct);
@@ -50,17 +46,18 @@ public static class JobApplicationEndpoints
             .WithName("GetPagedJobApplications");
 
         applications.MapGet("{id:guid}",
-                async Task<Results<Ok<JobApplicationResponse>, NotFound>> (Guid id, IJobApplicationService service,
+                async Task<Ok<JobApplicationResponse>> (Guid id, IJobApplicationService service,
                     ClaimsPrincipal user, CancellationToken ct) =>
                 {
                     var response = await service.GetByIdAsync(id, user.GetUserId(), ct);
 
                     if (response is null)
-                        return TypedResults.NotFound();
+                        throw new JobApplicationNotFoundException();
 
                     return TypedResults.Ok(response);
                 })
-            .WithName("GetJobApplicationById");
+            .WithName("GetJobApplicationById")
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         applications.MapPost("",
                 async Task<CreatedAtRoute<JobApplicationResponse>> (CreateJobApplicationCommand command,

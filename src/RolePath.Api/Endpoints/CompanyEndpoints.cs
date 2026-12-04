@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using RolePath.Api.Authentication;
 using RolePath.Api.Filters;
 using RolePath.Application.Companies;
+using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.Companies.Responses;
 
 namespace RolePath.Api.Endpoints;
@@ -18,33 +19,36 @@ public static class CompanyEndpoints
             .WithTags("Companies");
 
         companies.MapGet("",
-            async Task<Ok<IReadOnlyList<CompanyResponse>>> (string? search, ICompanyService companyService, ClaimsPrincipal user,
+                async Task<Ok<IReadOnlyList<CompanyResponse>>> (string? search, ICompanyService companyService,
+                    ClaimsPrincipal user,
+                    CancellationToken ct) =>
+                {
+                    if (search?.Length > 150)
+                        TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                        {
+                            ["search"] = ["Search cannot be longer than 150 characters"]
+                        });
+
+                    var response = await companyService.GetAllAsync(search, user.GetUserId(), ct);
+
+                    return TypedResults.Ok(response);
+                })
+            .WithName("GetAllCompanies")
+            .ProducesValidationProblem();
+
+        companies.MapGet("{id:guid}", async Task<Ok<CompanyResponse>> (Guid id,
+                ICompanyService companyService, ClaimsPrincipal user,
                 CancellationToken ct) =>
             {
-                if (search?.Length > 150)
-                    TypedResults.ValidationProblem(new Dictionary<string, string[]>
-                    {
-                        ["search"] = ["Search cannot be longer than 150 characters"]
-                    });
-                
-                var response = await companyService.GetAllAsync(search, user.GetUserId(), ct);
+                var response = await companyService.GetByIdAsync(id, user.GetUserId(), ct);
+
+                if (response is null)
+                    throw new CompanyNotFoundException();
 
                 return TypedResults.Ok(response);
             })
-            .WithName("GetAllCompanies")
-            .ProducesValidationProblem(400);
-
-        companies.MapGet("{id:guid}", async Task<Results<Ok<CompanyResponse>, NotFound>> (Guid id,
-            ICompanyService companyService, ClaimsPrincipal user,
-            CancellationToken ct) =>
-        {
-            var response = await companyService.GetByIdAsync(id, user.GetUserId(), ct);
-
-            if (response is null)
-                return TypedResults.NotFound();
-
-            return TypedResults.Ok(response);
-        }).WithName("GetCompanyById");
+            .WithName("GetCompanyById")
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         companies.MapPost("/",
                 async Task<CreatedAtRoute<CompanyResponse>> (CreateCompanyCommand command,
@@ -73,13 +77,13 @@ public static class CompanyEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         companies.MapDelete("{id:guid}",
-            async Task<NoContent> (Guid id, ICompanyService companyService, ClaimsPrincipal user,
-                CancellationToken ct) =>
-            {
-                await companyService.DeleteAsync(id, user.GetUserId(), ct);
-                
-                return TypedResults.NoContent();
-            }).WithName("DeleteCompany")
+                async Task<NoContent> (Guid id, ICompanyService companyService, ClaimsPrincipal user,
+                    CancellationToken ct) =>
+                {
+                    await companyService.DeleteAsync(id, user.GetUserId(), ct);
+
+                    return TypedResults.NoContent();
+                }).WithName("DeleteCompany")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return app;
