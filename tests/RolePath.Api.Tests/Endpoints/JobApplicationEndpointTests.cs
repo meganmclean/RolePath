@@ -1,5 +1,4 @@
 ﻿using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using FluentAssertions;
@@ -9,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RolePath.Api.Tests.Helpers;
 using RolePath.Api.Tests.Infrastructure;
+using RolePath.Application.Common;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Domain.Entities;
@@ -20,7 +20,7 @@ namespace RolePath.Api.Tests.Endpoints;
 public class JobApplicationEndpointTests
 {
     private const string ApplicationsBaseRoute = "/api/v1/applications";
-    
+
     [Theory]
     [InlineData("GET", "/api/v1/applications")]
     [InlineData("GET", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
@@ -29,7 +29,7 @@ public class JobApplicationEndpointTests
     [InlineData("DELETE", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
     public async Task CompanyEndpoints_WhenUnauthenticated_ShouldReturnUnauthorized(string method, string url)
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
         
         using var client = factory.CreateClient();
@@ -44,7 +44,7 @@ public class JobApplicationEndpointTests
     [Fact]
     public async Task GetPaged_WithInvalidPageSize_ReturnsValidationProblem()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -57,7 +57,7 @@ public class JobApplicationEndpointTests
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var result = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        var result = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(options: TestJsonOptions.Default);
 
         result!.Status.Should().Be(StatusCodes.Status400BadRequest);
         result.Errors.Keys.Should().Contain("PageSize");
@@ -66,7 +66,7 @@ public class JobApplicationEndpointTests
     [Fact]
     public async Task GetById_WhenOwnedByAnotherUser_ReturnsNotFound()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -129,7 +129,7 @@ public class JobApplicationEndpointTests
     [Fact]
     public async Task Create_WithValidCommand_ReturnsCreated()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -174,7 +174,7 @@ public class JobApplicationEndpointTests
     [Fact]
     public async Task Create_WithInvalidCommand_ReturnsValidationProblem()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -217,7 +217,7 @@ public class JobApplicationEndpointTests
     [Fact]
     public async Task Create_WithNumericEnum_ReturnsBadRequest()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
         
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -253,9 +253,74 @@ public class JobApplicationEndpointTests
     }
 
     [Fact]
+    public async Task Create_WithMalformedJson_ReturnsBadRequest()
+    {
+        await using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+
+        await DatabaseSeeder.SeedAsync(factory, context => context.Users.Add(user));
+
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
+
+        var json = """{ "jobTitle": """;
+        
+        using var content = new StringContent(json, Encoding.UTF8, "application/problem+json");
+        
+        using var response = await client.PostAsync(ApplicationsBaseRoute, content);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(options: TestJsonOptions.Default);
+        
+        problem.Should().NotBeNull();
+        ((JsonElement)problem.Extensions["code"]!).GetString().Should().Be(ApiErrorCodes.InvalidRequest);
+        problem.Detail.Should().Be("The request could not be read.");
+    }
+
+    [Fact]
+    public async Task Create_WithEmptyJobTitle_ReturnsBadRequest()
+    {
+        await using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+        
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var application = TestDataFactory.CreateJobApplication(user.Id, company.Id);
+        
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.Add(company);
+        });
+
+        var command = CreateCommandFor(application) with { JobTitle = "" };
+        
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
+
+        using var response =
+            await client.PostAsJsonAsync(ApplicationsBaseRoute, command, options: TestJsonOptions.Default);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(options: TestJsonOptions.Default);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        
+        (await context.JobApplications.CountAsync()).Should().Be(0);
+        
+        problem.Should().NotBeNull();
+        problem.Errors.Should().ContainKey("JobTitle");
+        problem.Code().Should().Be(ApiErrorCodes.ValidationFailed);
+        problem.TraceId().Should().NotBeNullOrWhiteSpace();
+    }
+    
+    [Fact]
     public async Task Update_WithStaleVersion_ReturnsConflict()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -268,22 +333,8 @@ public class JobApplicationEndpointTests
             context.Companies.Add(company);
             context.JobApplications.Add(application);
         });
-        
-        var command = new UpdateJobApplicationCommand(
-            CompanyId: company.Id,
-            JobTitle: "Software Developer",
-            JobUrl: "https://lego.com",
-            Location: null,
-            WorkArrangement: WorkArrangement.Unspecified,
-            EmploymentType: EmploymentType.Unspecified,
-            AppliedOn: null,
-            SalaryMin: null,
-            SalaryMax: null,
-            SalaryCurrency: null,
-            SalaryPeriod: null,
-            Notes: null,
-            Version: Guid.NewGuid()
-        );
+
+        var command = UpdateCommandFor(application) with { Version = Guid.NewGuid() };
 
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
         
@@ -296,14 +347,62 @@ public class JobApplicationEndpointTests
         problem.Should().NotBeNull();
         problem.Status.Should().Be(StatusCodes.Status409Conflict);
 
-        var errorCode = (JsonElement)problem.Extensions["code"];
-        errorCode.GetString().Should().Be("concurrency_conflict");
+        var errorCode = (JsonElement)problem.Extensions["code"]!;
+        errorCode.GetString().Should().Be(ApiErrorCodes.ConcurrencyConflict);
     }
+    
+    [Fact]
+    public async Task Update_WhenClearingAppliedOnOnSubmittedApplication_ReturnsBadRequest()
+    {
+        await using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+        
+        var user = TestDataFactory.CreateTestUser("user@example.com");
+        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
 
+        var created = DateTime.UtcNow.AddDays(-5);
+        var appliedOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-3));
+        
+        var application = new JobApplication
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            CompanyId = company.Id,
+            JobTitle = "Software Developer",
+            ApplicationStatus = ApplicationStatus.Applied,
+            AppliedOn = appliedOn,
+            IsArchived = false,
+            CreatedAtUtc = created,
+            UpdatedAtUtc = appliedOn.ToDateTime(TimeOnly.MinValue),
+            Version = Guid.NewGuid()
+        };
+
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.Add(company);
+            context.JobApplications.Add(application);
+        });
+
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
+
+        var command = UpdateCommandFor(application) with { AppliedOn = null, Version = application.Version };
+        
+        var response = await client.PutAsJsonAsync($"{ApplicationsBaseRoute}/{application.Id}", command, options: TestJsonOptions.Default);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(TestJsonOptions.Default);
+        
+        problem.Should().NotBeNull();
+        ((JsonElement)problem.Extensions["code"]!).GetString().Should().Be(ApiErrorCodes.AppliedOnRequired);
+        problem.Errors.Should().ContainKey(nameof(UpdateJobApplicationCommand.AppliedOn));
+    }
+    
     [Fact]
     public async Task Archive_WhenApplicationIsActive_ReturnsOk()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
         var user = TestDataFactory.CreateTestUser("user@example.com");
@@ -344,5 +443,44 @@ public class JobApplicationEndpointTests
         result.IsArchived.Should().BeTrue();
         result.UpdatedAtUtc.Should().BeAfter(now);
         result.Version.Should().NotBe(originalVersion);
+    }
+    
+    private static UpdateJobApplicationCommand UpdateCommandFor(JobApplication application)
+    {
+        var command = new UpdateJobApplicationCommand(
+            CompanyId: application.CompanyId,
+            JobTitle: application.JobTitle,
+            JobUrl: application.JobUrl,
+            Location: application.Location,
+            WorkArrangement: application.WorkArrangement,
+            EmploymentType: application.EmploymentType,
+            AppliedOn: application.AppliedOn,
+            SalaryMin: application.SalaryMin,
+            SalaryMax: application.SalaryMax,
+            SalaryCurrency: application.SalaryCurrency,
+            SalaryPeriod: application.SalaryPeriod,
+            Notes: application.Notes,
+            Version: application.Version
+        );
+        return command;
+    }
+    
+    private static CreateJobApplicationCommand CreateCommandFor(JobApplication application)
+    {
+        var command = new CreateJobApplicationCommand(
+            CompanyId: application.CompanyId,
+            JobTitle: application.JobTitle,
+            JobUrl: application.JobUrl,
+            Location: application.Location,
+            WorkArrangement: application.WorkArrangement,
+            EmploymentType: application.EmploymentType,
+            AppliedOn: application.AppliedOn,
+            SalaryMin: application.SalaryMin,
+            SalaryMax: application.SalaryMax,
+            SalaryCurrency: application.SalaryCurrency,
+            SalaryPeriod: application.SalaryPeriod,
+            Notes: application.Notes
+        );
+        return command;
     }
 }

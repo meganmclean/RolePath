@@ -1,20 +1,24 @@
-﻿using System.Security.Claims;
+﻿using System.Diagnostics;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpLogging;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using RolePath.Api.Configuration;
 using RolePath.Api.ExceptionHandling;
 using RolePath.Application;
+using RolePath.Application.Common;
 using RolePath.Infrastructure;
 
 namespace RolePath.Api;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddApi(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    public static IServiceCollection AddApi(this IServiceCollection services, IConfiguration configuration,
+        IHostEnvironment environment)
     {
         services.AddPersistence(configuration, environment.ContentRootPath);
         services.AddBusinessServices();
@@ -25,9 +29,23 @@ public static class DependencyInjection
         services.ConfigureHttpJsonOptions(options =>
             options.SerializerOptions.Converters.Add(
                 new JsonStringEnumConverter(allowIntegerValues: false)));
-        
+
         services.AddExceptionHandler<GlobalExceptionHandler>();
-        services.AddProblemDetails();
+
+        services.AddProblemDetails(options =>
+        {
+            options.CustomizeProblemDetails = context =>
+            {
+                var problem = context.ProblemDetails;
+
+                // Correlation id for every error (SEC-06). The default writer usually adds it;
+                // TryAdd keeps that value and only fills the gap if it's missing.
+                problem.Extensions.TryAdd("traceId", Activity.Current?.Id ?? context.HttpContext.TraceIdentifier);
+
+                // Only add a code where nobody set one. Never override the handler's.
+                problem.Extensions.TryAdd("code", DefaultCode(problem));
+            };
+        });
 
         services.AddHttpLogging(options =>
         {
@@ -49,12 +67,12 @@ public static class DependencyInjection
                 "Jwt issuer, audience and public key path are required.")
             .ValidateOnStart();
 
-        AddAuthentication(services, configuration);
+        AddAuthentication(services);
 
         return services;
     }
 
-    private static void AddAuthentication(IServiceCollection services, IConfiguration configuration)
+    private static void AddAuthentication(IServiceCollection services)
     {
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -113,4 +131,14 @@ public static class DependencyInjection
 
         services.AddAuthorization();
     }
+    
+    private static string DefaultCode(ProblemDetails problem) => problem switch
+    {
+        HttpValidationProblemDetails => ApiErrorCodes.ValidationFailed,
+        {Status: StatusCodes.Status401Unauthorized } => ApiErrorCodes.Unauthenticated,
+        {Status: StatusCodes.Status403Forbidden } => ApiErrorCodes.Forbidden,
+        {Status: StatusCodes.Status404NotFound } => ApiErrorCodes.NotFound,
+        {Status: >= 500 } => ApiErrorCodes.UnexpectedError,
+        _ => ApiErrorCodes.InvalidRequest
+    };
 }
