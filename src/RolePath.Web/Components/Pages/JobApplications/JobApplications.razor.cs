@@ -1,11 +1,8 @@
-﻿using System.Net;
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using RolePath.Application.Common;
 using RolePath.Application.JobApplications.Queries;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Domain.Enums;
-using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.JobApplications;
 using RolePath.Web.Components.JobApplications;
 using RolePath.Web.Components.Shared;

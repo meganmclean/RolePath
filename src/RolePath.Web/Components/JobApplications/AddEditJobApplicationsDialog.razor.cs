@@ -1,8 +1,6 @@
 ﻿using System.Net;
-using System.Text.RegularExpressions;
 using FluentValidation;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 using RolePath.Application.Common;
 using RolePath.Application.Companies.Responses;
 using RolePath.Application.JobApplications.Commands;
@@ -116,7 +114,8 @@ public partial class AddEditJobApplicationsDialog : FormDialogBase
     protected override string? MapApiError(ApiException ex) => ex switch
     {
         { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.CompanyNotFound }
-            => "The selected company no longer exists. Choose another company and try again."
+            => "The selected company no longer exists. Choose another company and try again.",
+        _ => null
     };
 
     private async Task CancelAsync()

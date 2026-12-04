@@ -1,9 +1,6 @@
-﻿using System.Net;
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using RolePath.Application.Common;
 using RolePath.Application.Companies.Responses;
-using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.Components.Companies;
 using RolePath.Web.Components.Shared;

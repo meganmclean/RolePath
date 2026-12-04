@@ -1,8 +1,5 @@
-﻿using System.Net;
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using RolePath.Application.Common;
-using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.Components.Shared;
 
@@ -30,7 +27,7 @@ public partial class DeleteCompanyDialog : FormDialogBase
 
         try
         {
-            var result = await RunApiAsync(async () => await CompanyApiClient.DeleteAsync(CompanyId));
+            var result = await RunApiAsync(() => CompanyApiClient.DeleteAsync(CompanyId));
 
             if (result.Succeeded)
                 MudDialog.Close(DialogResult.Ok(true));

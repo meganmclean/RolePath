@@ -2,7 +2,7 @@
 
 namespace RolePath.Web.ApiClients;
 
-public class ApiErrorMessages
+public static class ApiErrorMessages
 {
     public const string SessionExpired = "Your session is no longer valid. Please sign in again to continue.";
     public const string ConnectionFailed = "Unable to reach the server. Please check your connection and try again.";

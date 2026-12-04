@@ -15,7 +15,7 @@ public class ApiCallResult
     /// <summary>
     /// The Http status, when the failure came from an API response.
     /// </summary>
-    public HttpStatusCode? StatusCode { get; set; }
+    public HttpStatusCode? StatusCode { get; init; }
     
 
     public bool Cancelled { get; init; }

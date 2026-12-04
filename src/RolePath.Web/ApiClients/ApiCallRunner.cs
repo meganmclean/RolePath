@@ -67,7 +67,7 @@ public sealed class ApiCallRunner(ILoggerFactory loggerFactory) : IApiCallRunner
 
             // Everything else from the API: the component's mapping first, then the generic defaults
             case ApiException { StatusCode: < HttpStatusCode.InternalServerError } api:
-                _logger.LogInformation("API returned {StatusCode} ({Code}), trace {TraceId} ", (int)api.StatusCode,
+                _logger.LogInformation("API returned {StatusCode} ({Code}), trace {TraceId}", (int)api.StatusCode,
                     api.Code, api.TraceId);
                 return (mapError?.Invoke(api)
                         ?? ApiErrorMessages.ForCode(api.Code)
@@ -76,7 +76,7 @@ public sealed class ApiCallRunner(ILoggerFactory loggerFactory) : IApiCallRunner
                     null);
 
             case ApiException api:
-                _logger.LogError("API failed with {StatusCode} ({Code}), trace {TraceId} ", (int)api.StatusCode, api.Code, api.TraceId);
+                _logger.LogError("API failed with {StatusCode} ({Code}), trace {TraceId}", (int)api.StatusCode, api.Code, api.TraceId);
                 return (api.TraceId is null ? failureMessage : $"{failureMessage} (Reference: {api.TraceId})", null);
 
             case HttpRequestException:

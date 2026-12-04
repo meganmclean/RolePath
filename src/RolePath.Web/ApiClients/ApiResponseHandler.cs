@@ -18,7 +18,7 @@ public static class ApiResponseHandler
         {
             try
             {
-                problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(ct);
+                problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(options: ApiJsonOptions.Default, ct);
             }
             catch (JsonException)
             {
