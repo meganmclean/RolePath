@@ -1,3 +1,3 @@
 ﻿namespace RolePath.Application.Companies.Queries;
 
-public record CompanyQuery(string? Search = null);
+public sealed record CompanyQuery(string? Search = null);

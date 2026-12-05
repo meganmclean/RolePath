@@ -1,11 +1,8 @@
-﻿using System.Net;
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using RolePath.Application.Common;
 using RolePath.Application.JobApplications.Queries;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Domain.Enums;
-using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.JobApplications;
 using RolePath.Web.Components.JobApplications;
 using RolePath.Web.Components.Shared;
@@ -139,18 +136,6 @@ public partial class JobApplications : DataGridPageBase
             "Unable to restore the job application. Please try again.");
 
         await ReloadAsync();
-    }
-
-    protected override string? MapApiError(ApiException ex)
-    {
-        return ex switch
-        {
-            { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.JobApplicationNotFound }
-                => "This job application no longer exists.",
-            { StatusCode: HttpStatusCode.Forbidden } => ApiMessages.Forbidden,
-            { StatusCode: HttpStatusCode.Unauthorized } => ApiMessages.SessionExpired,
-            _ => null
-        };
     }
 
     private async Task ClearFiltersAsync()

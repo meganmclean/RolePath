@@ -6,7 +6,7 @@
 <MudDialog Style="width: 100%; max-width: 800px;">
     <TitleContent>
         <MudStack Spacing="1">
-            <MudText Typo="Typo.h6">@(IsEditMode ? "Edit application" : "Add application")</MudText>
+            <MudText Typo="Typo.h6">@(IsEditMode ? "Edit Application" : "Add Application")</MudText>
             <MudText Typo="Typo.body2" Color="Color.Secondary">
                 @(IsEditMode ? "Update the application details." : "Add a job opportunity to track its progress.")
             </MudText>
@@ -52,7 +52,7 @@
                     </MudItem>
                     <MudItem xs="12" md="6">
                         <MudTextField T="string"
-                                      Label="Job title"
+                                      Label="Job Title"
                                       Variant="Variant.Outlined" Margin="Margin.Dense"
                                       @bind-Value="_model!.JobTitle"
                                       @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.JobTitle))"
@@ -73,7 +73,7 @@
                     </MudItem>
                     <MudItem xs="12" md="12">
                         <MudTextField T="string"
-                                      Label="Job posting URL"
+                                      Label="Job Posting URL"
                                       Variant="Variant.Outlined" Margin="Margin.Dense"
                                       @bind-Value="_model!.JobUrl"
                                       @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.JobUrl))"
@@ -90,7 +90,7 @@
                 <MudGrid Spacing="3">
                     <MudItem xs="12" md="6">
                         <MudSelect T="WorkArrangement"
-                                   Label="Work arrangement"
+                                   Label="Work Arrangement"
                                    Variant="Variant.Outlined" Margin="Margin.Dense"
                                    ToStringFunc="@(v => Humanise(v))"
                                    @bind-Value="_model!.WorkArrangement"
@@ -106,7 +106,7 @@
                     </MudItem>
                     <MudItem xs="12" md="6">
                         <MudSelect T="EmploymentType"
-                                   Label="Employment type"
+                                   Label="Employment Type"
                                    Variant="Variant.Outlined" Margin="Margin.Dense"
                                    @bind-Value="_model!.EmploymentType"
                                    @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.EmploymentType))"
@@ -222,7 +222,7 @@
             </MudButton>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Save"
                        Disabled="@(IsSaving || !HasUnsavedChanges)" OnClick="SaveAsync">
-                @(_model?.Id is null ? "Add application" : "Save changes")
+                @(_model?.Id is null ? "Add Application" : "Save Changes")
             </MudButton>
         </MudStack>
     </DialogActions>

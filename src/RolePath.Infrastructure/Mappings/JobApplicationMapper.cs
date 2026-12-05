@@ -10,6 +10,10 @@ public static partial class JobApplicationMapper
 {
     [MapProperty(nameof(JobApplication.ApplicationStatus), nameof(JobApplicationResponse.Status))]
     [MapProperty("Company.Name", nameof(JobApplicationResponse.CompanyName))]
+    [MapperIgnoreSource(nameof(JobApplication.UserId))]
+    [MapperIgnoreSource(nameof(JobApplication.StatusHistory))]
+    [MapperIgnoreSource(nameof(JobApplication.Interviews))]
+    [MapperIgnoreSource(nameof(JobApplication.FollowUps))]
     public static partial JobApplicationResponse ToResponse(JobApplication application);
 
     public static partial IQueryable<JobApplicationResponse> ProjectToResponse(

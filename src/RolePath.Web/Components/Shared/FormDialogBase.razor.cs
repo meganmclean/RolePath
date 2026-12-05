@@ -86,7 +86,7 @@ public abstract class FormDialogBase : ComponentBase
             var result = await RunApiAsync(save);
 
             if (result.Succeeded)
-                MudDialog.Close(DialogResult.Ok(result));
+                MudDialog.Close(DialogResult.Ok(result.Value));
         }
         finally
         {

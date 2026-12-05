@@ -9,13 +9,14 @@ using MudBlazor;
 using MudBlazor.Extensions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using RolePath.Application.Common;
 using RolePath.Application.Companies.Commands;
 using RolePath.Component.Tests.Infrastructure;
-using RolePath.Web.Components.Companies;
 using RolePath.Component.Tests.TestInfrastructure;
 using RolePath.Web.ApiClients;
+using RolePath.Web.Components.Companies;
 
-namespace RolePath.Component.Tests.Components;
+namespace RolePath.Component.Tests.Components.Companies;
 
 public class AddEditCompanyDialogTests
 {
@@ -33,14 +34,14 @@ public class AddEditCompanyDialogTests
         provider.WaitForAssertion(() =>
         {
             provider.Find(".mud-dialog-title").TextContent
-                .Should().Contain("Add company");
+                .Should().Contain("Add Company");
 
             var fields = provider.FindComponents<MudTextField<string>>();
 
             fields.Should().HaveCount(4);
             fields.Should().OnlyContain(field => string.IsNullOrEmpty(field.Instance.Value));
 
-            provider.Markup.Should().Contain("Add company");
+            provider.Markup.Should().Contain("Add Company");
             provider.Markup.Should().Contain("Cancel");
         });
     }
@@ -62,7 +63,7 @@ public class AddEditCompanyDialogTests
         
         provider.WaitForAssertion(() =>
         {
-            provider.Find(".mud-dialog-title").TextContent.Should().Contain("Edit company");
+            provider.Find(".mud-dialog-title").TextContent.Should().Contain("Edit Company");
             
             provider.Find(".mud-dialog-actions").TextContent
                 .Should().Contain("Save changes");
@@ -89,17 +90,18 @@ public class AddEditCompanyDialogTests
         await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
 
         var addButton = provider.FindAll("button")
-            .Single(b => b.TextContent.Trim() == "Add company");
+            .Single(b => b.TextContent.Trim() == "Add Company");
         
         await addButton.ClickAsync();
         
         provider.WaitForAssertion(() =>
         {
-            var nameField = provider.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == "Name");
+            var nameField = provider.FindComponents<MudTextField<string>>()
+                .Single(f => f.Instance.Label == "Company name");
             nameField.Instance.ValidationErrors.Should().Contain("Company name must be between 2 and 150 characters.");
         });
 
-        context.ApiClient.DidNotReceiveWithAnyArgs().CreateAsync(default!);
+        _ = context.ApiClient.DidNotReceiveWithAnyArgs().CreateAsync(default!);
 
         provider.Find(".mud-dialog-content").Should().NotBeNull();
     }
@@ -119,12 +121,12 @@ public class AddEditCompanyDialogTests
         var dialogReference = await provider.InvokeAsync(() =>
             dialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
 
-        await SetFieldAsync(provider, "Name", expected.Name);
+        await SetFieldAsync(provider, "Company name", expected.Name);
         await SetFieldAsync(provider, "Website URL", expected.WebsiteUrl);
         await SetFieldAsync(provider, "Location", expected.Location);
         await SetFieldAsync(provider, "Notes", expected.Notes);
 
-        var addButton = provider.FindAll(".mud-dialog-actions button").Single(b => b.TextContent.Trim() == "Add company");
+        var addButton = provider.FindAll(".mud-dialog-actions button").Single(b => b.TextContent.Trim() == "Add Company");
         
         await addButton.ClickAsync();
 
@@ -140,7 +142,7 @@ public class AddEditCompanyDialogTests
         
         result.Should().NotBeNull();
         result.Canceled.Should().BeFalse();
-        result.Data.Should().BeEquivalentTo(expected);
+        result.Data.Should().BeSameAs(expected);
     }
 
     [Fact]
@@ -164,9 +166,7 @@ public class AddEditCompanyDialogTests
         var dialogReference = await provider.InvokeAsync(() =>
             dialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
         
-        var fields = provider.FindComponents<MudTextField<string>>();
-        
-        await SetFieldAsync(provider, "Name", updatedCompany.Name);
+        await SetFieldAsync(provider, "Company name", updatedCompany.Name);
         await SetFieldAsync(provider, "Location", updatedCompany.Location);
 
         var saveButton = provider.FindAll(".mud-dialog-actions button")
@@ -199,7 +199,7 @@ public class AddEditCompanyDialogTests
 
         var company = CompanyTestData.CreateResponse();
         
-        var apiException = new ApiException(HttpStatusCode.BadRequest, "Bad Request", "ValidationFailed", errors: errors);
+        var apiException = new ApiException(HttpStatusCode.BadRequest, ApiErrorCodes.ValidationFailed, null, null, errors: errors);
 
         context.ApiClient.CreateAsync(Arg.Any<CreateCompanyCommand>())
             .ThrowsAsync(apiException);
@@ -208,12 +208,12 @@ public class AddEditCompanyDialogTests
 
         await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
         
-        await SetFieldAsync(provider, "Name", company.Name);
+        await SetFieldAsync(provider, "Company name", company.Name);
         await SetFieldAsync(provider, "Website URL", company.WebsiteUrl);
         await SetFieldAsync(provider, "Location", company.Location);
         await SetFieldAsync(provider, "Notes", company.Notes);
 
-        var addButton = provider.FindAll(".mud-dialog-actions button").Single(b => b.TextContent.Trim() == "Add company");
+        var addButton = provider.FindAll(".mud-dialog-actions button").Single(b => b.TextContent.Trim() == "Add Company");
         
         await addButton.ClickAsync();
         
@@ -237,11 +237,9 @@ public class AddEditCompanyDialogTests
         await using var context = new CompanyDialogTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
         
-        const string alertMessage = "A company with this name already exists.";
-
         var company = CompanyTestData.CreateResponse("Nike");
         
-        var apiException = new ApiException(HttpStatusCode.Conflict, "Conflict", code: "company_name_duplicate");
+        var apiException = new ApiException(HttpStatusCode.Conflict, ApiErrorCodes.DuplicateCompanyName, null, null);
         
         context.ApiClient.UpdateAsync(company.Id, Arg.Any<UpdateCompanyCommand>()).ThrowsAsync(apiException);
         
@@ -249,9 +247,9 @@ public class AddEditCompanyDialogTests
         
         var provider = context.Render<MudDialogProvider>();
 
-        await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Edit company", parameters));
+        await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
 
-        await SetFieldAsync(provider, "Name", "Lego");
+        await SetFieldAsync(provider, "Company name", "Lego");
         
         var saveButton = provider.FindAll(".mud-dialog-actions button").Single(b => b.TextContent.Trim() == "Save changes");
         
@@ -260,10 +258,10 @@ public class AddEditCompanyDialogTests
         provider.WaitForAssertion(() =>
         {
             provider.Find(".mud-alert").TextContent
-                .Should().Contain(alertMessage);
+                .Should().Contain(ApiErrorMessages.ForCode(ApiErrorCodes.DuplicateCompanyName));
 
             var updatedNameField = provider.FindComponents<MudTextField<string>>()
-                .Single(f => f.Instance.Label == "Name");
+                .Single(f => f.Instance.Label == "Company name");
 
             updatedNameField.Instance.GetState(x => x.Value).Should().Be("Lego");
 
@@ -289,12 +287,12 @@ public class AddEditCompanyDialogTests
         
         var provider = context.Render<MudDialogProvider>();
         
-        await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Add company"));
+        await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
         
         var fields = provider.FindComponents<MudTextField<string>>();
 
         await provider.InvokeAsync(() =>
-            fields.Single(f => f.Instance.Label == "Name").Instance.ValueChanged
+            fields.Single(f => f.Instance.Label == "Company name").Instance.ValueChanged
                 .InvokeAsync(company.Name));
         
         await provider.InvokeAsync(() =>
@@ -310,18 +308,18 @@ public class AddEditCompanyDialogTests
                 .InvokeAsync(company.Notes));
         
         var addButton = provider.FindAll(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Add company");
+            .Single(b => b.TextContent.Trim() == "Add Company");
 
         await addButton.ClickAsync();
         
         provider.WaitForAssertion(() =>
         {
             provider.Find(".mud-alert").TextContent.Should()
-                .Contain("Unable to communicate with the server. Please try again.");
+                .Contain(ApiErrorMessages.ConnectionFailed);
             
             var currentFields = provider.FindComponents<MudTextField<string>>();
         
-            currentFields.Single(f => f.Instance.Label == "Name").Instance
+            currentFields.Single(f => f.Instance.Label == "Company name").Instance
                 .GetState(x =>x.Value).Should().Be(company.Name);
         
             currentFields.Single(f => f.Instance.Label == "Website URL").Instance

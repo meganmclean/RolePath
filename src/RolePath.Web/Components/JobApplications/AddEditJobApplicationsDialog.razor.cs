@@ -1,9 +1,8 @@
 ﻿using System.Net;
-using System.Text.RegularExpressions;
 using FluentValidation;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 using RolePath.Application.Common;
+using RolePath.Application.Companies.Queries;
 using RolePath.Application.Companies.Responses;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Responses;
@@ -60,7 +59,7 @@ public partial class AddEditJobApplicationsDialog : FormDialogBase
     {
         _loadingCompanies = true;
         
-        var result = await RunApiAsync(async () => _companies = await CompanyApiClient.GetAllAsync(null),
+        var result = await RunApiAsync(() => CompanyApiClient.GetAllAsync(new CompanyQuery()),
             "An unexpected error occurred while fetching the companies. Please try again.");
 
         if (result.Succeeded)
@@ -116,13 +115,7 @@ public partial class AddEditJobApplicationsDialog : FormDialogBase
     protected override string? MapApiError(ApiException ex) => ex switch
     {
         { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.CompanyNotFound }
-            => "This company no longer exists.",
-        { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.JobApplicationNotFound }
-            => "This job application no longer exists.",
-        { StatusCode: HttpStatusCode.Conflict, Code: ApiErrorCodes.ConcurrencyConflict } 
-            => ApiMessages.ConcurrencyConflict,
-        { StatusCode: HttpStatusCode.Conflict } => ex.Message,
-        {StatusCode: HttpStatusCode.InternalServerError } => ex.Message,
+            => "The selected company no longer exists. Choose another company and try again.",
         _ => null
     };
 

@@ -1,7 +1,5 @@
-﻿using System.Net;
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using RolePath.Application.Common;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.JobApplications;
@@ -46,8 +44,7 @@ public partial class JobApplicationDetails : ComponentBase
 
         var result = await ApiCallRunner.RunAsync(
             () => ApiClient.GetByIdAsync(Id),
-            DefaultError,
-            MapApiError);
+            DefaultError);
 
         if (!result.Succeeded)
         {
@@ -68,8 +65,7 @@ public partial class JobApplicationDetails : ComponentBase
 
         var result = await ApiCallRunner.RunAsync(
             () => ApiClient.RestoreAsync(Id),
-            errorMessage, 
-            MapApiError);
+            errorMessage);
 
         if (!result.Succeeded)
         {
@@ -90,8 +86,7 @@ public partial class JobApplicationDetails : ComponentBase
 
         var result = await ApiCallRunner.RunAsync(
             () => ApiClient.ArchiveAsync(Id),
-            errorMessage, 
-            MapApiError);
+            errorMessage);
 
         if (!result.Succeeded)
         {
@@ -123,16 +118,6 @@ public partial class JobApplicationDetails : ComponentBase
 
         if (await DialogService.ShowAndWaitAsync("Delete Application", parameters))
             await GetApplicationAsync();
-    }
-
-    private string? MapApiError(ApiException ex)
-    {
-        return ex switch
-        {
-            { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.JobApplicationNotFound }
-                => "This job application no longer exists.",
-            _ => null
-        };
     }
 
     private static string FormatSalary(JobApplicationResponse application)

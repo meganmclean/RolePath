@@ -1,10 +1,7 @@
-﻿using System.Net;
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.AspNetCore.Components;
-using RolePath.Application.Common;
 using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Responses;
-using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.Components.Shared;
 
@@ -58,17 +55,6 @@ public partial class AddEditCompanyDialog : FormDialogBase
             ? CompanyApiClient.UpdateAsync(company.Id, ToUpdateCommand())
             : CompanyApiClient.CreateAsync(ToCreateCommand()));
     }
-
-    protected override string? MapApiError(ApiException ex) => ex switch
-    {
-        { StatusCode: HttpStatusCode.Conflict, Code: ApiErrorCodes.DuplicateCompanyName }
-            => "A company with this name already exists.",
-        { StatusCode: HttpStatusCode.Conflict, Code: ApiErrorCodes.ConcurrencyConflict } => ApiMessages.ConcurrencyConflict,
-        { StatusCode: HttpStatusCode.NotFound, Code: ApiErrorCodes.CompanyNotFound } => "This company no longer exists.",
-        { StatusCode: HttpStatusCode.Conflict } => ex.Message,
-        { StatusCode: HttpStatusCode.NotFound } => "This company no longer exists.",
-        _ => null
-    };
 
     private async Task CancelAsync()
     {
