@@ -302,7 +302,7 @@ public class CompaniesPageTests
         dialog.Instance.Company!.Id.Should().Be(original.Id);
 
         var saveButton = dialog.FindAll("button")
-            .Single(b => b.TextContent.Trim() == "Save Changes");
+            .Single(b => b.TextContent.Trim() == "Save changes");
 
         await saveButton.ClickAsync();
 

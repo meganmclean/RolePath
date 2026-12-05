@@ -66,7 +66,7 @@ public class AddEditCompanyDialogTests
             provider.Find(".mud-dialog-title").TextContent.Should().Contain("Edit Company");
             
             provider.Find(".mud-dialog-actions").TextContent
-                .Should().Contain("Save Changes");
+                .Should().Contain("Save changes");
             
             var fields = provider.FindComponents<MudTextField<string>>();
 
@@ -97,7 +97,7 @@ public class AddEditCompanyDialogTests
         provider.WaitForAssertion(() =>
         {
             var nameField = provider.FindComponents<MudTextField<string>>()
-                .Single(f => f.Instance.Label == "Company Name");
+                .Single(f => f.Instance.Label == "Company name");
             nameField.Instance.ValidationErrors.Should().Contain("Company name must be between 2 and 150 characters.");
         });
 
@@ -121,7 +121,7 @@ public class AddEditCompanyDialogTests
         var dialogReference = await provider.InvokeAsync(() =>
             dialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
 
-        await SetFieldAsync(provider, "Company Name", expected.Name);
+        await SetFieldAsync(provider, "Company name", expected.Name);
         await SetFieldAsync(provider, "Website URL", expected.WebsiteUrl);
         await SetFieldAsync(provider, "Location", expected.Location);
         await SetFieldAsync(provider, "Notes", expected.Notes);
@@ -166,11 +166,11 @@ public class AddEditCompanyDialogTests
         var dialogReference = await provider.InvokeAsync(() =>
             dialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
         
-        await SetFieldAsync(provider, "Company Name", updatedCompany.Name);
+        await SetFieldAsync(provider, "Company name", updatedCompany.Name);
         await SetFieldAsync(provider, "Location", updatedCompany.Location);
 
         var saveButton = provider.FindAll(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Save Changes");
+            .Single(b => b.TextContent.Trim() == "Save changes");
         
         await saveButton.ClickAsync();
         
@@ -208,7 +208,7 @@ public class AddEditCompanyDialogTests
 
         await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
         
-        await SetFieldAsync(provider, "Company Name", company.Name);
+        await SetFieldAsync(provider, "Company name", company.Name);
         await SetFieldAsync(provider, "Website URL", company.WebsiteUrl);
         await SetFieldAsync(provider, "Location", company.Location);
         await SetFieldAsync(provider, "Notes", company.Notes);
@@ -249,9 +249,9 @@ public class AddEditCompanyDialogTests
 
         await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
 
-        await SetFieldAsync(provider, "Company Name", "Lego");
+        await SetFieldAsync(provider, "Company name", "Lego");
         
-        var saveButton = provider.FindAll(".mud-dialog-actions button").Single(b => b.TextContent.Trim() == "Save Changes");
+        var saveButton = provider.FindAll(".mud-dialog-actions button").Single(b => b.TextContent.Trim() == "Save changes");
         
         await saveButton.ClickAsync();
         
@@ -261,7 +261,7 @@ public class AddEditCompanyDialogTests
                 .Should().Contain(ApiErrorMessages.ForCode(ApiErrorCodes.DuplicateCompanyName));
 
             var updatedNameField = provider.FindComponents<MudTextField<string>>()
-                .Single(f => f.Instance.Label == "Company Name");
+                .Single(f => f.Instance.Label == "Company name");
 
             updatedNameField.Instance.GetState(x => x.Value).Should().Be("Lego");
 
@@ -292,7 +292,7 @@ public class AddEditCompanyDialogTests
         var fields = provider.FindComponents<MudTextField<string>>();
 
         await provider.InvokeAsync(() =>
-            fields.Single(f => f.Instance.Label == "Company Name").Instance.ValueChanged
+            fields.Single(f => f.Instance.Label == "Company name").Instance.ValueChanged
                 .InvokeAsync(company.Name));
         
         await provider.InvokeAsync(() =>
@@ -319,7 +319,7 @@ public class AddEditCompanyDialogTests
             
             var currentFields = provider.FindComponents<MudTextField<string>>();
         
-            currentFields.Single(f => f.Instance.Label == "Company Name").Instance
+            currentFields.Single(f => f.Instance.Label == "Company name").Instance
                 .GetState(x =>x.Value).Should().Be(company.Name);
         
             currentFields.Single(f => f.Instance.Label == "Website URL").Instance

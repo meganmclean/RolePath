@@ -41,16 +41,16 @@ public class AddEditJobApplicationDialogTests
         };
 
         var dialogReference = await provider.InvokeAsync(() =>
-            dialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit Application", parameters));
+            dialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit application", parameters));
 
         provider.WaitForElement(".mud-dialog");
 
-        var jobTitle = provider.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == "Job Title");
+        var jobTitle = provider.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == "Job title");
 
         await provider.InvokeAsync(() => jobTitle.Instance.ValueChanged.InvokeAsync("Senior Developer"));
 
         var saveButton = provider.FindAll<MudDialogProvider>(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Save Changes");
+            .Single(b => b.TextContent.Trim() == "Save changes");
 
         await saveButton.ClickAsync();
 
@@ -87,16 +87,16 @@ public class AddEditJobApplicationDialogTests
         };
 
         _ = provider.InvokeAsync(() =>
-            dialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit Application", parameters));
+            dialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit application", parameters));
         
         provider.WaitForElement(".mud-dialog");
         
-        var jobTitle = provider.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == "Job Title");
+        var jobTitle = provider.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == "Job title");
 
         await provider.InvokeAsync(() => jobTitle.Instance.ValueChanged.InvokeAsync("Senior Developer"));
         
         var saveButton = provider.FindAll<MudDialogProvider>(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Save Changes");
+            .Single(b => b.TextContent.Trim() == "Save changes");
         
         await saveButton.ClickAsync();
         

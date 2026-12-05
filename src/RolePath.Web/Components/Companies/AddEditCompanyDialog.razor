@@ -36,7 +36,7 @@
             <MudStack Spacing="3">
 
                 <MudTextField T="string"
-                              Label="Company Name"
+                              Label="Company name"
                               @bind-Value="_model.Name"
                               @bind-Value:after="() => ClearServerError(nameof(CompanyFormModel.Name))"
                               For="@(() => _model.Name)"
