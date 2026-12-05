@@ -9,7 +9,7 @@ public interface IJobApplicationApiClient
 {
     Task<PagedResult<JobApplicationResponse>> GetPagedAsync(JobApplicationQuery query, CancellationToken ct = default);
 
-    Task<JobApplicationResponse?> GetByIdAsync(Guid id, CancellationToken ct = default);
+    Task<JobApplicationResponse> GetByIdAsync(Guid id, CancellationToken ct = default);
 
     Task<JobApplicationResponse> CreateAsync(CreateJobApplicationCommand command, CancellationToken ct = default);
 

@@ -18,9 +18,9 @@ public class CompanyApiClient : ApiClientBase, ICompanyApiClient
         return await SendForJsonAsync<IReadOnlyList<CompanyResponse>>(HttpMethod.Get, BuildQueryUrl(query), ct: ct);
     }
 
-    public async Task<CompanyResponse?> GetByIdAsync(Guid id, CancellationToken ct = default)
+    public async Task<CompanyResponse> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
-        return await SendForJsonOrNullAsync<CompanyResponse>(HttpMethod.Get, $"{CompaniesRoute}/{id}", ct: ct);
+        return await SendForJsonAsync<CompanyResponse>(HttpMethod.Get, $"{CompaniesRoute}/{id}", ct: ct);
     }
 
     public async Task<CompanyResponse> CreateAsync(CreateCompanyCommand command, CancellationToken ct = default)

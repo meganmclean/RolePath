@@ -8,7 +8,7 @@ public interface ICompanyApiClient
 {
     Task<IReadOnlyList<CompanyResponse>> GetAllAsync(CompanyQuery? query, CancellationToken ct = default);
 
-    Task<CompanyResponse?> GetByIdAsync(Guid id, CancellationToken ct = default);
+    Task<CompanyResponse> GetByIdAsync(Guid id, CancellationToken ct = default);
 
     Task<CompanyResponse> CreateAsync(CreateCompanyCommand command, CancellationToken ct = default);
 
