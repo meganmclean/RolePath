@@ -1,10 +1,12 @@
 ﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
+using RolePath.Application.Common;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.JobApplications;
 using RolePath.Web.Components.JobApplications;
 using RolePath.Web.Components.Shared;
+using RolePath.Web.Enums;
 
 namespace RolePath.Web.Components.Pages.JobApplications;
 
@@ -13,10 +15,15 @@ public partial class JobApplicationDetails : ComponentBase
     private const string DefaultError =
         "An unexpected error occurred while retrieving the Job Application. Please try again.";
 
+    private PageState _state = PageState.Loading;
+    
     private JobApplicationResponse? Application { get; set; }
 
     private string? ErrorMessage { get; set; }
 
+    [Inject]
+    private NavigationManager NavigationManager { get; set; } = default!;
+    
     [Inject]
     private IDialogService DialogService { get; set; } = default!;
 
@@ -32,7 +39,7 @@ public partial class JobApplicationDetails : ComponentBase
     [Parameter]
     public Guid Id { get; set; }
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
         await GetApplicationAsync();
     }
@@ -40,20 +47,23 @@ public partial class JobApplicationDetails : ComponentBase
     private async Task GetApplicationAsync()
     {
         ErrorMessage = string.Empty;
-        Application = null;
 
         var result = await ApiCallRunner.RunAsync(
             () => ApiClient.GetByIdAsync(Id),
             DefaultError);
 
+        if (result.ErrorCode == ApiErrorCodes.NotFound) 
+            NavigationManager.NotFound();
+        
         if (!result.Succeeded)
         {
             ErrorMessage = result.ErrorMessage ?? DefaultError;
+            _state = PageState.Error;
             return;
         }
 
         Application = result.Value;
-        StateHasChanged();
+        _state = PageState.Loaded;
     }
 
     private async Task RestoreAsync()
