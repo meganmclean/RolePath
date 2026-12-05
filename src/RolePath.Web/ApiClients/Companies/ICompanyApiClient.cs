@@ -1,11 +1,12 @@
 ﻿using RolePath.Application.Companies.Commands;
+using RolePath.Application.Companies.Queries;
 using RolePath.Application.Companies.Responses;
 
 namespace RolePath.Web.ApiClients.Companies;
 
 public interface ICompanyApiClient
 {
-    Task<IReadOnlyList<CompanyResponse>> GetAllAsync(string? search, CancellationToken ct = default);
+    Task<IReadOnlyList<CompanyResponse>> GetAllAsync(CompanyQuery query, CancellationToken ct = default);
 
     Task<CompanyResponse?> GetByIdAsync(Guid id, CancellationToken ct = default);
 

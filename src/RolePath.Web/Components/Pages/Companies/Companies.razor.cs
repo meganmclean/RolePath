@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
+using RolePath.Application.Companies.Queries;
 using RolePath.Application.Companies.Responses;
 using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.Components.Companies;
@@ -32,7 +33,7 @@ public partial class Companies : DataGridPageBase, IDisposable
         var ct = _loadCts.Token;
             
         var result = await LoadAsync(
-            () => ApiClient.GetAllAsync(_searchText, ct),
+            () => ApiClient.GetAllAsync(new CompanyQuery(_searchText), ct),
             "An unexpected error occurred while loading companies. Please try again.", 
             ct);
 

@@ -1,5 +1,4 @@
-﻿using System.Linq.Expressions;
-using Microsoft.Data.Sqlite;
+﻿using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using RolePath.Application.Companies;
 using RolePath.Application.Companies.Commands;
@@ -7,22 +6,13 @@ using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.Companies.Queries;
 using RolePath.Application.Companies.Responses;
 using RolePath.Domain.Entities;
+using RolePath.Infrastructure.Mappings;
 using RolePath.Infrastructure.Persistence;
 
 namespace RolePath.Infrastructure.Services;
 
 public class CompanyService : ICompanyService
 {
-    private static readonly Expression<Func<Company, CompanyResponse>>
-        CompanyProjection = company => new CompanyResponse(
-            company.Id,
-            company.Name,
-            company.WebsiteUrl,
-            company.Location,
-            company.Notes,
-            company.CreatedAtUtc,
-            company.UpdatedAtUtc);
-
     private readonly ApplicationDbContext _dbContext;
 
     public CompanyService(ApplicationDbContext dbContext)
@@ -44,7 +34,7 @@ public class CompanyService : ICompanyService
         
         return await companies
             .OrderBy(c => c.Name)
-            .Select(CompanyProjection)
+            .ProjectToResponse()
             .ToListAsync(ct);
     }
 
@@ -53,7 +43,7 @@ public class CompanyService : ICompanyService
         return await _dbContext.Companies
             .AsNoTracking()
             .Where(c => c.Id == id && c.UserId == userId)
-            .Select(CompanyProjection)
+            .ProjectToResponse()
             .FirstOrDefaultAsync(ct);
     }
 
@@ -84,7 +74,7 @@ public class CompanyService : ICompanyService
 
         await SaveChangesOrThrowDuplicateCompanyNameAsync(ct);
 
-        return ToResponse(company);
+        return CompanyMapper.ToResponse(company);
     }
 
     public async Task<CompanyResponse> UpdateAsync(Guid id, UpdateCompanyCommand command, string userId,
@@ -106,7 +96,7 @@ public class CompanyService : ICompanyService
 
         await SaveChangesOrThrowDuplicateCompanyNameAsync(ct);
 
-        return ToResponse(company);
+        return CompanyMapper.ToResponse(company);
     }
 
     public async Task DeleteAsync(Guid id, string userId, CancellationToken ct = default)
@@ -168,18 +158,6 @@ public class CompanyService : ICompanyService
 
         if (duplicateExists)
             throw new DuplicateCompanyNameException();
-    }
-
-    private static CompanyResponse ToResponse(Company company)
-    {
-        return new CompanyResponse(
-            company.Id,
-            company.Name,
-            company.WebsiteUrl,
-            company.Location,
-            company.Notes,
-            company.CreatedAtUtc,
-            company.UpdatedAtUtc);
     }
 
     private static bool IsForeignKeyViolation(DbUpdateException exception)
