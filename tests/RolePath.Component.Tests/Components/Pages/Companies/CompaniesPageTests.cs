@@ -8,8 +8,10 @@ using FluentAssertions;
 using MudBlazor;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using RolePath.Application.Companies.Queries;
 using RolePath.Application.Companies.Responses;
 using RolePath.Component.Tests.Infrastructure;
+using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.Components.Companies;
 
@@ -29,7 +31,7 @@ public class CompaniesPageTests
 
         var apiClient = Substitute.For<ICompanyApiClient>();
 
-        apiClient.GetAllAsync()
+        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<CompanyResponse>>(companies));
 
         context.Services.AddSingleton(apiClient);
@@ -50,16 +52,14 @@ public class CompaniesPageTests
 
         var apiClient = Substitute.For<ICompanyApiClient>();
 
-        apiClient.GetAllAsync().Returns(Task.FromResult<IReadOnlyList<CompanyResponse>>([]));
+        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<CompanyResponse>>([]));
 
         context.Services.AddSingleton(apiClient);
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
-        page.WaitForAssertion(() =>
-        {
-            page.Find("tbody").TextContent.Should().Contain("No companies exist");
-        });
+        page.WaitForAssertion(() => { page.Find("tbody").TextContent.Should().Contain("No companies yet"); });
     }
 
     [Fact]
@@ -69,7 +69,8 @@ public class CompaniesPageTests
 
         var apiClient = Substitute.For<ICompanyApiClient>();
 
-        apiClient.GetAllAsync().ThrowsAsync(new HttpRequestException("Connection refused"));
+        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new HttpRequestException("Connection refused"));
 
         context.Services.AddSingleton(apiClient);
 
@@ -77,11 +78,11 @@ public class CompaniesPageTests
 
         page.WaitForAssertion(() =>
         {
-            page.Markup.Should().Contain("Unable to communicate with the server. Please try again.");
+            page.Markup.Should().Contain(ApiErrorMessages.ConnectionFailed);
 
             page.FindAll("button").Should().Contain(button => button.TextContent.Contains("Try again"));
 
-            page.Markup.Should().NotContain("There are No companies exist.");
+            page.Markup.Should().NotContain("No companies yet");
         });
     }
 
@@ -97,7 +98,7 @@ public class CompaniesPageTests
 
         var apiClient = Substitute.For<ICompanyApiClient>();
 
-        apiClient.GetAllAsync().Returns(
+        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
             _ => Task.FromException<IReadOnlyList<CompanyResponse>>(
                 new HttpRequestException("Connection refused")),
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>(companies));
@@ -107,7 +108,7 @@ public class CompaniesPageTests
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
         page.WaitForAssertion(() =>
-            page.Markup.Should().Contain("Unable to communicate with the server. Please try again."));
+            page.Markup.Should().Contain(ApiErrorMessages.ConnectionFailed));
 
         var tryAgainButton = page.FindAll("button")
             .Single(button => button.TextContent.Contains("Try again"));
@@ -118,10 +119,10 @@ public class CompaniesPageTests
             page.Find("tbody").TextContent.Should().Contain("Lego");
             page.Find("tbody").TextContent.Should().Contain("Sydney");
 
-            page.Markup.Should().NotContain("Unable to connect to the server. Please try again.");
+            page.Markup.Should().NotContain(ApiErrorMessages.ConnectionFailed);
         });
 
-        await apiClient.Received(2).GetAllAsync();
+        await apiClient.Received(2).GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -134,7 +135,7 @@ public class CompaniesPageTests
 
         var apiClient = Substitute.For<ICompanyApiClient>();
 
-        apiClient.GetAllAsync().Returns(pendingRequest.Task);
+        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(pendingRequest.Task);
 
         context.Services.AddSingleton(apiClient);
 
@@ -143,7 +144,7 @@ public class CompaniesPageTests
         page.WaitForAssertion(() =>
         {
             page.FindAll(".mud-progress-linear").Should().NotBeNull();
-            page.Markup.Should().NotContain("No companies exist");
+            page.Markup.Should().NotContain("No companies yet");
         });
 
         pendingRequest.SetResult([]);
@@ -151,7 +152,7 @@ public class CompaniesPageTests
         page.WaitForAssertion(() =>
         {
             page.FindAll(".mud-progress-linear").Should().BeEmpty();
-            page.Markup.Should().Contain("No companies exist");
+            page.Markup.Should().Contain("No companies yet");
         });
     }
 
@@ -169,7 +170,7 @@ public class CompaniesPageTests
 
         var apiClient = Substitute.For<ICompanyApiClient>();
 
-        apiClient.GetAllAsync().Returns(
+        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company]),
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company, otherCompany])
         );
@@ -205,7 +206,7 @@ public class CompaniesPageTests
         });
 
         await dialogService.Received(1).ShowAsync<AddEditCompanyDialog>("Add Company");
-        await apiClient.Received(2).GetAllAsync();
+        await apiClient.Received(2).GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -217,7 +218,7 @@ public class CompaniesPageTests
 
         var apiClient = Substitute.For<ICompanyApiClient>();
 
-        apiClient.GetAllAsync().Returns(
+        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company]),
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company])
         );
@@ -247,7 +248,7 @@ public class CompaniesPageTests
 
         addButton.Click();
 
-        await apiClient.Received(1).GetAllAsync();
+        await apiClient.Received(1).GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>());
 
         var rows = page.FindAll("tbody tr");
 
@@ -266,7 +267,7 @@ public class CompaniesPageTests
 
         var apiClient = Substitute.For<ICompanyApiClient>();
 
-        apiClient.GetAllAsync().Returns(
+        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([original]),
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([updated]));
 
@@ -274,7 +275,7 @@ public class CompaniesPageTests
 
         var popoverProvider = context.Render<MudPopoverProvider>();
         var dialogProvider = context.Render<MudDialogProvider>();
-        
+
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
         page.WaitForAssertion(() =>
@@ -288,16 +289,16 @@ public class CompaniesPageTests
         var menuButton = row.QuerySelector("button[aria-label='Company actions']");
 
         menuButton.Should().NotBeNull();
-        
+
         await menuButton.ClickAsync();
-        
+
         var editItem = popoverProvider.FindAll(".mud-menu-item")
             .Single(i => i.TextContent.Contains("Edit"));
 
         var editClickTask = editItem.ClickAsync();
 
         var dialog = dialogProvider.FindComponent<AddEditCompanyDialog>();
-        
+
         dialog.Instance.Company!.Id.Should().Be(original.Id);
 
         var saveButton = dialog.FindAll("button")
@@ -306,15 +307,15 @@ public class CompaniesPageTests
         await saveButton.ClickAsync();
 
         await editClickTask;
-        
+
         page.WaitForAssertion(() =>
         {
             var grid = page.Find("tbody").TextContent;
             grid.Should().Contain("Lego Australia");
             grid.Should().NotContain("Lego</td>");
         });
-          
-        await apiClient.Received(2).GetAllAsync();
+
+        await apiClient.Received(2).GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>());
     }
 
 
@@ -329,12 +330,9 @@ public class CompaniesPageTests
 
         var otherCompany = CompanyTestData.CreateResponse("Nike");
 
-        apiClient.GetAllAsync(Arg.Any<CancellationToken>())
-            .Returns(
-                Task.FromResult<IReadOnlyList<CompanyResponse>>(
-                    [company, otherCompany]),
-                Task.FromResult<IReadOnlyList<CompanyResponse>>(
-                    [otherCompany]));
+        apiClient.GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>()).Returns(
+            Task.FromResult<IReadOnlyList<CompanyResponse>>([company, otherCompany]),
+            Task.FromResult<IReadOnlyList<CompanyResponse>>([otherCompany]));
 
         apiClient.DeleteAsync(
                 company.Id,
@@ -353,7 +351,7 @@ public class CompaniesPageTests
             page.FindAll<Web.Components.Pages.Companies.Companies>("tr.mud-table-row")
                 .Should()
                 .Contain(r => r.TextContent.Contains("Lego"));
-            
+
             page.FindAll<Web.Components.Pages.Companies.Companies>("tr.mud-table-row")
                 .Should()
                 .Contain(r => r.TextContent.Contains("Nike"));
@@ -398,13 +396,13 @@ public class CompaniesPageTests
         await deleteButton.ClickAsync();
 
         await deleteClickTask;
-        
+
         page.WaitForAssertion(() =>
         {
             page.FindAll<Web.Components.Pages.Companies.Companies>("tr.mud-table-row")
                 .Should()
                 .NotContain(r => r.TextContent.Contains("Lego"));
-            
+
             page.FindAll<Web.Components.Pages.Companies.Companies>("tr.mud-table-row")
                 .Should()
                 .Contain(r => r.TextContent.Contains("Nike"));
@@ -415,6 +413,7 @@ public class CompaniesPageTests
             Arg.Any<CancellationToken>());
 
         await apiClient.Received(2).GetAllAsync(
+            Arg.Any<CompanyQuery>(),
             Arg.Any<CancellationToken>());
     }
 }

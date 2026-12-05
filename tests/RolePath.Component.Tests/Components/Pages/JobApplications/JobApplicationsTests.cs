@@ -12,6 +12,7 @@ using RolePath.Application.JobApplications.Queries;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Component.Tests.Infrastructure;
 using RolePath.Domain.Enums;
+using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.JobApplications;
 using RolePath.Web.Components.JobApplications;
 
@@ -63,7 +64,7 @@ public class JobApplicationsTests
 
         page.WaitForAssertion(() =>
         {
-            page.Find(".mud-table-empty-row").TextContent.Should().Contain("No applications found");
+            page.Find(".mud-table-empty-row").TextContent.Should().Contain("No applications to display");
         });
     }
     
@@ -90,7 +91,7 @@ public class JobApplicationsTests
 
             alert.Instance.Severity.Should().Be(Severity.Error);
             alert.Find(".mud-alert-message").TextContent.Should()
-                .Contain("Unable to communicate with the server. Please try again.");
+                .Contain(ApiErrorMessages.ConnectionFailed);
         });
     }
 
@@ -110,7 +111,7 @@ public class JobApplicationsTests
 
         var page = context.Render<Web.Components.Pages.JobApplications.JobApplications>();
 
-        page.Find("input[placeholder='Role or Company']").Input("Developer");
+        page.Find("input[placeholder='Role or company name']").Input("Developer");
 
         await page.WaitForAssertionAsync(() =>
         {

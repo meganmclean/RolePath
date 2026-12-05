@@ -13,7 +13,7 @@ public class CompanyApiClient : ApiClientBase, ICompanyApiClient
     {
     }
 
-    public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(CompanyQuery query, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(CompanyQuery? query, CancellationToken ct = default)
     {
         return await SendForJsonAsync<IReadOnlyList<CompanyResponse>>(HttpMethod.Get, BuildQueryUrl(query), ct: ct);
     }
@@ -39,8 +39,8 @@ public class CompanyApiClient : ApiClientBase, ICompanyApiClient
         await SendNoContentAsync(HttpMethod.Delete, $"{CompaniesRoute}/{id}", ct: ct);
     }
     
-    private static string BuildQueryUrl(CompanyQuery query) =>
-        string.IsNullOrWhiteSpace(query.Search)
+    private static string BuildQueryUrl(CompanyQuery? query) =>
+        string.IsNullOrWhiteSpace(query?.Search)
             ? CompaniesRoute
             : QueryHelpers.AddQueryString(CompaniesRoute, "Search", query.Search);
 }

@@ -6,7 +6,7 @@
     <TitleContent>
         <MudStack Spacing="1">
             <MudText Typo="Typo.h6">
-                @(IsEditMode ? "Edit company" : "Add company")
+                @(IsEditMode ? "Edit Company" : "Add Company")
             </MudText>
 
             <MudText Typo="Typo.body2"
@@ -36,7 +36,7 @@
             <MudStack Spacing="3">
 
                 <MudTextField T="string"
-                              Label="Company name"
+                              Label="Company Name"
                               @bind-Value="_model.Name"
                               @bind-Value:after="() => ClearServerError(nameof(CompanyFormModel.Name))"
                               For="@(() => _model.Name)"
