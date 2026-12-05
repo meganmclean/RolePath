@@ -19,7 +19,7 @@ public class ApiCallResult
     
 
     public bool Cancelled { get; init; }
-    public bool Succeeded => ErrorMessage is null;
+    public bool Succeeded => ErrorMessage is null && !Cancelled;
 }
 
 public sealed class ApiCallResult<T> : ApiCallResult

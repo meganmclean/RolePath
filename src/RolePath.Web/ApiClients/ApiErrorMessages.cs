@@ -17,7 +17,7 @@ public static class ApiErrorMessages
             "This company has job applications. Delete or reassign them before deleting the company.",
         [ApiErrorCodes.ConcurrencyConflict] =
             "Someone else changed this while you had it open. Reload to see the latest version, then try again.",
-        [ApiErrorCodes.Forbidden] = "You do not have permission to perform that action.",
+        [ApiErrorCodes.Forbidden] = "You do not have permission to perform this action.",
         [ApiErrorCodes.NotFound] = "This item no longer exists.",
         [ApiErrorCodes.InvalidRequest] = "The request couldn't be processed. Please try again.",
     };

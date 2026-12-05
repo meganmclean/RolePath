@@ -64,7 +64,6 @@ public sealed class ApiCallRunner(ILoggerFactory loggerFactory) : IApiCallRunner
                 _logger.LogInformation("API validation failed ({Code}), trace {TraceId}", api.Code, api.TraceId);
                 return (ApiErrorMessages.ValidationFailed, api.Errors);
 
-
             // Everything else from the API: the component's mapping first, then the generic defaults
             case ApiException { StatusCode: < HttpStatusCode.InternalServerError } api:
                 _logger.LogInformation("API returned {StatusCode} ({Code}), trace {TraceId}", (int)api.StatusCode,
