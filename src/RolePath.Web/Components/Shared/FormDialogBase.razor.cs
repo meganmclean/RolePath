@@ -12,6 +12,8 @@ namespace RolePath.Web.Components.Shared;
 /// </summary>
 public abstract class FormDialogBase : ComponentBase
 {
+    private readonly HashSet<string> _renderedProperties = new (StringComparer.OrdinalIgnoreCase);
+    
     private Dictionary<string, string[]> _serverErrors = new(StringComparer.OrdinalIgnoreCase);
     
     [Inject]
@@ -56,6 +58,14 @@ public abstract class FormDialogBase : ComponentBase
             
             if (Form is not null)
                 await Form.ValidateAsync();
+
+            var unmatched = fieldErrors
+                .Where(e => !_renderedProperties.Contains(e.Key))
+                .SelectMany(e => e.Value)
+                .ToList();
+
+            if (unmatched.Count > 0)
+                ErrorMessage = string.Join(" ", [ErrorMessage, .. unmatched]);
         }
     }
     
@@ -76,7 +86,10 @@ public abstract class FormDialogBase : ComponentBase
             await Form.ValidateAsync();
 
             if (!Form.IsValid)
+            {
+                ErrorMessage = ApiErrorMessages.ValidationFailed;
                 return;
+            }
         }
 
         IsSaving = true;
@@ -101,6 +114,8 @@ public abstract class FormDialogBase : ComponentBase
     protected async Task<IEnumerable<string>> ValidatePropertyAsync<T>(
         IValidator<T> validator, T instance, string propertyName)
     {
+        _renderedProperties.Add(propertyName);
+        
         if (_serverErrors.TryGetValue(propertyName, out var serverErrors))
             return serverErrors;
 

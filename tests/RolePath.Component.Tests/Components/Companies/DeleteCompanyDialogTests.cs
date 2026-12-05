@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -222,6 +223,52 @@ public class DeleteCompanyDialogTests
         });
         
         await context.ApiClient.Received(1).DeleteAsync(company.Id, Arg.Any<CancellationToken>());
+    }
+    
+    [Fact]
+    public async Task WhenFieldErrorExists_FieldAndBannerErrorMessagesAreShown()
+    {
+        await using var context = new CompanyDialogTestContext();
+        var dialogService = context.Services.GetRequiredService<IDialogService>();
+
+        var company = CompanyTestData.CreateResponse();
+
+        context.ApiClient
+            .DeleteAsync(company.Id, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ApiException(HttpStatusCode.BadRequest, ApiErrorCodes.ValidationFailed, null, null,
+                new Dictionary<string, string[]>
+                {
+                    ["Name"] = ["Company name must be between 2 and 150 characters."],
+                    ["WebsiteUrl"] = ["Website URL must be a valid absolute HTTP or HTTPS URL."],
+                }));
+
+        var provider =  context.Render<MudDialogProvider>();
+
+        var parameters = new DialogParameters<DeleteCompanyDialog>
+        {
+            { x => x.CompanyId, company.Id },
+            { x => x.CompanyName, company.Name }
+        };
+        
+        await provider.InvokeAsync(() => dialogService.ShowAsync<DeleteCompanyDialog>("Delete Company", parameters));
+        
+        provider.WaitForElement(".mud-dialog");
+        
+        var deleteButton = provider.FindAll(".mud-dialog-actions button")
+            .Single(b => b.TextContent.Trim() == "Delete");
+
+        await deleteButton.ClickAsync();
+        
+        provider.WaitForAssertion(() =>
+        {
+            provider.Find(".mud-alert").TextContent.Should().Contain(ApiErrorMessages.ValidationFailed);
+
+            provider.Find(".mud-alert").TextContent.Should()
+                .Contain("Company name must be between 2 and 150 characters.");
+            
+            provider.Find(".mud-alert").TextContent.Should()
+                .Contain("Website URL must be a valid absolute HTTP or HTTPS URL.");
+        });
     }
 
     private static async Task<IDialogReference> OpenDialogAsync(IRenderedComponent<MudDialogProvider> provider,
