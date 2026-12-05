@@ -12,11 +12,11 @@ using NSubstitute.ExceptionExtensions;
 using RolePath.Application.Common;
 using RolePath.Application.Companies.Commands;
 using RolePath.Component.Tests.Infrastructure;
-using RolePath.Web.Components.Companies;
 using RolePath.Component.Tests.TestInfrastructure;
 using RolePath.Web.ApiClients;
+using RolePath.Web.Components.Companies;
 
-namespace RolePath.Component.Tests.Components;
+namespace RolePath.Component.Tests.Components.Companies;
 
 public class AddEditCompanyDialogTests
 {
@@ -101,7 +101,7 @@ public class AddEditCompanyDialogTests
             nameField.Instance.ValidationErrors.Should().Contain("Company name must be between 2 and 150 characters.");
         });
 
-        context.ApiClient.DidNotReceiveWithAnyArgs().CreateAsync(default!);
+        _ = context.ApiClient.DidNotReceiveWithAnyArgs().CreateAsync(default!);
 
         provider.Find(".mud-dialog-content").Should().NotBeNull();
     }
@@ -237,8 +237,6 @@ public class AddEditCompanyDialogTests
         await using var context = new CompanyDialogTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
         
-        const string alertMessage = "A company with this name already exists.";
-
         var company = CompanyTestData.CreateResponse("Nike");
         
         var apiException = new ApiException(HttpStatusCode.Conflict, ApiErrorCodes.DuplicateCompanyName, null, null);
@@ -260,7 +258,7 @@ public class AddEditCompanyDialogTests
         provider.WaitForAssertion(() =>
         {
             provider.Find(".mud-alert").TextContent
-                .Should().Contain(alertMessage);
+                .Should().Contain(ApiErrorMessages.ForCode(ApiErrorCodes.DuplicateCompanyName));
 
             var updatedNameField = provider.FindComponents<MudTextField<string>>()
                 .Single(f => f.Instance.Label == "Company Name");

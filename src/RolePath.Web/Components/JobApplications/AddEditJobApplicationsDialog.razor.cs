@@ -2,6 +2,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Components;
 using RolePath.Application.Common;
+using RolePath.Application.Companies.Queries;
 using RolePath.Application.Companies.Responses;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Responses;
@@ -58,7 +59,7 @@ public partial class AddEditJobApplicationsDialog : FormDialogBase
     {
         _loadingCompanies = true;
         
-        var result = await RunApiAsync(async () => _companies = await CompanyApiClient.GetAllAsync(null),
+        var result = await RunApiAsync(async () => await CompanyApiClient.GetAllAsync(new CompanyQuery()),
             "An unexpected error occurred while fetching the companies. Please try again.");
 
         if (result.Succeeded)

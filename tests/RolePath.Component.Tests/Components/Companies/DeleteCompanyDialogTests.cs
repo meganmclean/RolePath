@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using AngleSharp.Dom;
 using FluentAssertions;
@@ -182,6 +183,47 @@ public class DeleteCompanyDialogTests
         result.Canceled.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task WhenCompanyHasApplications_StaysOpenAndShowsMessage()
+    {
+        await using var context = new CompanyDialogTestContext();
+        var dialogService = context.Services.GetRequiredService<IDialogService>();
+        
+        var company = CompanyTestData.CreateResponse();
+        
+        context.ApiClient
+            .DeleteAsync(company.Id, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ApiException(HttpStatusCode.Conflict, ApiErrorCodes.CompanyHasApplications, null, null));
+        
+        var provider = context.Render<MudDialogProvider>();
+
+        var parameters = new DialogParameters<DeleteCompanyDialog>
+        {
+            { x => x.CompanyId, company.Id },
+            { x => x.CompanyName, company.Name }
+        };
+        
+        var dialogReference = await provider.InvokeAsync(() => 
+            dialogService.ShowAsync<DeleteCompanyDialog>("Delete Company", parameters));
+
+        provider.WaitForElement(".mud-dialog");
+        
+        var deleteButton = provider.FindAll<MudDialogProvider>(".mud-dialog-actions button")
+            .Single(b => b.TextContent.Trim() == "Delete");
+        
+        await deleteButton.ClickAsync();
+        
+        provider.WaitForAssertion(() =>
+        {
+            provider.Find(".mud-alert").TextContent.Should()
+                .Contain(ApiErrorMessages.ForCode(ApiErrorCodes.CompanyHasApplications));
+            
+            dialogReference.Result.IsCompleted.Should().BeFalse();
+        });
+        
+        await context.ApiClient.Received(1).DeleteAsync(company.Id, Arg.Any<CancellationToken>());
+    }
+
     private static async Task<IDialogReference> OpenDialogAsync(IRenderedComponent<MudDialogProvider> provider,
         IDialogService dialogService, Guid companyId, string companyName)
     {
@@ -193,16 +235,5 @@ public class DeleteCompanyDialogTests
         
         return await provider.InvokeAsync(() => dialogService
             .ShowAsync<DeleteCompanyDialog>("Delete company", parameters));
-    }
-    
-    private static IElement WaitForButton(IRenderedComponent<MudDialogProvider> provider, string text)
-    {
-        IElement button = null!;
-
-        provider.WaitForAssertion(() =>
-            button = provider.FindAll(".mud-dialog-actions button")
-                .Single(b => b.TextContent.Trim() == text));
-
-        return button;
     }
 }
