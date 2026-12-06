@@ -22,9 +22,9 @@ public class JobApplicationApiClient : ApiClientBase, IJobApplicationApiClient
             ct: ct);
     }
 
-    public async Task<JobApplicationResponse?> GetByIdAsync(Guid id, CancellationToken ct = default)
+    public async Task<JobApplicationResponse> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
-        return await SendForJsonOrNullAsync<JobApplicationResponse>(HttpMethod.Get, $"{ApplicationsRoute}/{id}",
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Get, $"{ApplicationsRoute}/{id}",
             ct: ct);
     }
 

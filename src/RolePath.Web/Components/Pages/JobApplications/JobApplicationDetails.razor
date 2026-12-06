@@ -1,45 +1,59 @@
 ﻿@attribute [Route(AppRoutes.ApplicationDetails)]
 
 @using System.Globalization
+@using RolePath.Web.Enums
 @using RolePath.Web.Formatting
 @using RolePath.Web.Routing
 
 <PageTitle>Application Details | RolePath</PageTitle>
 
-@if (Application is not null)
-{
-    <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
 
-        @* Header *@
-        <MudStack Spacing="3" Class="mb-6">
+    <MudLink Href="@AppRoutes.Applications"
+             Typo="Typo.body2">
+        <MudIcon Icon="@Icons.Material.Filled.ArrowBack"
+                 Size="Size.Small"/>
+        Back to applications
+    </MudLink>
 
-            <MudLink Href="/applications"
-                     Typo="Typo.body2">
-                <MudIcon Icon="@Icons.Material.Filled.ArrowBack"
-                         Size="Size.Small"/>
-                Back to applications
-            </MudLink>
-
+    @switch (_state)
+    {
+        case PageState.Error:
+            <MudAlert Severity="Severity.Error"
+                      Icon="@Icons.Material.Outlined.Error"
+                      Variant="Variant.Outlined"
+                      Class="mb-4">
+                @ErrorMessage
+                
+                <MudButton OnClick="ReloadFromErrorStateAsync" Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small">
+                    Try again
+                </MudButton>
+            </MudAlert>
+            break;
+        case PageState.Loading:
+            <MudProgressCircular Color="Color.Secondary" Indeterminate="true"/>
+            break;
+        case PageState.Loaded:
             <MudStack Row="true"
                       AlignItems="AlignItems.Center"
                       Justify="Justify.SpaceBetween"
                       Wrap="Wrap.Wrap">
 
                 <MudStack Spacing="1">
-                    <MudText Typo="Typo.h4">
-                        @Application.JobTitle
+                    <MudText Typo="Typo.h4" Style="margin-top: 16px;">
+                        @Application!.JobTitle
                     </MudText>
 
                     <MudStack Row="true"
                               AlignItems="AlignItems.Center"
                               Spacing="2">
                         <MudText Color="Color.Secondary">
-                            @Application.CompanyName
+                            @Application!.CompanyName
                         </MudText>
 
                         <MudChip T="string"
                                  Size="Size.Small"
-                                 Color="ApplicationStatusDisplay.GetStatusColour(Application.Status)">
+                                 Color="ApplicationStatusDisplay.GetStatusColour(Application!.Status)" Style="margin-bottom: 6px;">
                             @Application.Status
                         </MudChip>
                     </MudStack>
@@ -55,8 +69,8 @@
 
                     <MudMenu Icon="@Icons.Material.Filled.MoreVert"
                              AriaLabel="Application actions">
-                        <MudMenuItem OnClick="@(() => Application.IsArchived ? RestoreAsync() : ArchiveAsync())"
-                                     Icon="@(Application.IsArchived ? Icons.Material.Filled.Unarchive : Icons.Material.Filled.Archive)">
+                        <MudMenuItem OnClick="@(() => Application!.IsArchived ? RestoreAsync() : ArchiveAsync())"
+                                     Icon="@(Application!.IsArchived ? Icons.Material.Filled.Unarchive : Icons.Material.Filled.Archive)">
                             @(Application.IsArchived
                                 ? "Restore application"
                                 : "Archive application")
@@ -69,163 +83,154 @@
                 </MudStack>
 
             </MudStack>
-        </MudStack>
+            
+            <MudPaper Outlined="true" Class="pa-4 mb-4">
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" sm="4">
+                        <MudText Typo="Typo.caption"
+                                 Color="Color.Secondary">
+                            Applied on
+                        </MudText>
+                        <MudText Typo="Typo.body1">
+                            @(Application!.AppliedOn?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
+                            ?? "Not yet applied")
+                        </MudText>
+                    </MudItem>
 
-        @* Summary *@
-        <MudPaper Outlined="true" Class="pa-4 mb-4">
+                    <MudItem xs="12" sm="4">
+                        <MudText Typo="Typo.caption"
+                                 Color="Color.Secondary">
+                            Work arrangement
+                        </MudText>
+                        <MudText>@Application!.WorkArrangement</MudText>
+                    </MudItem>
+
+                    <MudItem xs="12" sm="4">
+                        <MudText Typo="Typo.caption"
+                                 Color="Color.Secondary">
+                            Employment type
+                        </MudText>
+                        <MudText>@Application!.EmploymentType</MudText>
+                    </MudItem>
+                </MudGrid>
+            </MudPaper>
+
             <MudGrid Spacing="3">
-                <MudItem xs="12" sm="4">
-                    <MudText Typo="Typo.caption"
-                             Color="Color.Secondary">
-                        Applied on
-                    </MudText>
-                    <MudText Typo="Typo.body1">
-                        @(Application.AppliedOn?.ToString("dd MMM yyyy")
-                        ?? "Not yet applied")
-                    </MudText>
+
+                <MudItem xs="12" md="8">
+                    <MudStack Spacing="3">
+
+                        <MudPaper Outlined="true" Class="pa-5">
+                            <MudText Typo="Typo.h6" Class="mb-4">
+                                Position details
+                            </MudText>
+
+                            <MudGrid Spacing="3">
+                                <MudItem xs="12" sm="6">
+                                    <MudText Typo="Typo.caption"
+                                             Color="Color.Secondary">
+                                        Location
+                                    </MudText>
+                                    <MudText>
+                                        @(Application!.Location ?? "Not specified")
+                                    </MudText>
+                                </MudItem>
+
+                                <MudItem xs="12" sm="6">
+                                    <MudText Typo="Typo.caption"
+                                             Color="Color.Secondary">
+                                        Job advertisement
+                                    </MudText>
+                                    @if (!string.IsNullOrWhiteSpace(Application!.JobUrl))
+                                    {
+                                        <MudLink Href="@Application.JobUrl"
+                                                 Target="_blank"
+                                                 Typo="Typo.body2">
+                                            View job listing
+                                            <MudIcon Icon="@Icons.Material.Filled.OpenInNew"
+                                                     Size="Size.Small"/>
+                                        </MudLink>
+                                    }
+                                    else
+                                    {
+                                        <MudText>Not provided</MudText>
+                                    }
+                                </MudItem>
+                            </MudGrid>
+                        </MudPaper>
+
+                        <MudPaper Outlined="true" Class="pa-5">
+                            <MudText Typo="Typo.h6" Class="mb-4">
+                                Compensation
+                            </MudText>
+
+                            @if (Application!.SalaryMin.HasValue ||
+                                 Application.SalaryMax.HasValue)
+                            {
+                                <MudText Typo="Typo.body1">
+                                    @FormatSalary(Application)
+                                </MudText>
+                            }
+                            else
+                            {
+                                <MudText Color="Color.Secondary">
+                                    No salary information provided.
+                                </MudText>
+                            }
+                        </MudPaper>
+
+                        <MudPaper Outlined="true" Class="pa-5">
+                            <MudText Typo="Typo.h6" Class="mb-4">
+                                Notes
+                            </MudText>
+
+                            <MudText Style="white-space: pre-wrap;">
+                                @(string.IsNullOrWhiteSpace(Application!.Notes)
+                                    ? "No notes added."
+                                    : Application.Notes)
+                            </MudText>
+                        </MudPaper>
+                    </MudStack>
                 </MudItem>
 
-                <MudItem xs="12" sm="4">
-                    <MudText Typo="Typo.caption"
-                             Color="Color.Secondary">
-                        Work arrangement
-                    </MudText>
-                    <MudText>@Application.WorkArrangement</MudText>
-                </MudItem>
-
-                <MudItem xs="12" sm="4">
-                    <MudText Typo="Typo.caption"
-                             Color="Color.Secondary">
-                        Employment type
-                    </MudText>
-                    <MudText>@Application.EmploymentType</MudText>
-                </MudItem>
-            </MudGrid>
-        </MudPaper>
-
-        @* Details *@
-        <MudGrid Spacing="3">
-
-            <MudItem xs="12" md="8">
-                <MudStack Spacing="3">
-
+                <MudItem xs="12" md="4">
                     <MudPaper Outlined="true" Class="pa-5">
                         <MudText Typo="Typo.h6" Class="mb-4">
-                            Position details
+                            Application information
                         </MudText>
-
-                        <MudGrid Spacing="3">
-                            <MudItem xs="12" sm="6">
+                        <MudStack Spacing="3">
+                            <div>
                                 <MudText Typo="Typo.caption"
                                          Color="Color.Secondary">
-                                    Location
+                                    Created
                                 </MudText>
                                 <MudText>
-                                    @(Application.Location ?? "Not specified")
+                                    @Application!.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
                                 </MudText>
-                            </MudItem>
+                            </div>
 
-                            <MudItem xs="12" sm="6">
+                            <div>
                                 <MudText Typo="Typo.caption"
                                          Color="Color.Secondary">
-                                    Job advertisement
+                                    Last updated
                                 </MudText>
-                                @if (!string.IsNullOrWhiteSpace(Application.JobUrl))
-                                {
-                                    <MudLink Href="@Application.JobUrl"
-                                             Target="_blank"
-                                             Typo="Typo.body2">
-                                        View job listing
-                                        <MudIcon Icon="@Icons.Material.Filled.OpenInNew"
-                                                 Size="Size.Small"/>
-                                    </MudLink>
-                                }
-                                else
-                                {
-                                    <MudText>Not provided</MudText>
-                                }
-                            </MudItem>
-                        </MudGrid>
+                                <MudText>
+                                    @Application!.UpdatedAtUtc.ToLocalTime().ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
+                                </MudText>
+                            </div>
+
+                            @if (Application!.IsArchived)
+                            {
+                                <MudChip T="string"
+                                         Color="Color.Warning"
+                                         Size="Size.Small">
+                                    Archived
+                                </MudChip>
+                            }
+                        </MudStack>
                     </MudPaper>
-
-                    <MudPaper Outlined="true" Class="pa-5">
-                        <MudText Typo="Typo.h6" Class="mb-4">
-                            Compensation
-                        </MudText>
-
-                        @if (Application.SalaryMin.HasValue ||
-                             Application.SalaryMax.HasValue)
-                        {
-                            <MudText Typo="Typo.body1">
-                                @FormatSalary(Application)
-                            </MudText>
-                        }
-                        else
-                        {
-                            <MudText Color="Color.Secondary">
-                                No salary information provided.
-                            </MudText>
-                        }
-                    </MudPaper>
-
-                    <MudPaper Outlined="true" Class="pa-5">
-                        <MudText Typo="Typo.h6" Class="mb-4">
-                            Notes
-                        </MudText>
-
-                        <MudText Style="white-space: pre-wrap;">
-                            @(string.IsNullOrWhiteSpace(Application.Notes)
-                                ? "No notes added."
-                                : Application.Notes)
-                        </MudText>
-                    </MudPaper>
-                </MudStack>
-            </MudItem>
-
-            <MudItem xs="12" md="4">
-                <MudPaper Outlined="true" Class="pa-5">
-                    <MudText Typo="Typo.h6" Class="mb-4">
-                        Application information
-                    </MudText>
-                    <MudStack Spacing="3">
-                        <div>
-                            <MudText Typo="Typo.caption"
-                                     Color="Color.Secondary">
-                                Created
-                            </MudText>
-                            <MudText>
-                                @Application.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
-                            </MudText>
-                        </div>
-
-                        <div>
-                            <MudText Typo="Typo.caption"
-                                     Color="Color.Secondary">
-                                Last updated
-                            </MudText>
-                            <MudText>
-                                @Application.UpdatedAtUtc.ToLocalTime().ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
-                            </MudText>
-                        </div>
-
-                        @if (Application.IsArchived)
-                        {
-                            <MudChip T="string"
-                                     Color="Color.Warning"
-                                     Size="Size.Small">
-                                Archived
-                            </MudChip>
-                        }
-                    </MudStack>
-                </MudPaper>
-            </MudItem>
-        </MudGrid>
-    </MudContainer>
-}
-
-@if (!string.IsNullOrEmpty(ErrorMessage))
-{
-    <MudAlert Severity="Severity.Error" Icon="@Icons.Material.Filled.Error" Variant="Variant.Filled">
-        @ErrorMessage
-    </MudAlert>
-}
+                </MudItem>
+            </MudGrid>
+            break;
+    }
+</MudContainer> 

@@ -1,10 +1,12 @@
 ﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
+using RolePath.Application.Common;
 using RolePath.Application.Companies.Responses;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.Components.Companies;
 using RolePath.Web.Components.Shared;
+using RolePath.Web.Enums;
 using RolePath.Web.Routing;
 
 namespace RolePath.Web.Components.Pages.Companies;
@@ -12,6 +14,8 @@ namespace RolePath.Web.Components.Pages.Companies;
 public partial class CompanyDetails : ComponentBase
 {
     private const string DefaultError = "An unexpected error occurred while retrieving the Company. Please try again.";
+
+    private PageState _state = PageState.Loading;
     private CompanyResponse? Company { get; set; }
     private string? ErrorMessage { get; set; } = string.Empty;
 
@@ -30,29 +34,42 @@ public partial class CompanyDetails : ComponentBase
     [Parameter]
     public Guid Id { get; set; }
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        await GetApplicationAsync();
+        await GetCompanyAsync();
     }
 
-    private async Task GetApplicationAsync()
+    private async Task GetCompanyAsync()
     {
-        ErrorMessage = string.Empty;
-        Company = null;
+        ErrorMessage = null;
 
         var result = await ApiCallRunner.RunAsync(
             () => ApiClient.GetByIdAsync(Id),
             DefaultError);
 
+        if (result.ErrorCode == ApiErrorCodes.CompanyNotFound)
+        {
+            NavigationManager.NotFound();
+            return;
+        }
+
         if (!result.Succeeded)
         {
-            ErrorMessage = result.ErrorMessage ?? DefaultError;
+            ErrorMessage = result.ErrorMessage;
+            _state = PageState.Error;
             return;
         }
 
         Company = result.Value;
+        _state = PageState.Loaded;
     }
 
+    private async Task ReloadFromErrorStateAsync()
+    {
+        _state = PageState.Loading;
+        await GetCompanyAsync();
+    }
+    
     private async Task OpenEditDialogAsync()
     {
         var parameters = new DialogParameters<AddEditCompanyDialog>
@@ -60,8 +77,8 @@ public partial class CompanyDetails : ComponentBase
             { x => x.Company, Company }
         };
 
-        if(await DialogService.ShowAndWaitAsync("Edit Company", parameters))
-            await GetApplicationAsync();
+        if (await DialogService.ShowAndWaitAsync("Edit Company", parameters))
+            await GetCompanyAsync();
     }
 
     private async Task OpenDeleteDialogAsync()
@@ -72,7 +89,7 @@ public partial class CompanyDetails : ComponentBase
             { x => x.CompanyName, Company.Name }
         };
 
-        if(await DialogService.ShowAndWaitAsync("Delete Company", parameters))
+        if (await DialogService.ShowAndWaitAsync("Delete Company", parameters))
             NavigationManager.NavigateTo(AppRoutes.Companies);
     }
 

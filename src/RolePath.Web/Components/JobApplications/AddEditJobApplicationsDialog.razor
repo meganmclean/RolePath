@@ -52,7 +52,7 @@
                     </MudItem>
                     <MudItem xs="12" md="6">
                         <MudTextField T="string"
-                                      Label="Job Title"
+                                      Label="Job title"
                                       Variant="Variant.Outlined" Margin="Margin.Dense"
                                       @bind-Value="_model!.JobTitle"
                                       @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.JobTitle))"
@@ -222,7 +222,7 @@
             </MudButton>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Save"
                        Disabled="@(IsSaving || !HasUnsavedChanges)" OnClick="SaveAsync">
-                @(_model?.Id is null ? "Add Application" : "Save Changes")
+                @(_model?.Id is null ? "Add application" : "Save changes")
             </MudButton>
         </MudStack>
     </DialogActions>

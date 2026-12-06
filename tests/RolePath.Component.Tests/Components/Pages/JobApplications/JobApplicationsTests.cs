@@ -23,7 +23,7 @@ public class JobApplicationsTests
     [Fact]
     public async Task WhenApplicationsExist_DisplaysApplications()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var applications = new[]
         {
@@ -51,7 +51,7 @@ public class JobApplicationsTests
     [Fact]
     public async Task WhenNoApplicationsExist_DisplaysEmptyStateMessage()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var apiClient = Substitute.For<IJobApplicationApiClient>();
         
@@ -71,7 +71,7 @@ public class JobApplicationsTests
     [Fact]
     public async Task WhenApiConnectionFails_DisplaysErrorAlert()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var apiClient = Substitute.For<IJobApplicationApiClient>();
 
@@ -98,7 +98,7 @@ public class JobApplicationsTests
     [Fact]
     public async Task WhenSearching_PassesSearchInputToApi()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var apiClient = Substitute.For<IJobApplicationApiClient>();
 
@@ -124,7 +124,7 @@ public class JobApplicationsTests
     [Fact]
     public async Task WhenFilteringByStatus_PassesFilterToApi()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var apiClient = Substitute.For<IJobApplicationApiClient>();
 
@@ -171,7 +171,7 @@ public class JobApplicationsTests
     [InlineData(ArchiveFilter.All, "All")]
     public async Task WhenChangingArchiveFilter_PassesFilterToApi(ArchiveFilter expected, string itemText)
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var apiClient = Substitute.For<IJobApplicationApiClient>();
 
@@ -206,7 +206,7 @@ public class JobApplicationsTests
     [Fact]
     public async Task WhenDeleteCompanyDialogSucceeds_RefreshesJobApplications()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var apiClient = Substitute.For<IJobApplicationApiClient>();
 

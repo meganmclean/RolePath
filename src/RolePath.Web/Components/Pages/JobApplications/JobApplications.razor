@@ -54,7 +54,7 @@
                                Size="Size.Small"
                                OnClick="OnFilterChanged"
                                Disabled="IsLoading">
-                        Try Again
+                        Try again
                     </MudButton>
                 </div>
             </MudAlert>
@@ -67,7 +67,7 @@
                       @bind-Value="_searchText" 
                       OnDebounceIntervalElapsed="@(_ => OnFilterChanged())"
                       Label="Search"
-                      Placeholder="Role or Company name"
+                      Placeholder="Role or company name"
                       Adornment="Adornment.Start" 
                       AdornmentIcon="@Icons.Material.Filled.Search"
                       Variant="Variant.Outlined"
