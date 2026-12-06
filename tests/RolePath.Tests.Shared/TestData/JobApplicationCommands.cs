@@ -2,7 +2,7 @@
 using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
 
-namespace RolePath.Tests.Shared;
+namespace RolePath.Tests.Shared.TestData;
 
 public static class JobApplicationCommands
 {
@@ -23,6 +23,43 @@ public static class JobApplicationCommands
             Notes: null);
     }
 
+    public static CreateJobApplicationCommand ValidCreate()
+    {
+        return new CreateJobApplicationCommand(
+            CompanyId: Guid.NewGuid(),
+            JobTitle: "Software Engineer",
+            JobUrl: "https://seek.com.au",
+            Location: "Perth",
+            WorkArrangement: WorkArrangement.Unspecified,
+            EmploymentType: EmploymentType.Unspecified,
+            AppliedOn: null,
+            SalaryMin: null,
+            SalaryMax: null,
+            SalaryCurrency: null,
+            SalaryPeriod: null,
+            Notes: null
+        );
+    }
+
+    public static UpdateJobApplicationCommand ValidUpdate()
+    {
+        return new UpdateJobApplicationCommand(
+            CompanyId: Guid.NewGuid(),
+            JobTitle: "DevOps Engineer",
+            JobUrl: "https://linkedin.com",
+            Location: "Sydney",
+            WorkArrangement: WorkArrangement.Unspecified,
+            EmploymentType: EmploymentType.Unspecified,
+            AppliedOn: null,
+            SalaryMin: null,
+            SalaryMax: null,
+            SalaryCurrency: null,
+            SalaryPeriod: null,
+            Notes: null,
+            Version: Guid.NewGuid()
+        );
+    }
+    
     public static UpdateJobApplicationCommand UpdateFor(JobApplication application)
     {
         return new UpdateJobApplicationCommand(

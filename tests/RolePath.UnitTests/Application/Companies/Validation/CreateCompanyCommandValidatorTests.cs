@@ -1,6 +1,8 @@
 ﻿using FluentValidation.TestHelper;
 using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Validation;
+using RolePath.Tests.Shared;
+using RolePath.Tests.Shared.TestData;
 using RolePath.UnitTests.Helpers;
 
 namespace RolePath.UnitTests.Application.Companies.Validation;
@@ -12,7 +14,7 @@ public class CreateCompanyCommandValidatorTests
     [Fact]
     public void ValidCommand_ShouldNotHaveValidationErrors()
     {
-        var command = CompanyCommandFactory.CreateValidCreateCommand();
+        var command = CompanyCommands.ValidCreate();
         var result = _validator.TestValidate(command);
         result.ShouldNotHaveAnyValidationErrors();
     }
@@ -23,7 +25,7 @@ public class CreateCompanyCommandValidatorTests
     [InlineData(" ")]
     public void Name_WhenNullOrWhitespace_ShouldHaveValidationError(string? name)
     {
-        var command = CompanyCommandFactory.CreateValidCreateCommand() with {Name = name};
+        var command = CompanyCommands.ValidCreate() with {Name = name};
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.Name);
     }
@@ -33,7 +35,7 @@ public class CreateCompanyCommandValidatorTests
     [InlineData("   ")]
     public void Name_WhenTrimmedLengthIsInvalid_ShouldHaveValidationError(string name)
     {
-        var command = CompanyCommandFactory.CreateValidCreateCommand() with {Name = name};
+        var command = CompanyCommands.ValidCreate() with {Name = name};
         
         var result = _validator.TestValidate(command);
         
@@ -47,7 +49,7 @@ public class CreateCompanyCommandValidatorTests
     [InlineData(151, false)]
     public void Name_WhenLengthThatIsOutsideAllowedRange_ShouldHaveValidationError(int length, bool expectedValid)
     {
-        var command = CompanyCommandFactory.CreateValidCreateCommand() with {Name = new string('a', length)}; 
+        var command = CompanyCommands.ValidCreate() with {Name = new string('a', length)}; 
         
         var result = _validator.TestValidate(command);
         
@@ -57,7 +59,7 @@ public class CreateCompanyCommandValidatorTests
     [Fact]
     public void WebsiteUrl_WhenNull_ShouldNotHaveValidationError()
     {
-        var command = CompanyCommandFactory.CreateValidCreateCommand() with {WebsiteUrl = null};
+        var command = CompanyCommands.ValidCreate() with {WebsiteUrl = null};
         var result = _validator.TestValidate(command);
         result.ShouldNotHaveAnyValidationErrors();
     }
@@ -68,7 +70,7 @@ public class CreateCompanyCommandValidatorTests
     [InlineData("   ")]
     public void WebsiteUrl_WhenEmptyOrWhitespace_ShouldHaveValidationError(string url)
     {
-        var command = CompanyCommandFactory.CreateValidCreateCommand() with {WebsiteUrl = url};
+        var command = CompanyCommands.ValidCreate() with {WebsiteUrl = url};
         
         var result = _validator.TestValidate(command);
         
@@ -83,7 +85,7 @@ public class CreateCompanyCommandValidatorTests
         const string prefix = "https://example.com/";
         var url = prefix.PadRight(length, 'a');
 
-        var command = CompanyCommandFactory.CreateValidCreateCommand() with {WebsiteUrl = url};
+        var command = CompanyCommands.ValidCreate() with {WebsiteUrl = url};
         
         var result = _validator.TestValidate(command);
         
@@ -100,7 +102,7 @@ public class CreateCompanyCommandValidatorTests
     [InlineData("Bert", false)]
     public void WebsiteUrl_WhenNotAValidHttpHttpsUrl_ShouldHaveValidationError(string url, bool expectedValid)
     {
-        var command = CompanyCommandFactory.CreateValidCreateCommand() with {WebsiteUrl = url};
+        var command = CompanyCommands.ValidCreate() with {WebsiteUrl = url};
         var result = _validator.TestValidate(command);
         ValidationAssert.AssertResult(result, nameof(CreateCompanyCommand.WebsiteUrl), expectedValid);
     }
@@ -108,7 +110,7 @@ public class CreateCompanyCommandValidatorTests
     [Fact]
     public void Location_WhenNull_ShouldNotHaveValidationError()
     {
-        var command = CompanyCommandFactory.CreateValidCreateCommand() with {Location = null};
+        var command = CompanyCommands.ValidCreate() with {Location = null};
         var result = _validator.TestValidate(command);
         result.ShouldNotHaveAnyValidationErrors();
     }
@@ -121,7 +123,7 @@ public class CreateCompanyCommandValidatorTests
         var address = "21 Test St Testville";
         var location = address.PadRight(length, 'a');
 
-        var command = CompanyCommandFactory.CreateValidCreateCommand() with {Location = location};
+        var command = CompanyCommands.ValidCreate() with {Location = location};
         
         var result = _validator.TestValidate(command);
         
@@ -131,7 +133,7 @@ public class CreateCompanyCommandValidatorTests
     [Fact]
     public void Notes_WhenNull_ShouldNotHaveValidationError()
     {
-        var command = CompanyCommandFactory.CreateValidCreateCommand() with {Notes = null};
+        var command = CompanyCommands.ValidCreate() with {Notes = null};
         var result = _validator.TestValidate(command);
         result.ShouldNotHaveAnyValidationErrors();
     }
@@ -143,7 +145,7 @@ public class CreateCompanyCommandValidatorTests
     {
         var notes = new string('s', length);
 
-        var command = CompanyCommandFactory.CreateValidCreateCommand() with { Notes = notes };
+        var command = CompanyCommands.ValidCreate() with { Notes = notes };
         var result = _validator.TestValidate(command);
         
         ValidationAssert.AssertResult(result, nameof(CreateCompanyCommand.Notes), expectedValid);

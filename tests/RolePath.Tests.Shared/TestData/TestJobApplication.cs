@@ -1,7 +1,7 @@
 ﻿using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
 
-namespace RolePath.Tests.Shared;
+namespace RolePath.Tests.Shared.TestData;
 
 public static class TestJobApplication
 {

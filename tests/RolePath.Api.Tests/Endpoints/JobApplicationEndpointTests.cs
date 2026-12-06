@@ -14,6 +14,7 @@ using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
 using RolePath.Infrastructure.Persistence;
 using RolePath.Tests.Shared;
+using RolePath.Tests.Shared.TestData;
 
 namespace RolePath.Api.Tests.Endpoints;
 
@@ -426,7 +427,7 @@ public class JobApplicationEndpointTests
 
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
 
-        var command = JobApplicationCommands.UpdateFor(application) with { AppliedOn = null, Version = application.Version };
+        var command = JobApplicationCommands.UpdateFor(application) with { AppliedOn = null };
         
         var response = await client.PutAsJsonAsync($"{ApplicationsBaseRoute}/{application.Id}", command, options: TestJsonOptions.Default);
 

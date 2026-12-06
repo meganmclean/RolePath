@@ -1,6 +1,7 @@
 ﻿using RolePath.Domain.Entities;
 using RolePath.Infrastructure.Persistence;
 using RolePath.Tests.Shared;
+using RolePath.Tests.Shared.TestData;
 
 namespace RolePath.Integration.Tests.Infrastructure;
 

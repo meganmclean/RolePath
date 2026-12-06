@@ -1,7 +1,7 @@
 ﻿using RolePath.Application.Companies;
 using RolePath.Domain.Entities;
 
-namespace RolePath.Tests.Shared;
+namespace RolePath.Tests.Shared.TestData;
 
 public static class TestCompany
 {

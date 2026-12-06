@@ -10,6 +10,7 @@ using RolePath.Infrastructure.Persistence;
 using RolePath.Infrastructure.Services;
 using RolePath.Integration.Tests.Infrastructure;
 using RolePath.Tests.Shared;
+using RolePath.Tests.Shared.TestData;
 
 namespace RolePath.Integration.Tests.JobApplications;
 
@@ -82,20 +83,7 @@ public class JobApplicationServiceTests
         var user = await UserTestSeeder.SeedAsync(context);
         var company = await CompanyTestSeeder.SeedAsync(context, user.Id, "Lego");
 
-        var now = DateTime.UtcNow;
-
-        var application = new JobApplication
-        {
-            Id = Guid.NewGuid(),
-            UserId = user.Id,
-            CompanyId = company.Id,
-            JobTitle = "Software Developer",
-            WorkArrangement = WorkArrangement.Remote,
-            IsArchived = false,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now,
-            Version = Guid.NewGuid()
-        };
+        var application = TestJobApplication.Create(user.Id, company.Id, jobTitle: "Software Developer");
 
         context.JobApplications.Add(application);
         await context.SaveChangesAsync();
@@ -124,24 +112,10 @@ public class JobApplicationServiceTests
 
         var company = await CompanyTestSeeder.SeedAsync(context, otherUser.Id, "Lego");
 
-        var now = DateTime.UtcNow;
-
-        var application = new JobApplication
-        {
-            Id = Guid.NewGuid(),
-            UserId = otherUser.Id,
-            CompanyId = company.Id,
-            JobTitle = "Software Developer",
-            WorkArrangement = WorkArrangement.Remote,
-            IsArchived = false,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now,
-            Version = Guid.NewGuid()
-        };
+        var application = TestJobApplication.Create(otherUser.Id, company.Id, jobTitle: "Software Developer");
 
         context.JobApplications.Add(application);
         await context.SaveChangesAsync();
-
 
         var service = new JobApplicationService(context);
 
@@ -214,20 +188,7 @@ public class JobApplicationServiceTests
 
         var now = DateTime.UtcNow;
 
-        var application = new JobApplication
-        {
-            Id = Guid.NewGuid(),
-            UserId = user.Id,
-            CompanyId = company.Id,
-            JobTitle = "Software Developer",
-            JobUrl = "https://lego.com",
-            WorkArrangement = WorkArrangement.Hybrid,
-            EmploymentType = EmploymentType.FullTime,
-            IsArchived = false,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now,
-            Version = Guid.NewGuid()
-        };
+        var application = TestJobApplication.Create(user.Id, company.Id, jobTitle: "Software Developer");
 
         context.JobApplications.Add(application);
         await context.SaveChangesAsync();
@@ -287,11 +248,11 @@ public class JobApplicationServiceTests
         var usersCompany = TestCompany.Create(user.Id);
         var otherUsersCompany = TestCompany.Create(otherUser.Id, "Nike");
         var otherUsersApplication = TestJobApplication.Create(otherUser.Id, otherUsersCompany.Id);
-        
+
         context.AddRange(usersCompany, otherUsersCompany, otherUsersApplication);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
-        
+
         var command = JobApplicationCommands.UpdateFor(otherUsersApplication) with { CompanyId = usersCompany.Id };
 
         var service = new JobApplicationService(context);
@@ -313,7 +274,7 @@ public class JobApplicationServiceTests
         var application = TestJobApplication.Create(user.Id, company.Id);
         context.JobApplications.Add(application);
         await context.SaveChangesAsync();
-        
+
         var service = new JobApplicationService(context);
 
         var originalVersion = application.Version;
@@ -390,20 +351,11 @@ public class JobApplicationServiceTests
 
         var now = DateTime.UtcNow;
 
-        var application = new JobApplication
-        {
-            Id = Guid.NewGuid(),
-            UserId = user.Id,
-            CompanyId = company.Id,
-            JobTitle = "Software Developer",
-            WorkArrangement = WorkArrangement.Remote,
-            IsArchived = initialState,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now,
-            Version = Guid.NewGuid()
-        };
-        var originalUpdatedAt = now.AddDays(-1);
-        var originalVersion = Guid.NewGuid();
+        var application = TestJobApplication.Create(user.Id, company.Id, jobTitle: "Software Developer",
+            isArchived: initialState);
+
+        var originalUpdatedAt = application.UpdatedAtUtc;
+        var originalVersion = application.Version;
 
         context.JobApplications.Add(application);
         await context.SaveChangesAsync();
@@ -480,17 +432,10 @@ public class JobApplicationServiceTests
         var now = DateTime.UtcNow;
 
         var applications = Enumerable.Range(1, count)
-            .Select(i => new JobApplication
+            .Select(i => 
             {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                CompanyId = companyId,
-                JobTitle = $"{titlePrefix} {i:D2}",
-                ApplicationStatus = ApplicationStatus.Interested,
-                IsArchived = isArchived,
-                CreatedAtUtc = now,
-                UpdatedAtUtc = now.AddMinutes(i),
-                Version = Guid.NewGuid()
+                var application = TestJobApplication.Create(userId, companyId, $"{titlePrefix} {i:D2}", isArchived: isArchived);
+                return application;
             });
 
         context.JobApplications.AddRange(applications);

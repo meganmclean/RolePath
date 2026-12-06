@@ -1,6 +1,6 @@
 ﻿using RolePath.Infrastructure.Identity;
 
-namespace RolePath.Tests.Shared;
+namespace RolePath.Tests.Shared.TestData;
 
 public class TestUser
 {
