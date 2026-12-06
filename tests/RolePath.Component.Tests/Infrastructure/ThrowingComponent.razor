@@ -1,0 +1,11 @@
+﻿@if (Switch.ShouldThrow)
+{
+    throw new InvalidOperationException("Boom");
+}
+
+<p>Content rendered.</p>
+
+@code {
+    [Parameter, EditorRequired]
+    public ThrowSwitch Switch { get; set; }
+}

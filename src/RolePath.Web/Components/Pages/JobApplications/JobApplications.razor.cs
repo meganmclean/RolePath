@@ -152,4 +152,9 @@ public partial class JobApplications : DataGridPageBase
 
         await OnFilterChanged();
     }
+
+    private void Test()
+    {
+        throw new InvalidOperationException();
+    }
 }

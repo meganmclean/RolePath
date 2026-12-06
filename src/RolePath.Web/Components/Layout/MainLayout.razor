@@ -1,10 +1,13 @@
 ﻿@using RolePath.Web.Components.Account
+@using RolePath.Web.Components.Shared
 @inherits LayoutComponentBase
 
-<MudThemeProvider @bind-IsDarkMode="isDarkMode" ObserveSystemDarkModeChange="false"/>
+<MudThemeProvider @bind-IsDarkMode="_isDarkMode" ObserveSystemDarkModeChange="false"/>
 <MudPopoverProvider/>
-<MudDialogProvider BackdropClick="false"/>
 <MudSnackbarProvider/>
+<ErrorBoundary @ref="dialogErrorBoundary">
+    <MudDialogProvider BackdropClick="false"/>
+</ErrorBoundary>
 
 <MudLayout>
     <MudAppBar Elevation="1">
@@ -18,10 +21,10 @@
             </MudText>
 
             <MudSpacer/>
-            <MudToggleIconButton @bind-Toggled="isDarkMode"
+            <MudToggleIconButton @bind-Toggled="_isDarkMode"
                                  Icon="@Icons.Material.Filled.DarkMode"
                                  ToggledIcon="@Icons.Material.Filled.LightMode"
-                                 title="@(isDarkMode ? "Light Mode" : "Dark Mode")">
+                                 title="@(_isDarkMode ? "Light Mode" : "Dark Mode")">
 
             </MudToggleIconButton>
 
@@ -30,11 +33,18 @@
             </div>
         </div>
     </MudAppBar>
-    <MudDrawer @bind-Open="@drawerOpen" ClipMode="DrawerClipMode.Always">
+    <MudDrawer @bind-Open="@_drawerOpen" ClipMode="DrawerClipMode.Always">
         <Sidebar/>
     </MudDrawer>
     <MudMainContent>
-        @Body
+        <ErrorBoundary @ref="_errorBoundary">
+            <ChildContent>
+                @Body
+            </ChildContent>
+            <ErrorContent>
+                <ErrorFallback OnTryAgain="() => _errorBoundary?.Recover()" />
+            </ErrorContent>
+        </ErrorBoundary>
     </MudMainContent>
 </MudLayout>
 
