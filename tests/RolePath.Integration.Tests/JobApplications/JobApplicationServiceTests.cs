@@ -432,9 +432,12 @@ public class JobApplicationServiceTests
         var now = DateTime.UtcNow;
 
         var applications = Enumerable.Range(1, count)
-            .Select(i => 
+            .Select(i =>
             {
-                var application = TestJobApplication.Create(userId, companyId, $"{titlePrefix} {i:D2}", isArchived: isArchived);
+                var application = TestJobApplication.Create(
+                    userId, companyId, $"{titlePrefix} {i:D2}", isArchived: isArchived);
+
+                application.UpdatedAtUtc = now.AddMinutes(i);
                 return application;
             });
 
