@@ -10,7 +10,7 @@ public class DateTimePersistenceTests
     public async Task DateTime_WhenReadFromDatabase_ShouldBeUtc()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
-        var context = database.DbContext;
+        await using var context = database.DbContext;
         
         var user = TestUser.Create();
         var company = TestCompany.Create(user.Id);

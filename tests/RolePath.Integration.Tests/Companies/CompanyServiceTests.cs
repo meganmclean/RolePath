@@ -419,24 +419,24 @@ public class CompanyServiceTests
     public async Task CreateAsync_WhenDuplicateNameIsSavedAfterPreCheck_ShouldThrowDuplicateCompanyNameException()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
-        var otherRequestContext = database.DbContext;
+        var context = database.DbContext;
 
         var user = TestUser.Create();
-        await otherRequestContext.SeedAsync(user);
+        await context.SeedAsync(user);
 
         // Another request commits "Nike" after our pre-check passed,
         // but before our insert reaches the database.
         await using var race = database.CreateRace(
-            context => new CompanyService(context),
-            async _ => await otherRequestContext.SeedAsync(TestCompany.Create(user.Id, "Nike")));
+            ctx => new CompanyService(ctx),
+            async _ => await context.SeedAsync(TestCompany.Create(user.Id, "Nike")));
 
         var exception = await race.ActAsync(service => service.CreateAsync(
-            new CreateCompanyCommand("Nike", null, null, null),
+            CompanyCommands.ValidCreate(),
             user.Id));
 
         exception.Should().BeOfType<DuplicateCompanyNameException>();
 
-        (await otherRequestContext.Companies.CountAsync(c => c.UserId == user.Id))
+        (await context.Companies.CountAsync(c => c.UserId == user.Id))
             .Should().Be(1);
     }
 
@@ -444,25 +444,25 @@ public class CompanyServiceTests
     public async Task UpdateAsync_WhenDuplicateNameIsSavedAfterPreCheck_ShouldThrowDuplicateCompanyNameException()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
-        var otherRequestContext = database.DbContext;
+        var context = database.DbContext;
 
         var user = TestUser.Create();
         var lego = TestCompany.Create(user.Id);
 
-        await otherRequestContext.SeedAsync(user, lego);
+        await context.SeedAsync(user, lego);
 
         // Another request creates "Nike" after our pre-check passed,
         // but before our rename reaches the database.
         await using var race = database.CreateRace(
-            context => new CompanyService(context),
-            async _ => await otherRequestContext.SeedAsync(TestCompany.Create(user.Id, "Nike")));
+            ctx => new CompanyService(ctx),
+            async _ => await context.SeedAsync(TestCompany.Create(user.Id, "Nike")));
 
         var exception = await race.ActAsync(service =>
             service.UpdateAsync(lego.Id, CompanyCommands.ValidUpdate() with { Name = "Nike" }, user.Id));
 
         exception.Should().BeOfType<DuplicateCompanyNameException>();
 
-        var companies = await otherRequestContext.Companies
+        var companies = await context.Companies
             .AsNoTracking()
             .Where(c => c.UserId == user.Id)
             .OrderBy(c => c.Name)
@@ -476,22 +476,22 @@ public class CompanyServiceTests
     public async Task DeleteAsync_WhenApplicationIsAddedAfterPreCheck_ShouldThrowCompanyHasApplicationsException()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
-        var otherRequestContext = database.DbContext;
+        var context = database.DbContext;
 
         var user = TestUser.Create();
         var nike = TestCompany.Create(user.Id, "Nike");
 
-        await otherRequestContext.SeedAsync(user, nike);
+        await context.SeedAsync(user, nike);
 
         await using var race = database.CreateRace(
-            context => new CompanyService(context),
-            async _ => await otherRequestContext.SeedAsync(TestJobApplication.Create(user.Id, nike.Id)));
+            ctx => new CompanyService(ctx),
+            async _ => await context.SeedAsync(TestJobApplication.Create(user.Id, nike.Id)));
 
         var exception = await race.ActAsync(service => service.DeleteAsync(nike.Id, user.Id));
 
         exception.Should().BeOfType<CompanyHasApplicationsException>();
 
-        var persistedCompany = await otherRequestContext.Companies
+        var persistedCompany = await context.Companies
             .AsNoTracking()
             .Include(c => c.JobApplications)
             .FirstOrDefaultAsync(c => c.Id == nike.Id);

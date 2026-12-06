@@ -173,17 +173,14 @@ public class JobApplicationServiceTests
         var user = TestUser.Create();
         var company = TestCompany.Create(user.Id);
 
-        await context.SeedAsync(user, company);
-
         var now = DateTime.UtcNow;
         
         var application = TestJobApplication.Create(user.Id, company.Id);
         application.CreatedAtUtc = now.AddDays(-2);
         application.UpdatedAtUtc = now.AddDays(-1);
         
-        context.JobApplications.Add(application);
-        await context.SaveChangesAsync();
-
+        await context.SeedAsync(user, company, application);
+        
         var originalVersion = application.Version;
         var originalCreatedAt = application.CreatedAtUtc;
         var originalUpdatedAt = application.UpdatedAtUtc;
@@ -260,12 +257,9 @@ public class JobApplicationServiceTests
 
         var user = TestUser.Create();
         var company = TestCompany.Create(user.Id);
-
-        await context.SeedAsync(user, company);
-
         var application = TestJobApplication.Create(user.Id, company.Id);
-        context.JobApplications.Add(application);
-        await context.SaveChangesAsync();
+
+        await context.SeedAsync(user, company, application);
 
         var service = new JobApplicationService(context);
 
@@ -343,16 +337,13 @@ public class JobApplicationServiceTests
         var user = TestUser.Create();
         var company = TestCompany.Create(user.Id);
 
-        await context.SeedAsync(user, company);
-
         var application = TestJobApplication.Create(user.Id, company.Id, isArchived: initialState);
         application.UpdatedAtUtc = DateTime.UtcNow.AddDays(-1);
         
+        await context.SeedAsync(user, company, application);
+        
         var originalUpdatedAt = application.UpdatedAtUtc;
         var originalVersion = application.Version;
-
-        context.JobApplications.Add(application);
-        await context.SaveChangesAsync();
 
         var service = new JobApplicationService(context);
 
