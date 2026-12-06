@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using RolePath.Api.Tests.Helpers;
 using RolePath.Api.Tests.Infrastructure;
 using RolePath.Application.Common;
 using RolePath.Application.JobApplications.Commands;
@@ -14,6 +13,7 @@ using RolePath.Application.JobApplications.Responses;
 using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
 using RolePath.Infrastructure.Persistence;
+using RolePath.Tests.Shared;
 
 namespace RolePath.Api.Tests.Endpoints;
 
@@ -53,7 +53,7 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
+        var user = TestUser.Create();
 
         await DatabaseSeeder.SeedAsync(factory, context => context.Users.Add(user));
         
@@ -75,8 +75,8 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
 
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -104,12 +104,12 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var otherUser = TestDataFactory.CreateTestUser("other@example.com");
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
 
-        var company = TestDataFactory.CreateCompany(otherUser.Id, "Lego");
+        var company = TestCompany.Create(otherUser.Id);
 
-        var application = TestDataFactory.CreateJobApplication(otherUser.Id, company.Id);
+        var application = TestJobApplication.Create(otherUser.Id, company.Id);
         
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -137,9 +137,9 @@ public class JobApplicationEndpointTests
         var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
         
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
-        var application = TestDataFactory.CreateJobApplication(user.Id, company.Id);
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id);
 
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -173,8 +173,8 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
 
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -218,8 +218,8 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
 
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -261,8 +261,8 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
         
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
 
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -299,7 +299,7 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
+        var user = TestUser.Create();
 
         await DatabaseSeeder.SeedAsync(factory, context => context.Users.Add(user));
 
@@ -326,9 +326,8 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
         
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
-        var application = TestDataFactory.CreateJobApplication(user.Id, company.Id);
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
         
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -336,7 +335,7 @@ public class JobApplicationEndpointTests
             context.Companies.Add(company);
         });
 
-        var command = CreateCommandFor(application) with { JobTitle = "" };
+        var command = JobApplicationCommands.ValidCreate(company.Id) with { JobTitle = "" };
         
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
 
@@ -364,9 +363,9 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
-        var application = TestDataFactory.CreateJobApplication(user.Id, company.Id);
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id);
 
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -375,7 +374,7 @@ public class JobApplicationEndpointTests
             context.JobApplications.Add(application);
         });
 
-        var command = UpdateCommandFor(application) with { Version = Guid.NewGuid() };
+        var command = JobApplicationCommands.UpdateFor(application) with { Version = Guid.NewGuid() };
 
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
         
@@ -398,8 +397,8 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
         
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
 
         var created = DateTime.UtcNow.AddDays(-5);
         var appliedOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-3));
@@ -427,7 +426,7 @@ public class JobApplicationEndpointTests
 
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
 
-        var command = UpdateCommandFor(application) with { AppliedOn = null, Version = application.Version };
+        var command = JobApplicationCommands.UpdateFor(application) with { AppliedOn = null, Version = application.Version };
         
         var response = await client.PutAsJsonAsync($"{ApplicationsBaseRoute}/{application.Id}", command, options: TestJsonOptions.Default);
 
@@ -446,8 +445,8 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
 
         var now = DateTime.UtcNow;
         var application = new JobApplication
@@ -492,9 +491,9 @@ public class JobApplicationEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
-        var application = TestDataFactory.CreateJobApplication(user.Id, company.Id);
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id);
 
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -503,7 +502,7 @@ public class JobApplicationEndpointTests
             context.JobApplications.Add(application);
         });
 
-        var command = UpdateCommandFor(application) with { Version = Guid.NewGuid() };
+        var command = JobApplicationCommands.UpdateFor(application) with { Version = Guid.NewGuid() };
 
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
         
@@ -517,44 +516,5 @@ public class JobApplicationEndpointTests
         problem.Detail.Should().NotBeNullOrWhiteSpace();
         problem.Detail.Should().NotContain("Exception of type");
         problem.Detail.Should().NotContain("RolePath.");
-    }
-    
-    private static UpdateJobApplicationCommand UpdateCommandFor(JobApplication application)
-    {
-        var command = new UpdateJobApplicationCommand(
-            CompanyId: application.CompanyId,
-            JobTitle: application.JobTitle,
-            JobUrl: application.JobUrl,
-            Location: application.Location,
-            WorkArrangement: application.WorkArrangement,
-            EmploymentType: application.EmploymentType,
-            AppliedOn: application.AppliedOn,
-            SalaryMin: application.SalaryMin,
-            SalaryMax: application.SalaryMax,
-            SalaryCurrency: application.SalaryCurrency,
-            SalaryPeriod: application.SalaryPeriod,
-            Notes: application.Notes,
-            Version: application.Version
-        );
-        return command;
-    }
-    
-    private static CreateJobApplicationCommand CreateCommandFor(JobApplication application)
-    {
-        var command = new CreateJobApplicationCommand(
-            CompanyId: application.CompanyId,
-            JobTitle: application.JobTitle,
-            JobUrl: application.JobUrl,
-            Location: application.Location,
-            WorkArrangement: application.WorkArrangement,
-            EmploymentType: application.EmploymentType,
-            AppliedOn: application.AppliedOn,
-            SalaryMin: application.SalaryMin,
-            SalaryMax: application.SalaryMax,
-            SalaryCurrency: application.SalaryCurrency,
-            SalaryPeriod: application.SalaryPeriod,
-            Notes: application.Notes
-        );
-        return command;
     }
 }

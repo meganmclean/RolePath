@@ -3,17 +3,17 @@ using RolePath.Domain.Entities;
 
 namespace RolePath.Tests.Shared;
 
-public class CompanyCommands
+public static class CompanyCommands
 {
-    public static CreateCompanyCommand ValidCreate(string userId)
+    public static CreateCompanyCommand ValidCreate()
     {
         return new CreateCompanyCommand(
             Name: "Lego",
-            WebsiteUrl: "http://www.lego.com",
-            Location: "Perth",
+            WebsiteUrl: null,
+            Location: null,
             Notes: null);
     }
-
+    
     public static UpdateCompanyCommand UpdateFor(Company company)
     {
         return new UpdateCompanyCommand(

@@ -3,11 +3,11 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using RolePath.Api.Tests.Infrastructure;
-using RolePath.Api.Tests.Helpers;
 using RolePath.Application.Common;
 using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Queries;
 using RolePath.Application.Companies.Responses;
+using RolePath.Tests.Shared;
 
 namespace RolePath.Api.Tests.Endpoints;
 
@@ -21,16 +21,16 @@ public class CompanyEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var otherUser = TestDataFactory.CreateTestUser("other@example.com");
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
 
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
             context.Users.AddRange(user, otherUser);
 
             context.Companies.AddRange(
-                TestDataFactory.CreateCompany(user.Id, "Nike"),
-                TestDataFactory.CreateCompany(otherUser.Id, "Lego"));
+                TestCompany.Create(user.Id, "Nike"),
+                TestCompany.Create(otherUser.Id));
         });
 
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
@@ -52,8 +52,8 @@ public class CompanyEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Nike");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id, "Nike");
         
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -77,10 +77,10 @@ public class CompanyEndpointTests
     [Fact]
     public async Task GetAll_WithSearchLongerThan150Characters_ReturnsBadRequest()
     {
-        using var factory = new RolePathApiFactory();
+        await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
+        var user = TestUser.Create();
 
         await DatabaseSeeder.SeedAsync(factory, context => context.Users.Add(user));
         
@@ -108,10 +108,10 @@ public class CompanyEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var otherUser = TestDataFactory.CreateTestUser("other@example.com");
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
         
-        var company = TestDataFactory.CreateCompany(otherUser.Id, "Nike");
+        var company = TestCompany.Create(otherUser.Id, "Nike");
         
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -140,7 +140,7 @@ public class CompanyEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
+        var user = TestUser.Create();
 
         await DatabaseSeeder.SeedAsync(factory, context => context.Users.Add(user));
 
@@ -171,7 +171,7 @@ public class CompanyEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
+        var user = TestUser.Create();
 
         await DatabaseSeeder.SeedAsync(factory, context => context.Users.Add(user));
 
@@ -196,11 +196,11 @@ public class CompanyEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
+        var user = TestUser.Create();
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
             context.Users.Add(user);
-            context.Companies.Add(TestDataFactory.CreateCompany(user.Id, "Lego"));
+            context.Companies.Add(TestCompany.Create(user.Id));
         });
 
         using var client = AuthenticatedTestClient.Create(factory, user.Id);
@@ -225,8 +225,8 @@ public class CompanyEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
         
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -258,8 +258,8 @@ public class CompanyEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
 
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -288,10 +288,10 @@ public class CompanyEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var otherUser = TestDataFactory.CreateTestUser("other@example.com");
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
         
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var company = TestCompany.Create(user.Id);
 
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -314,9 +314,9 @@ public class CompanyEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var existingCompany = TestDataFactory.CreateCompany(user.Id, "Lego");
-        var companyToUpdate = TestDataFactory.CreateCompany(user.Id, "Nike");
+        var user = TestUser.Create();
+        var existingCompany = TestCompany.Create(user.Id);
+        var companyToUpdate = TestCompany.Create(user.Id, "Nike");
 
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -339,8 +339,8 @@ public class CompanyEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
 
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -363,10 +363,10 @@ public class CompanyEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var otherUser = TestDataFactory.CreateTestUser("other@example.com");
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
         
-        var company = TestDataFactory.CreateCompany(otherUser.Id, "Lego");
+        var company = TestCompany.Create(otherUser.Id);
         
         await DatabaseSeeder.SeedAsync(factory, context =>
         {
@@ -389,9 +389,9 @@ public class CompanyEndpointTests
         await using var factory = new RolePathApiFactory();
         await factory.InitialiseDatabaseAsync();
 
-        var user = TestDataFactory.CreateTestUser();
-        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
-        var application = TestDataFactory.CreateJobApplication(user.Id, company.Id);
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id);
 
         await DatabaseSeeder.SeedAsync(factory, context =>
         {

@@ -5,6 +5,7 @@ using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.Companies.Queries;
 using RolePath.Infrastructure.Services;
 using RolePath.Integration.Tests.Infrastructure;
+using RolePath.Tests.Shared;
 
 namespace RolePath.Integration.Tests.Companies;
 
@@ -17,12 +18,13 @@ public class CompanyServiceTests
 
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
         
         context.Companies.AddRange(
-            CompanyTestData.Create(user.Id, "Nike"),
-            CompanyTestData.Create(otherUser.Id, "Lego"));
+            TestCompany.Create(user.Id, "Nike"),
+            TestCompany.Create(otherUser.Id)
+        );
 
         await context.SaveChangesAsync();
         
@@ -40,10 +42,10 @@ public class CompanyServiceTests
         
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
         
-        context.Companies.Add(CompanyTestData.Create(otherUser.Id, "Nike"));
+        context.Companies.Add(TestCompany.Create(otherUser.Id, "Nike"));
         
         await context.SaveChangesAsync();
         
@@ -60,9 +62,9 @@ public class CompanyServiceTests
         
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         
-        var company = CompanyTestData.Create(user.Id,  "Nike");
+        var company = TestCompany.Create(user.Id,  "Nike");
         context.Companies.Add(company);
         
         await context.SaveChangesAsync();
@@ -83,7 +85,7 @@ public class CompanyServiceTests
         
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         
         var service = new CompanyService(context);
 
@@ -99,10 +101,10 @@ public class CompanyServiceTests
         
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
 
-        var company = CompanyTestData.Create(user.Id,  "Nike");
+        var company = TestCompany.Create(user.Id,  "Nike");
         context.Companies.Add(company);
         
         await context.SaveChangesAsync();
@@ -120,7 +122,7 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
 
         var service = new CompanyService(context);
         
@@ -151,9 +153,9 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         
-        context.Companies.Add(CompanyTestData.Create(user.Id,  "Nike"));
+        context.Companies.Add(TestCompany.Create(user.Id,  "Nike"));
 
         await context.SaveChangesAsync();
         
@@ -172,10 +174,10 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
         
-        context.Companies.Add(CompanyTestData.Create(user.Id,  "Nike"));
+        context.Companies.Add(TestCompany.Create(user.Id,  "Nike"));
         
         await context.SaveChangesAsync();
         
@@ -200,9 +202,9 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         
-        var company = CompanyTestData.Create(user.Id,  "Nike");
+        var company = TestCompany.Create(user.Id,  "Nike");
         context.Companies.Add(company);
         
         await context.SaveChangesAsync();
@@ -236,7 +238,7 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         
         var service = new CompanyService(context);
         var command = new UpdateCompanyCommand("Nike",  "https://nike.com", "Perth", "Test Notes");
@@ -252,10 +254,10 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
         
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
         
-        var company = CompanyTestData.Create(user.Id,  "Nike");
+        var company = TestCompany.Create(user.Id,  "Nike");
         context.Companies.Add(company);
         
         await context.SaveChangesAsync();
@@ -284,10 +286,10 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         
-        var nikeCompany = CompanyTestData.Create(user.Id,  "Nike");
-        var legoCompany = CompanyTestData.Create(user.Id,  "Lego");
+        var nikeCompany = TestCompany.Create(user.Id, "Nike");
+        var legoCompany = TestCompany.Create(user.Id);
         context.Companies.AddRange(nikeCompany, legoCompany);
         
         await context.SaveChangesAsync();
@@ -313,9 +315,9 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         
-        var company = CompanyTestData.Create(user.Id,  "Nike");
+        var company = TestCompany.Create(user.Id,  "Nike");
         context.Companies.Add(company);
         
         await context.SaveChangesAsync();
@@ -343,9 +345,9 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         
-        var company = CompanyTestData.Create(user.Id, "Nike");
+        var company = TestCompany.Create(user.Id, "Nike");
         context.Companies.Add(company);
         
         await context.SaveChangesAsync();
@@ -367,7 +369,7 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         
         await context.SaveChangesAsync();
         
@@ -384,10 +386,10 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
         
-        var company = CompanyTestData.Create(user.Id, "Nike");
+        var company = TestCompany.Create(user.Id, "Nike");
         context.Companies.Add(company);
         
         await context.SaveChangesAsync();
@@ -411,7 +413,7 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(context);
         
         var company = await CompanyTestSeeder.SeedAsync(context, user.Id, "Nike");
 
@@ -444,7 +446,7 @@ public class CompanyServiceTests
             context => new CompanyService(context),
             async ct =>
             {
-                otherRequestContext.Companies.Add(CompanyTestData.Create(user.Id, "Nike"));
+                otherRequestContext.Companies.Add(TestCompany.Create(user.Id, "Nike"));
                 await otherRequestContext.SaveChangesAsync(ct);
             });
 
@@ -464,9 +466,9 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var otherRequestContext = database.DbContext;
         
-        var user = await UserTestSeeder.SeedAsync(otherRequestContext, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(otherRequestContext);
         
-        var lego = CompanyTestData.Create(user.Id, "Lego");
+        var lego = TestCompany.Create(user.Id);
         otherRequestContext.Companies.Add(lego);
         await otherRequestContext.SaveChangesAsync();
 
@@ -476,7 +478,7 @@ public class CompanyServiceTests
             context => new CompanyService(context),
             async ct =>
             {
-                otherRequestContext.Companies.Add(CompanyTestData.Create(user.Id, "Nike"));
+                otherRequestContext.Companies.Add(TestCompany.Create(user.Id, "Nike"));
                 await otherRequestContext.SaveChangesAsync(ct);
             });
         
@@ -500,7 +502,7 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var otherRequestContext = database.DbContext;
         
-        var user = await UserTestSeeder.SeedAsync(otherRequestContext, "user@example.com");
+        var user = await UserTestSeeder.SeedAsync(otherRequestContext);
         
         var nike = await CompanyTestSeeder.SeedAsync(otherRequestContext, user.Id, "Nike");
 
@@ -508,7 +510,7 @@ public class CompanyServiceTests
             context => new CompanyService(context),
             async ct =>
             {
-                otherRequestContext.JobApplications.Add(JobApplicationTestData.Create(user.Id, nike.Id));
+                otherRequestContext.JobApplications.Add(TestJobApplication.Create(user.Id, nike.Id));
                 await otherRequestContext.SaveChangesAsync(ct);
             });
         

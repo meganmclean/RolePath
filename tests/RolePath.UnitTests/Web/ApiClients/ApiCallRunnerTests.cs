@@ -246,7 +246,4 @@ public class ApiCallRunnerTests
         result.StatusCode.Should().BeNull();
         result.ErrorCode.Should().BeNull();
     }
-    
-    
-    
 }

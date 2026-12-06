@@ -4,7 +4,7 @@ using RolePath.Domain.Enums;
 
 namespace RolePath.Tests.Shared;
 
-public class JobApplicationCommands
+public static class JobApplicationCommands
 {
     public static CreateJobApplicationCommand ValidCreate(Guid companyId)
     {
@@ -13,8 +13,8 @@ public class JobApplicationCommands
             JobTitle: "Software Engineer",
             JobUrl: "https://lego.com.au",
             Location: "Perth",
-            WorkArrangement: WorkArrangement.Remote,
-            EmploymentType: EmploymentType.FullTime,
+            WorkArrangement: WorkArrangement.Unspecified,
+            EmploymentType: EmploymentType.Unspecified,
             AppliedOn: null,
             SalaryMin: null,
             SalaryMax: null,

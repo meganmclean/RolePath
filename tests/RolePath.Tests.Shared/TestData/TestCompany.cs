@@ -12,6 +12,7 @@ public static class TestCompany
         var now = DateTime.UtcNow;
         return new Company
         {
+            Id = Guid.NewGuid(),
             UserId = userId,
             Name = name,
             NormalisedName = CompanyNameNormaliser.Normalise(name),
