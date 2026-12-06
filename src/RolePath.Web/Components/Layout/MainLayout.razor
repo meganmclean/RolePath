@@ -5,9 +5,7 @@
 <MudThemeProvider @bind-IsDarkMode="_isDarkMode" ObserveSystemDarkModeChange="false"/>
 <MudPopoverProvider/>
 <MudSnackbarProvider/>
-<ErrorBoundary @ref="dialogErrorBoundary">
-    <MudDialogProvider BackdropClick="false"/>
-</ErrorBoundary>
+<MudDialogProvider BackdropClick="false"/>
 
 <MudLayout>
     <MudAppBar Elevation="1">
