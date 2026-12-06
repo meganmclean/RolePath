@@ -4,12 +4,10 @@ using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.JobApplications.Exceptions;
 using RolePath.Application.JobApplications.Queries;
-using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
 using RolePath.Infrastructure.Persistence;
 using RolePath.Infrastructure.Services;
 using RolePath.Integration.Tests.Infrastructure;
-using RolePath.Tests.Shared;
 using RolePath.Tests.Shared.TestData;
 
 namespace RolePath.Integration.Tests.JobApplications;
@@ -187,22 +185,25 @@ public class JobApplicationServiceTests
         var company = await CompanyTestSeeder.SeedAsync(context, user.Id, "Lego");
 
         var now = DateTime.UtcNow;
-
+        
         var application = TestJobApplication.Create(user.Id, company.Id, jobTitle: "Software Developer");
-
+        application.CreatedAtUtc = now.AddDays(-2);
+        application.UpdatedAtUtc = now.AddDays(-1);
+        
         context.JobApplications.Add(application);
         await context.SaveChangesAsync();
 
         var originalVersion = application.Version;
-
+        var originalCreatedAt = application.CreatedAtUtc;
+        var originalUpdatedAt = application.UpdatedAtUtc;
+        
         var command = JobApplicationCommands.UpdateFor(application) with
         {
             JobTitle = "DevOps Engineer",
             JobUrl = "https://devops.com",
             Location = "Sydney",
             WorkArrangement = WorkArrangement.Remote,
-            EmploymentType = EmploymentType.Casual,
-            Version = application.Version
+            EmploymentType = EmploymentType.Casual
         };
 
         var service = new JobApplicationService(context);
@@ -227,13 +228,13 @@ public class JobApplicationServiceTests
 
         // System-managed fields remain correct after introduction of mapperly
         persisted.UserId.Should().Be(user.Id);
-        persisted.CreatedAtUtc.Should().Be(now);
+        persisted.CreatedAtUtc.Should().Be(originalCreatedAt);
         persisted.ApplicationStatus.Should().Be(ApplicationStatus.Interested);
         persisted.IsArchived.Should().BeFalse();
 
         // Update metadata changes
         persisted.Version.Should().NotBe(originalVersion);
-        persisted.UpdatedAtUtc.Should().BeOnOrAfter(now);
+        persisted.UpdatedAtUtc.Should().BeAfter(originalUpdatedAt);
     }
 
     [Fact]

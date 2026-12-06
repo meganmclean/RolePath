@@ -3,14 +3,12 @@ using System.Text;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RolePath.Api.Tests.Infrastructure;
 using RolePath.Application.Common;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Responses;
-using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
 using RolePath.Infrastructure.Persistence;
 using RolePath.Tests.Shared.TestData;
@@ -303,8 +301,8 @@ public class JobApplicationEndpointTests
             await client.PostAsJsonAsync(ApplicationsBaseRoute, command, options: TestJsonOptions.Default);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        
-        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(options: TestJsonOptions.Default);
+
+        var problem = await response.ReadValidationProblemAsync();
 
         await using var scope = factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -356,20 +354,9 @@ public class JobApplicationEndpointTests
         var created = DateTime.UtcNow.AddDays(-5);
         var appliedOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-3));
         
-        var application = new JobApplication
-        {
-            Id = Guid.NewGuid(),
-            UserId = user.Id,
-            CompanyId = company.Id,
-            JobTitle = "Software Developer",
-            ApplicationStatus = ApplicationStatus.Applied,
-            AppliedOn = appliedOn,
-            IsArchived = false,
-            CreatedAtUtc = created,
-            UpdatedAtUtc = appliedOn.ToDateTime(TimeOnly.MinValue),
-            Version = Guid.NewGuid()
-        };
-
+        var application = TestJobApplication.Create(user.Id, company.Id, appliedOn: appliedOn, status: ApplicationStatus.Applied);
+        application.CreatedAtUtc = created;
+        
         await factory.SeedAsync(user, company, application);
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
@@ -396,18 +383,8 @@ public class JobApplicationEndpointTests
         var company = TestCompany.Create(user.Id);
 
         var now = DateTime.UtcNow;
-        var application = new JobApplication
-        {
-            Id = Guid.NewGuid(),
-            UserId = user.Id,
-            CompanyId = company.Id,
-            JobTitle = "Software Developer",
-            IsArchived = false,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now,
-            Version = Guid.NewGuid()
-        };
-
+        var application = TestJobApplication.Create(user.Id, company.Id, "Software Developer", isArchived: false);
+        
         var originalVersion = application.Version;
 
         await factory.SeedAsync(user, company, application);
