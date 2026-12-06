@@ -1,4 +1,4 @@
-﻿
+﻿using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -19,7 +19,7 @@ public sealed class RolePathApiFactory : WebApplicationFactory<Program>
     private readonly string _publicKeyPath;
     private readonly SqliteTestDatabase _database = new();
 
-    public RolePathApiFactory()
+    private RolePathApiFactory()
     {
         _publicKeyPath = Path.GetTempFileName();
 
@@ -28,12 +28,15 @@ public sealed class RolePathApiFactory : WebApplicationFactory<Program>
             _rsa.ExportRSAPublicKeyPem());
     }
 
-    public SigningCredentials CreateSigningCredentials()
+    public static async Task<RolePathApiFactory> CreateAsync()
     {
-        return new SigningCredentials(new RsaSecurityKey(_rsa), SecurityAlgorithms.RsaSha256);
+        var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+        
+        return factory;
     }
-
-    public async Task InitialiseDatabaseAsync()
+    
+    private async Task InitialiseDatabaseAsync()
     {
         using var scope = Services.CreateScope();
     
@@ -41,6 +44,31 @@ public sealed class RolePathApiFactory : WebApplicationFactory<Program>
             .GetRequiredService<ApplicationDbContext>();
     
         await context.Database.MigrateAsync();
+    }
+
+    public HttpClient CreateAuthenticatedClient(string userId)
+    {
+        var client = CreateClient();
+
+        var token = TestTokenGenerator.Generate(CreateSigningCredentials(), userId);
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        return client;
+    }
+
+    public SigningCredentials CreateSigningCredentials()
+    {
+        return new SigningCredentials(new RsaSecurityKey(_rsa), SecurityAlgorithms.RsaSha256);
+    }
+
+    public async Task SeedAsync(params object[] entities)
+    {
+        using var scope = Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        
+        context.AddRange(entities);
+        await context.SaveChangesAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

@@ -14,7 +14,7 @@ public sealed class AuthenticationEndpointTests
     [Fact]
     public async Task GetMe_WithValidToken_ReturnsUserId()
     {
-        await using var factory = new RolePathApiFactory();
+        await using var factory = await RolePathApiFactory.CreateAsync();
         using var client = factory.CreateClient();
 
         const string userId = "test-user-123";
@@ -28,7 +28,7 @@ public sealed class AuthenticationEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var result = await response.Content.ReadFromJsonAsync<UserResponse>();
+        var result = await response.ReadJsonAsync<UserResponse>();
 
         result.Should().NotBeNull();
         result.UserId.Should().Be(userId);
@@ -37,7 +37,7 @@ public sealed class AuthenticationEndpointTests
     [Fact]
     public async Task GetMe_WithInvalidSignature_ReturnUnauthorised()
     {
-        await using var factory = new RolePathApiFactory();
+        await using var factory = await RolePathApiFactory.CreateAsync();
         using var client = factory.CreateClient();
 
         using var differentRsa = RSA.Create();
@@ -56,7 +56,7 @@ public sealed class AuthenticationEndpointTests
     [Fact]
     public async Task GetMe_WithMalformedToken_ReturnsUnauthorised()
     {
-        await using var factory = new RolePathApiFactory();
+        await using var factory = await RolePathApiFactory.CreateAsync();
         using var client = factory.CreateClient();
         
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "wrong-token-format");
@@ -69,7 +69,7 @@ public sealed class AuthenticationEndpointTests
     [Fact]
     public async Task GetMe_WithExpiredToken_ReturnsUnauthorised()
     {
-        await using var factory = new RolePathApiFactory();
+        await using var factory = await RolePathApiFactory.CreateAsync();
         using var client = factory.CreateClient();
 
         var token = GenerateTestToken(factory.CreateSigningCredentials(), expires: DateTime.UtcNow.AddMinutes(-2));
@@ -84,7 +84,7 @@ public sealed class AuthenticationEndpointTests
     [Fact]
     public async Task GetMe_WithInvalidIssuer_ReturnsUnauthorised()
     {
-        await using var factory = new RolePathApiFactory();
+        await using var factory = await RolePathApiFactory.CreateAsync();
         using var client = factory.CreateClient();
         
         var token = GenerateTestToken(factory.CreateSigningCredentials(), issuer: "invalid-issuer");
@@ -99,7 +99,7 @@ public sealed class AuthenticationEndpointTests
     [Fact]
     public async Task GetMe_WithInvalidAudience_ReturnsUnauthorised()
     {
-        await using var factory = new RolePathApiFactory();
+        await using var factory = await RolePathApiFactory.CreateAsync();
         using var client = factory.CreateClient();
         
         var token = GenerateTestToken(factory.CreateSigningCredentials(), audience: "invalid-audience");
@@ -117,7 +117,7 @@ public sealed class AuthenticationEndpointTests
     [InlineData("   ")]
     public async Task GetMe_WhenSubjectIsMissingOrEmpty_ReturnsUnauthorised(string? userId)
     {
-        await using var factory = new RolePathApiFactory();
+        await using var factory = await RolePathApiFactory.CreateAsync();
         using var client = factory.CreateClient();
 
         var token = GenerateTestToken(factory.CreateSigningCredentials(), userId: userId);
