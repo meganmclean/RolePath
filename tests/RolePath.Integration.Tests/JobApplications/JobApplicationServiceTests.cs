@@ -4,8 +4,8 @@ using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.JobApplications.Exceptions;
 using RolePath.Application.JobApplications.Queries;
+using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
-using RolePath.Infrastructure.Persistence;
 using RolePath.Infrastructure.Services;
 using RolePath.Integration.Tests.Infrastructure;
 using RolePath.Tests.Shared.TestData;
@@ -20,31 +20,20 @@ public class JobApplicationServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(
-            context);
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
+        var company = TestCompany.Create(user.Id);
+        var otherCompany = TestCompany.Create(otherUser.Id, "Nike");
 
-        var otherUser = await UserTestSeeder.SeedAsync(
-            context, "other@example.com");
+        var matching = CreateApplications(user.Id, company.Id, "Software Developer", 22);
+        var differentTitle = CreateApplications(user.Id, company.Id, "Project Manager", 1);
+        var archived = CreateApplications(user.Id, company.Id, "Software Developer Archived", 1, isArchived: true);
+        var otherUsers = CreateApplications(otherUser.Id, otherCompany.Id, "Software Developer Other", 1);
 
-        var company = await CompanyTestSeeder.SeedAsync(
-            context, user.Id, "Lego");
-
-        var otherCompany = await CompanyTestSeeder.SeedAsync(
-            context, otherUser.Id, "Nike");
-
-        await SeedApplicationsAsync(
-            context, user.Id, company.Id, "Software Developer", 22);
-
-        await SeedApplicationsAsync(
-            context, user.Id, company.Id, "Project Manager", 1);
-
-        await SeedApplicationsAsync(
-            context, user.Id, company.Id, "Software Developer Archived", 1,
-            true);
-
-        await SeedApplicationsAsync(
-            context, otherUser.Id, otherCompany.Id, "Software Developer Other", 1);
-
+        await context.SeedAsync([
+            user, otherUser, company, otherCompany,
+            .. matching, .. differentTitle, .. archived, .. otherUsers]);
+        
         var query = new JobApplicationQuery
         {
             Search = "Software Developer",
@@ -56,6 +45,7 @@ public class JobApplicationServiceTests
         var service = new JobApplicationService(context);
 
         var firstPage = await service.GetPagedAsync(query, user.Id);
+        var secondPage = await service.GetPagedAsync(query with { PageNumber = 2 }, user.Id);
 
         firstPage.TotalCount.Should().Be(22);
         firstPage.Items.Should().HaveCount(20);
@@ -63,28 +53,27 @@ public class JobApplicationServiceTests
         firstPage.PageSize.Should().Be(20);
         firstPage.Items.Select(a => a.UpdatedAtUtc).Should().BeInDescendingOrder();
 
-        var secondPage = await service.GetPagedAsync(
-            query with { PageNumber = 2 },
-            user.Id);
-
         secondPage.TotalCount.Should().Be(22);
         secondPage.Items.Should().HaveCount(2);
         secondPage.PageNumber.Should().Be(2);
-    }
 
+        firstPage.Items.Concat(secondPage.Items)
+            .Select(a => a.Id)
+            .Should().BeEquivalentTo(matching.Select(a => a.Id));
+    }
+    
     [Fact]
     public async Task GetByIdAsync_ReturnsApplicationForOwner()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var company = await CompanyTestSeeder.SeedAsync(context, user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
 
-        var application = TestJobApplication.Create(user.Id, company.Id, jobTitle: "Software Developer");
+        var application = TestJobApplication.Create(user.Id, company.Id);
 
-        context.JobApplications.Add(application);
-        await context.SaveChangesAsync();
+        await context.SeedAsync(user, company, application);
 
         var service = new JobApplicationService(context);
 
@@ -105,15 +94,12 @@ public class JobApplicationServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
+        var company = TestCompany.Create(otherUser.Id);
+        var application = TestJobApplication.Create(otherUser.Id, company.Id);
 
-        var company = await CompanyTestSeeder.SeedAsync(context, otherUser.Id, "Lego");
-
-        var application = TestJobApplication.Create(otherUser.Id, company.Id, jobTitle: "Software Developer");
-
-        context.JobApplications.Add(application);
-        await context.SaveChangesAsync();
+        await context.SeedAsync(user, otherUser, company, application);
 
         var service = new JobApplicationService(context);
 
@@ -128,9 +114,11 @@ public class JobApplicationServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var company = await CompanyTestSeeder.SeedAsync(context, user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
 
+        await context.SeedAsync(user, company);
+        
         var command = JobApplicationCommands.ValidCreate(company.Id);
 
         var service = new JobApplicationService(context);
@@ -160,10 +148,11 @@ public class JobApplicationServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
+        var company = TestCompany.Create(otherUser.Id);
 
-        var company = await CompanyTestSeeder.SeedAsync(context, otherUser.Id, "Lego");
+        await context.SeedAsync(user, otherUser, company);
 
         var command = JobApplicationCommands.ValidCreate(company.Id);
 
@@ -181,18 +170,17 @@ public class JobApplicationServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var company = await CompanyTestSeeder.SeedAsync(context, user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
 
         var now = DateTime.UtcNow;
         
-        var application = TestJobApplication.Create(user.Id, company.Id, jobTitle: "Software Developer");
+        var application = TestJobApplication.Create(user.Id, company.Id);
         application.CreatedAtUtc = now.AddDays(-2);
         application.UpdatedAtUtc = now.AddDays(-1);
         
-        context.JobApplications.Add(application);
-        await context.SaveChangesAsync();
-
+        await context.SeedAsync(user, company, application);
+        
         var originalVersion = application.Version;
         var originalCreatedAt = application.CreatedAtUtc;
         var originalUpdatedAt = application.UpdatedAtUtc;
@@ -243,16 +231,14 @@ public class JobApplicationServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
-
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
+        
         var usersCompany = TestCompany.Create(user.Id);
         var otherUsersCompany = TestCompany.Create(otherUser.Id, "Nike");
         var otherUsersApplication = TestJobApplication.Create(otherUser.Id, otherUsersCompany.Id);
 
-        context.AddRange(usersCompany, otherUsersCompany, otherUsersApplication);
-        await context.SaveChangesAsync();
-        context.ChangeTracker.Clear();
+        await context.SeedAsync(user, otherUser, usersCompany, otherUsersCompany, otherUsersApplication);
 
         var command = JobApplicationCommands.UpdateFor(otherUsersApplication) with { CompanyId = usersCompany.Id };
 
@@ -269,12 +255,11 @@ public class JobApplicationServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var company = await CompanyTestSeeder.SeedAsync(context, user.Id, "Lego");
-
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
         var application = TestJobApplication.Create(user.Id, company.Id);
-        context.JobApplications.Add(application);
-        await context.SaveChangesAsync();
+
+        await context.SeedAsync(user, company, application);
 
         var service = new JobApplicationService(context);
 
@@ -315,8 +300,10 @@ public class JobApplicationServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var company = await CompanyTestSeeder.SeedAsync(context, user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+
+        await context.SeedAsync(user, company);
 
         var command = JobApplicationCommands.ValidCreate(company.Id);
 
@@ -347,18 +334,16 @@ public class JobApplicationServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var company = await CompanyTestSeeder.SeedAsync(context, user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
 
-        var application = TestJobApplication.Create(user.Id, company.Id, jobTitle: "Software Developer",
-            isArchived: initialState);
+        var application = TestJobApplication.Create(user.Id, company.Id, isArchived: initialState);
         application.UpdatedAtUtc = DateTime.UtcNow.AddDays(-1);
+        
+        await context.SeedAsync(user, company, application);
         
         var originalUpdatedAt = application.UpdatedAtUtc;
         var originalVersion = application.Version;
-
-        context.JobApplications.Add(application);
-        await context.SaveChangesAsync();
 
         var service = new JobApplicationService(context);
 
@@ -383,24 +368,23 @@ public class JobApplicationServiceTests
     public async Task UpdateAsync_WhenApplicationIsUpdatedAfterVersionCheck_ShouldThrowConcurrencyConflictException()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
-        var otherRequestContext = database.DbContext;
+        var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(otherRequestContext);
-
-        var company = await CompanyTestSeeder.SeedAsync(otherRequestContext, user.Id, "Lego");
-
-        var application =
-            await JobApplicationTestSeeder.SeedAsync(otherRequestContext, user.Id, company.Id, "Application");
-
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id);
         var originalVersion = application.Version;
-
+        
+        await context.SeedAsync(user, company, application);
+        
         await using var race = database.CreateRace(
-            context => new JobApplicationService(context),
+            ctx => new JobApplicationService(ctx),
             async ct =>
             {
-                application.JobTitle = "Changed by another request";
-                application.Version = Guid.NewGuid();
-                await otherRequestContext.SaveChangesAsync(ct);
+                var current = await context.JobApplications.SingleAsync(a => a.Id == application.Id, ct);
+                current.JobTitle = "Changed by another request";
+                current.Version = Guid.NewGuid();
+                await context.SaveChangesAsync(ct);
             });
 
         var command = JobApplicationCommands.UpdateFor(application) with
@@ -412,7 +396,7 @@ public class JobApplicationServiceTests
 
         exception.Should().BeOfType<ConcurrencyConflictException>();
 
-        var persistedApplication = await otherRequestContext.JobApplications
+        var persistedApplication = await context.JobApplications
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.Id == application.Id);
 
@@ -421,8 +405,7 @@ public class JobApplicationServiceTests
     }
 
 
-    private static async Task SeedApplicationsAsync(
-        ApplicationDbContext context,
+    private static List<JobApplication> CreateApplications(
         string userId,
         Guid companyId,
         string titlePrefix,
@@ -431,7 +414,7 @@ public class JobApplicationServiceTests
     {
         var now = DateTime.UtcNow;
 
-        var applications = Enumerable.Range(1, count)
+        return Enumerable.Range(1, count)
             .Select(i =>
             {
                 var application = TestJobApplication.Create(
@@ -439,9 +422,7 @@ public class JobApplicationServiceTests
 
                 application.UpdatedAtUtc = now.AddMinutes(i);
                 return application;
-            });
-
-        context.JobApplications.AddRange(applications);
-        await context.SaveChangesAsync();
+            })
+            .ToList();
     }
 }

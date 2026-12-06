@@ -1,5 +1,6 @@
 ﻿using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using RolePath.Tests.Shared.TestData;
 
 namespace RolePath.Integration.Tests.Infrastructure.Persistence;
 
@@ -9,11 +10,13 @@ public class DateTimePersistenceTests
     public async Task DateTime_WhenReadFromDatabase_ShouldBeUtc()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
-        var context = database.DbContext;
+        await using var context = database.DbContext;
         
-        var user = await UserTestSeeder.SeedAsync(context, "user@example.com");
-        var company = await CompanyTestSeeder.SeedAsync(context, user.Id, "Lego");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
 
+        await context.SeedAsync(user, company);
+        
         var otherRequestContext = database.CreateContext();
         
         var persistedCompany = await otherRequestContext.Companies.FirstOrDefaultAsync(c => c.Id == company.Id);
