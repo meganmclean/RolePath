@@ -5,7 +5,6 @@ using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.Companies.Queries;
 using RolePath.Infrastructure.Services;
 using RolePath.Integration.Tests.Infrastructure;
-using RolePath.Tests.Shared;
 using RolePath.Tests.Shared.TestData;
 
 namespace RolePath.Integration.Tests.Companies;
@@ -19,40 +18,35 @@ public class CompanyServiceTests
 
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
+        var company = TestCompany.Create(user.Id);
+        var otherusersCompany = TestCompany.Create(otherUser.Id);
         
-        context.Companies.AddRange(
-            TestCompany.Create(user.Id, "Nike"),
-            TestCompany.Create(otherUser.Id)
-        );
+        await context.SeedAsync(user, otherUser, company, otherusersCompany);
 
-        await context.SaveChangesAsync();
-        
         var service = new CompanyService(context);
 
         var result = await service.GetAllAsync(new CompanyQuery(), user.Id);
-        
-        result.Should().ContainSingle().Which.Name.Should().Be("Nike");
+
+        result.Should().ContainSingle().Which.Name.Should().Be("Lego");
     }
 
     [Fact]
     public async Task GetAllAsync_WhenUserOwnsNoCompanies_ShouldReturnEmptyList()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
-        
+
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
-        
-        context.Companies.Add(TestCompany.Create(otherUser.Id, "Nike"));
-        
-        await context.SaveChangesAsync();
-        
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
+
+        await context.SeedAsync(user, otherUser);
+
         var service = new CompanyService(context);
         var result = await service.GetAllAsync(new CompanyQuery(), user.Id);
-        
+
         result.Should().BeEmpty();
     }
 
@@ -60,16 +54,14 @@ public class CompanyServiceTests
     public async Task GetByIdAsync_WhenCompanyExists_ShouldReturnCompany()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
-        
+
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        
-        var company = TestCompany.Create(user.Id,  "Nike");
-        context.Companies.Add(company);
-        
-        await context.SaveChangesAsync();
-        
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id, "Nike");
+
+        await context.SeedAsync(user, company);
+
         var service = new CompanyService(context);
 
         var result = await service.GetByIdAsync(company.Id, user.Id);
@@ -83,11 +75,13 @@ public class CompanyServiceTests
     public async Task GetByIdAsync_WhenCompanyDoesNotExist_ShouldReturnNull()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
-        
+
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        
+        var user = TestUser.Create();
+
+        await context.SeedAsync(user);
+
         var service = new CompanyService(context);
 
         var result = await service.GetByIdAsync(Guid.NewGuid(), user.Id);
@@ -99,17 +93,15 @@ public class CompanyServiceTests
     public async Task GetByIdAsync_WhenCompanyBelongsToAnotherUser_ShouldReturnNull()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
-        
+
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
+        var company = TestCompany.Create(user.Id, "Nike");
 
-        var company = TestCompany.Create(user.Id,  "Nike");
-        context.Companies.Add(company);
-        
-        await context.SaveChangesAsync();
-        
+        await context.SeedAsync(user, otherUser, company);
+
         var service = new CompanyService(context);
 
         var result = await service.GetByIdAsync(company.Id, otherUser.Id);
@@ -123,18 +115,20 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
+        var user = TestUser.Create();
+
+        await context.SeedAsync(user);
 
         var service = new CompanyService(context);
-        
+
         var command = CompanyCommands.ValidCreate() with { Name = "Nike" };
 
         var result = await service.CreateAsync(command, user.Id);
-        
+
         var persistedCompany = await context.Companies
             .AsNoTracking()
             .SingleAsync(c => c.Id == result.Id);
-        
+
         persistedCompany.Id.Should().Be(result.Id);
         persistedCompany.UserId.Should().Be(user.Id);
         persistedCompany.Name.Should().Be(command.Name);
@@ -143,7 +137,7 @@ public class CompanyServiceTests
         persistedCompany.Location.Should().Be(command.Location);
         persistedCompany.Notes.Should().Be(command.Notes);
     }
-    
+
     [Theory]
     [InlineData("Nike")]
     [InlineData("NIKE")]
@@ -154,18 +148,17 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        
-        context.Companies.Add(TestCompany.Create(user.Id,  "Nike"));
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id, "Nike");
 
-        await context.SaveChangesAsync();
-        
+        await context.SeedAsync(user, company);
+
         var service = new CompanyService(context);
-        
+
         var act = () => service.CreateAsync(
-            CompanyCommands.ValidCreate() with {Name = name}, 
+            CompanyCommands.ValidCreate() with { Name = name },
             user.Id);
-        
+
         await act.Should().ThrowAsync<DuplicateCompanyNameException>();
     }
 
@@ -175,16 +168,15 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
-        
-        context.Companies.Add(TestCompany.Create(user.Id,  "Nike"));
-        
-        await context.SaveChangesAsync();
-        
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
+        var company = TestCompany.Create(user.Id, "Nike");
+
+        await context.SeedAsync(user, otherUser, company);
+
         var service = new CompanyService(context);
         var command = CompanyCommands.ValidCreate() with { Name = "Nike" };
-        
+
         var result = await service.CreateAsync(command, otherUser.Id);
 
         var persistedCompanies = await context.Companies
@@ -203,32 +195,30 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        
-        var company = TestCompany.Create(user.Id,  "Nike");
-        context.Companies.Add(company);
-        
-        await context.SaveChangesAsync();
-        
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id, "Nike");
+
+        await context.SeedAsync(user, company);
+
         var service = new CompanyService(context);
-        var command = CompanyCommands.ValidUpdate() with { Name = "Lego" };
-        
+        var command = CompanyCommands.ValidUpdate() with { Name = "Lego", Location = "Perth" };
+
         var beforeUtc = DateTime.UtcNow;
-        
+
         var result = await service.UpdateAsync(company.Id, command, user.Id);
-        
+
         result.Should().NotBeNull();
-        
+
         var persistedCompany = await context.Companies
             .AsNoTracking()
             .SingleAsync(c => c.Id == company.Id);
-        
+
         persistedCompany.Should().NotBeNull();
         persistedCompany.Id.Should().Be(company.Id);
         persistedCompany.Name.Should().Be("Lego");
         persistedCompany.WebsiteUrl.Should().Be("https://nike.com");
         persistedCompany.Location.Should().Be("Perth");
-        persistedCompany.Notes.Should().Be("Test Notes");
+        persistedCompany.Notes.Should().Be("Updated notes");
         persistedCompany.CreatedAtUtc.Should().Be(company.CreatedAtUtc);
         persistedCompany.UpdatedAtUtc.Should().BeOnOrAfter(beforeUtc);
     }
@@ -239,13 +229,15 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
+        var user = TestUser.Create();
+
+        await context.SeedAsync(user);
         
         var service = new CompanyService(context);
         var command = CompanyCommands.ValidUpdate();
-        
+
         var act = () => service.UpdateAsync(Guid.NewGuid(), command, user.Id);
-        
+
         await act.Should().ThrowAsync<CompanyNotFoundException>();
     }
 
@@ -254,26 +246,24 @@ public class CompanyServiceTests
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
-        
-        var user = await UserTestSeeder.SeedAsync(context);
-        var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
-        
-        var company = TestCompany.Create(user.Id,  "Nike");
-        context.Companies.Add(company);
-        
-        await context.SaveChangesAsync();
-        
+
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
+        var company = TestCompany.Create(user.Id, "Nike");
+
+        await context.SeedAsync(user, otherUser, company);
+
         var service = new CompanyService(context);
         var command = CompanyCommands.ValidUpdate() with { Name = "Lego" };
 
         Func<Task> act = () => service.UpdateAsync(company.Id, command, otherUser.Id);
-        
+
         await act.Should().ThrowAsync<CompanyNotFoundException>();
-        
+
         var persistedCompany = await context.Companies
             .AsNoTracking()
             .SingleAsync(c => c.Id == company.Id);
-        
+
         persistedCompany.Name.Should().Be("Nike");
         persistedCompany.UserId.Should().Be(user.Id);
     }
@@ -287,25 +277,23 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        
+        var user = TestUser.Create();
         var nikeCompany = TestCompany.Create(user.Id, "Nike");
         var legoCompany = TestCompany.Create(user.Id);
-        context.Companies.AddRange(nikeCompany, legoCompany);
-        
-        await context.SaveChangesAsync();
-        
+
+        await context.SeedAsync(user, nikeCompany, legoCompany);
+
         var service = new CompanyService(context);
         var command = CompanyCommands.ValidUpdate() with { Name = name };
-        
+
         var act = () => service.UpdateAsync(legoCompany.Id, command, user.Id);
-        
+
         await act.Should().ThrowAsync<DuplicateCompanyNameException>();
-        
+
         var persistedCompany = await context.Companies
             .AsNoTracking()
             .SingleAsync(c => c.Id == legoCompany.Id);
-        
+
         persistedCompany.Name.Should().Be("Lego");
         persistedCompany.NormalisedName.Should().Be("LEGO");
     }
@@ -316,26 +304,24 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        
-        var company = TestCompany.Create(user.Id,  "Nike");
-        context.Companies.Add(company);
-        
-        await context.SaveChangesAsync();
-        
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id, "Nike");
+
+        await context.SeedAsync(user, company);
+
         var service = new CompanyService(context);
-        var command = new UpdateCompanyCommand("Nike", "https://somewebsite.com", "Sydney", "My notes");
-        
+        var command = new UpdateCompanyCommand("Nike", "https://nike.com", "Sydney", "My notes");
+
         var result = await service.UpdateAsync(company.Id, command, user.Id);
-        
+
         result.Should().NotBeNull();
 
         var persistedCompany = await context.Companies
             .AsNoTracking()
             .SingleAsync(c => c.Id == company.Id);
-        
+
         persistedCompany.Name.Should().Be("Nike");
-        persistedCompany.WebsiteUrl.Should().Be("https://somewebsite.com");
+        persistedCompany.WebsiteUrl.Should().Be("https://nike.com");
         persistedCompany.Location.Should().Be("Sydney");
         persistedCompany.Notes.Should().Be("My notes");
     }
@@ -346,20 +332,18 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        
+        var user = TestUser.Create();
         var company = TestCompany.Create(user.Id, "Nike");
-        context.Companies.Add(company);
-        
-        await context.SaveChangesAsync();
-        
+
+        await context.SeedAsync(user, company);
+
         var service = new CompanyService(context);
-        
+
         await service.DeleteAsync(company.Id, user.Id);
-        
+
         var exists = await context.Companies
             .AsNoTracking()
-            .AnyAsync(c => c.Id == company.Id );
+            .AnyAsync(c => c.Id == company.Id);
 
         exists.Should().BeFalse();
     }
@@ -370,14 +354,14 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        
-        await context.SaveChangesAsync();
-        
+        var user = TestUser.Create();
+
+        await context.SeedAsync(user);
+
         var service = new CompanyService(context);
-        
+
         var act = () => service.DeleteAsync(Guid.NewGuid(), user.Id);
-        
+
         await act.Should().ThrowAsync<CompanyNotFoundException>();
     }
 
@@ -387,24 +371,22 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        var otherUser = await UserTestSeeder.SeedAsync(context, "other@example.com");
-        
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
         var company = TestCompany.Create(user.Id, "Nike");
-        context.Companies.Add(company);
-        
-        await context.SaveChangesAsync();
-        
+
+        await context.SeedAsync(user, otherUser, company);
+
         var service = new CompanyService(context);
-        
+
         var act = () => service.DeleteAsync(company.Id, otherUser.Id);
-        
+
         await act.Should().ThrowAsync<CompanyNotFoundException>();
-        
+
         var exists = await context.Companies
             .AsNoTracking()
             .AnyAsync(c => c.Id == company.Id);
-        
+
         exists.Should().BeTrue();
     }
 
@@ -414,18 +396,18 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(context);
-        
-        var company = await CompanyTestSeeder.SeedAsync(context, user.Id, "Nike");
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id, "Nike");
+        var application = TestJobApplication.Create(user.Id, company.Id);
 
-        await JobApplicationTestSeeder.SeedAsync(context, user.Id, company.Id, "Software Developer");
-        
+        await context.SeedAsync(user, company, application);
+
         var service = new CompanyService(context);
 
         var act = () => service.DeleteAsync(company.Id, user.Id);
-        
+
         await act.Should().ThrowAsync<CompanyHasApplicationsException>();
-        
+
         var companyExists = await context.Companies
             .AsNoTracking()
             .AnyAsync(c => c.Id == company.Id);
@@ -439,17 +421,14 @@ public class CompanyServiceTests
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var otherRequestContext = database.DbContext;
 
-        var user = await UserTestSeeder.SeedAsync(otherRequestContext, "user1@example.com");
+        var user = TestUser.Create();
+        await otherRequestContext.SeedAsync(user);
 
         // Another request commits "Nike" after our pre-check passed,
         // but before our insert reaches the database.
         await using var race = database.CreateRace(
             context => new CompanyService(context),
-            async ct =>
-            {
-                otherRequestContext.Companies.Add(TestCompany.Create(user.Id, "Nike"));
-                await otherRequestContext.SaveChangesAsync(ct);
-            });
+            async _ => await otherRequestContext.SeedAsync(TestCompany.Create(user.Id, "Nike")));
 
         var exception = await race.ActAsync(service => service.CreateAsync(
             new CreateCompanyCommand("Nike", null, null, null),
@@ -466,24 +445,20 @@ public class CompanyServiceTests
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var otherRequestContext = database.DbContext;
-        
-        var user = await UserTestSeeder.SeedAsync(otherRequestContext);
-        
+
+        var user = TestUser.Create();
         var lego = TestCompany.Create(user.Id);
-        otherRequestContext.Companies.Add(lego);
-        await otherRequestContext.SaveChangesAsync();
+
+        await otherRequestContext.SeedAsync(user, lego);
 
         // Another request creates "Nike" after our pre-check passed,
         // but before our rename reaches the database.
         await using var race = database.CreateRace(
             context => new CompanyService(context),
-            async ct =>
-            {
-                otherRequestContext.Companies.Add(TestCompany.Create(user.Id, "Nike"));
-                await otherRequestContext.SaveChangesAsync(ct);
-            });
-        
-        var exception = await race.ActAsync(service => service.UpdateAsync(lego.Id, CompanyCommands.ValidUpdate() with {Name = "Nike" }, user.Id));
+            async _ => await otherRequestContext.SeedAsync(TestCompany.Create(user.Id, "Nike")));
+
+        var exception = await race.ActAsync(service =>
+            service.UpdateAsync(lego.Id, CompanyCommands.ValidUpdate() with { Name = "Nike" }, user.Id));
 
         exception.Should().BeOfType<DuplicateCompanyNameException>();
 
@@ -493,7 +468,7 @@ public class CompanyServiceTests
             .OrderBy(c => c.Name)
             .Select(c => c.Name)
             .ToListAsync();
-        
+
         companies.Should().Equal("Lego", "Nike");
     }
 
@@ -502,23 +477,20 @@ public class CompanyServiceTests
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var otherRequestContext = database.DbContext;
-        
-        var user = await UserTestSeeder.SeedAsync(otherRequestContext);
-        
-        var nike = await CompanyTestSeeder.SeedAsync(otherRequestContext, user.Id, "Nike");
+
+        var user = TestUser.Create();
+        var nike = TestCompany.Create(user.Id, "Nike");
+
+        await otherRequestContext.SeedAsync(user, nike);
 
         await using var race = database.CreateRace(
             context => new CompanyService(context),
-            async ct =>
-            {
-                otherRequestContext.JobApplications.Add(TestJobApplication.Create(user.Id, nike.Id));
-                await otherRequestContext.SaveChangesAsync(ct);
-            });
-        
+            async _ => await otherRequestContext.SeedAsync(TestJobApplication.Create(user.Id, nike.Id)));
+
         var exception = await race.ActAsync(service => service.DeleteAsync(nike.Id, user.Id));
-        
+
         exception.Should().BeOfType<CompanyHasApplicationsException>();
-        
+
         var persistedCompany = await otherRequestContext.Companies
             .AsNoTracking()
             .Include(c => c.JobApplications)
