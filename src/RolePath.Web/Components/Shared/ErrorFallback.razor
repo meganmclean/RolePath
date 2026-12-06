@@ -1,0 +1,53 @@
+﻿@using RolePath.Web.Routing
+
+<MudContainer MaxWidth="MaxWidth.Medium"
+              Class="d-flex align-center justify-center"
+              Style="min-height: 70vh;">
+    <MudPaper Outlined="true"
+              Class="pa-8"
+              Style="max-width: 520px; width: 100%; border-radius: 12px;">
+        <MudStack Spacing="3"
+                  AlignItems="AlignItems.Center">
+            <MudIcon Icon="@Icons.Material.Filled.ErrorOutline"
+                     Color="Color.Error"
+                     Size="Size.Large" />
+
+            <MudText Typo="Typo.h5" Align="Align.Center">
+                Something went wrong
+            </MudText>
+
+            <MudText Typo="Typo.body1"
+                     Align="Align.Center">
+                We couldn't load this page.
+            </MudText>
+
+            <MudText Color="Color.Secondary"
+                     Align="Align.Center">
+                This page ran into an unexpected problem.
+                You can try again or return to the dashboard.
+            </MudText>
+
+            <MudStack Row="true"
+                      Spacing="2"
+                      Justify="Justify.Center"
+                      Class="mt-2">
+
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="OnTryAgain">
+                    Try again
+                </MudButton>
+
+                <MudButton Variant="Variant.Text"
+                           Href="@AppRoutes.Dashboard">
+                    Go to dashboard
+                </MudButton>
+            </MudStack>
+        </MudStack>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    [Parameter, EditorRequired]
+    public EventCallback OnTryAgain { get; set; }
+}

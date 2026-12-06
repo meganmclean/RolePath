@@ -2,6 +2,8 @@
 
 public static class AppRoutes
 {
+    public const string Dashboard = "/dashboard";
+    
     public const string Companies = "/companies";
     public const string CompanyDetails = "/companies/{id:guid}";
     public const string CompanyApplications = "/applications?companyId?{companyId:guid}";

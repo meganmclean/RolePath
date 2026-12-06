@@ -486,6 +486,41 @@ public class JobApplicationEndpointTests
         result.Version.Should().NotBe(originalVersion);
     }
     
+    [Fact]
+    public async Task Update_WithStaleVersion_ReturnsCuratedDetail()
+    {
+        await using var factory = new RolePathApiFactory();
+        await factory.InitialiseDatabaseAsync();
+
+        var user = TestDataFactory.CreateTestUser();
+        var company = TestDataFactory.CreateCompany(user.Id, "Lego");
+        var application = TestDataFactory.CreateJobApplication(user.Id, company.Id);
+
+        await DatabaseSeeder.SeedAsync(factory, context =>
+        {
+            context.Users.Add(user);
+            context.Companies.Add(company);
+            context.JobApplications.Add(application);
+        });
+
+        var command = UpdateCommandFor(application) with { Version = Guid.NewGuid() };
+
+        using var client = AuthenticatedTestClient.Create(factory, user.Id);
+        
+        using var response = await client.PutAsJsonAsync($"{ApplicationsBaseRoute}/{application.Id}", command, options: TestJsonOptions.Default);
+        
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(options: TestJsonOptions.Default);
+        
+        problem.Should().NotBeNull();
+        problem.Detail.Should().NotBeNullOrWhiteSpace();
+        problem.Detail.Should().NotContain("Exception of type");
+        problem.Detail.Should().NotContain("Rolepath.");
+    }
+    
+    
+    
     private static UpdateJobApplicationCommand UpdateCommandFor(JobApplication application)
     {
         var command = new UpdateJobApplicationCommand(
