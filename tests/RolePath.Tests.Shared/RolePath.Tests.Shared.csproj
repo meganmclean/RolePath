@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\..\src\RolePath.Application\RolePath.Application.csproj" />
+      <ProjectReference Include="..\..\src\RolePath.Domain\RolePath.Domain.csproj" />
+      <ProjectReference Include="..\..\src\RolePath.Infrastructure\RolePath.Infrastructure.csproj" />
+    </ItemGroup>
+
+</Project>

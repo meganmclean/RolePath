@@ -1,8 +1,4 @@
 <Solution>
-  <Folder Name="/docs/">
-    <File Path="docs/RolePath-specification.md" />
-    <File Path="README.md" />
-  </Folder>
   <Folder Name="/src/">
     <Project Path="src/RolePath.Api/RolePath.Api.csproj" />
     <Project Path="src/RolePath.Application/RolePath.Application.csproj" />
@@ -14,6 +10,7 @@
     <Project Path="tests/RolePath.Api.Tests/RolePath.Api.Tests.csproj" />
     <Project Path="tests/RolePath.Component.Tests/RolePath.Component.Tests.csproj" />
     <Project Path="tests/RolePath.Integration.Tests/RolePath.Integration.Tests.csproj" />
+    <Project Path="tests/RolePath.Tests.Shared/RolePath.Tests.Shared.csproj" />
     <Project Path="tests/RolePath.UnitTests/RolePath.UnitTests.csproj" />
   </Folder>
 </Solution>
