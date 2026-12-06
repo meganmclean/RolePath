@@ -2,7 +2,7 @@
 
 namespace RolePath.Tests.Shared.TestData;
 
-public class TestUser
+public static class TestUser
 {
     public static ApplicationUser Create(string email = "user@example.com")
     {

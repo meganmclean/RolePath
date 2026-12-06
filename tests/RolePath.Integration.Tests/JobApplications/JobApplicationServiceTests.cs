@@ -349,11 +349,10 @@ public class JobApplicationServiceTests
         var user = await UserTestSeeder.SeedAsync(context);
         var company = await CompanyTestSeeder.SeedAsync(context, user.Id, "Lego");
 
-        var now = DateTime.UtcNow;
-
         var application = TestJobApplication.Create(user.Id, company.Id, jobTitle: "Software Developer",
             isArchived: initialState);
-
+        application.UpdatedAtUtc = DateTime.UtcNow.AddDays(-1);
+        
         var originalUpdatedAt = application.UpdatedAtUtc;
         var originalVersion = application.Version;
 

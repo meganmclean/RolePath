@@ -23,6 +23,9 @@ public static class JobApplicationCommands
             Notes: null);
     }
 
+    /// <summary>
+    /// For validator tests only.
+    /// </summary>
     public static CreateJobApplicationCommand ValidCreate()
     {
         return new CreateJobApplicationCommand(
@@ -41,6 +44,9 @@ public static class JobApplicationCommands
         );
     }
 
+    /// <summary>
+    /// For validator tests only.
+    /// </summary>
     public static UpdateJobApplicationCommand ValidUpdate()
     {
         return new UpdateJobApplicationCommand(
