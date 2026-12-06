@@ -1,7 +1,9 @@
 ﻿using System.Net;
+using System.Net.Http.Headers;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using RolePath.Application.Common;
 using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Responses;
 using RolePath.Web.ApiClients;
@@ -133,25 +135,37 @@ public class CompanyApiClientTests
     }
     
     [Fact]
-    public async Task GetByIdAsync_WhenCompanyDoesNotExist_ReturnsNull()
+    public async Task GetByIdAsync_WhenCompanyDoesNotExist_ThrowsNotFoundCode()
     {
         var companyId = Guid.NewGuid();
 
+        var problem = new ProblemDetails
+        {
+            Status = StatusCodes.Status404NotFound,
+            Title = "Resource not found"
+        };
+        problem.Extensions["code"] = ApiErrorCodes.CompanyNotFound;
+        
         var handler = new FakeHttpMessageHandler((request, _) =>
         {
             request.Method.Should().Be(HttpMethod.Get);
             request.RequestUri!.AbsolutePath.Should().Be($"{CompanyBaseRoute}/{companyId}");
 
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
+            {
+                Content = JsonContent.Create(problem, mediaType: new MediaTypeHeaderValue("application/problem+json"))
+            });
         });
 
         using var client = ApiClientTestFactory.CreateHttpClient(handler);
 
         var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
         
-        var result = await apiClient.GetByIdAsync(companyId);
-
-        result.Should().BeNull();
+        Func<Task> act = () => apiClient.GetByIdAsync(companyId);
+        
+        var exception = await act.Should().ThrowAsync<ApiException>();
+        exception.Which.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        exception.Which.Code.Should().Be(ApiErrorCodes.CompanyNotFound);
     }
 
     [Fact]
