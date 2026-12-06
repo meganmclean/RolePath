@@ -1,7 +1,7 @@
 ﻿using RolePath.Application.Companies;
 using RolePath.Domain.Entities;
 
-namespace RolePath.Tests.Shared;
+namespace RolePath.Tests.Shared.TestData;
 
 public static class TestCompany
 {
@@ -12,6 +12,7 @@ public static class TestCompany
         var now = DateTime.UtcNow;
         return new Company
         {
+            Id = Guid.NewGuid(),
             UserId = userId,
             Name = name,
             NormalisedName = CompanyNameNormaliser.Normalise(name),

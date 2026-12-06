@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace RolePath.Api.Tests.Infrastructure;
 
-public static class ProblemDetailsTestExtensions
+internal static class ProblemDetailsTestExtensions
 {
     public static string? Code(this ProblemDetails problem) => GetStringExtension(problem, "code");
     

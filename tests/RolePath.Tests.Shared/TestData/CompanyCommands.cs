@@ -1,19 +1,28 @@
 ﻿using RolePath.Application.Companies.Commands;
 using RolePath.Domain.Entities;
 
-namespace RolePath.Tests.Shared;
+namespace RolePath.Tests.Shared.TestData;
 
-public class CompanyCommands
+public static class CompanyCommands
 {
-    public static CreateCompanyCommand ValidCreate(string userId)
+    public static CreateCompanyCommand ValidCreate()
     {
         return new CreateCompanyCommand(
             Name: "Lego",
-            WebsiteUrl: "http://www.lego.com",
+            WebsiteUrl: "https://lego.com",
             Location: "Perth",
-            Notes: null);
+            Notes: "Test notes");
     }
 
+    public static UpdateCompanyCommand ValidUpdate()
+    {
+        return new UpdateCompanyCommand(
+            Name: "Nike",
+            WebsiteUrl: "https://nike.com",
+            Location: "Sydney",
+            Notes: "Updated notes");
+    }
+    
     public static UpdateCompanyCommand UpdateFor(Company company)
     {
         return new UpdateCompanyCommand(

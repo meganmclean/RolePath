@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\RolePath.Api\RolePath.Api.csproj" />
+    <ProjectReference Include="..\RolePath.Tests.Shared\RolePath.Tests.Shared.csproj" />
   </ItemGroup>
 
 </Project>

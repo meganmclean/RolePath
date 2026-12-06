@@ -1,11 +1,12 @@
 ﻿using RolePath.Infrastructure.Identity;
 
-namespace RolePath.Integration.Tests.Infrastructure;
+namespace RolePath.Tests.Shared.TestData;
 
-public static class UserTestData
+public static class TestUser
 {
-    public static ApplicationUser Create(string email) =>
-        new()
+    public static ApplicationUser Create(string email = "user@example.com")
+    {
+        return new ApplicationUser
         {
             Id = Guid.NewGuid().ToString(),
             UserName = email,
@@ -14,4 +15,5 @@ public static class UserTestData
             NormalizedEmail = email.ToUpperInvariant(),
             CreatedAtUtc = DateTime.UtcNow
         };
+    }
 }

@@ -1,5 +1,7 @@
 ﻿using FluentValidation.TestHelper;
 using RolePath.Application.Companies.Validation;
+using RolePath.Tests.Shared;
+using RolePath.Tests.Shared.TestData;
 
 namespace RolePath.UnitTests.Application.Companies.Validation;
 
@@ -10,7 +12,7 @@ public class UpdateCompanyCommandValidatorTests
     [Fact]
     public void ValidCommand_ShouldNotHaveValidationError()
     {
-        var command = CompanyCommandFactory.CreateValidUpdateCommand();
+        var command = CompanyCommands.ValidUpdate();
         var result = _validator.TestValidate(command);
         result.ShouldNotHaveAnyValidationErrors();
     }
@@ -18,7 +20,7 @@ public class UpdateCompanyCommandValidatorTests
     [Fact]
     public void Name_WhenEmpty_ShouldHaveValidationError()
     {
-        var command = CompanyCommandFactory.CreateValidUpdateCommand() with {Name = ""};
+        var command = CompanyCommands.ValidUpdate() with {Name = ""};
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.Name);
     }
@@ -26,7 +28,7 @@ public class UpdateCompanyCommandValidatorTests
     [Fact]
     public void Name_WhenTooLong_ShouldHaveValidationError()
     {
-        var command = CompanyCommandFactory.CreateValidUpdateCommand() with {Name = new string('a', 151)}; 
+        var command = CompanyCommands.ValidUpdate() with {Name = new string('a', 151)}; 
         
         var result = _validator.TestValidate(command);
         
@@ -36,7 +38,7 @@ public class UpdateCompanyCommandValidatorTests
     [Fact]
     public void WebsiteUrl_WhenNull_ShouldNotHaveValidationError()
     {
-        var command = CompanyCommandFactory.CreateValidUpdateCommand();
+        var command = CompanyCommands.ValidUpdate();
         var result = _validator.TestValidate(command);
         result.ShouldNotHaveAnyValidationErrors();
     }
@@ -44,7 +46,7 @@ public class UpdateCompanyCommandValidatorTests
     [Fact]
     public void WebsiteUrl_WhenEmpty_ShouldHaveValidationError()
     {
-        var command = CompanyCommandFactory.CreateValidUpdateCommand() with {WebsiteUrl = ""};
+        var command = CompanyCommands.ValidUpdate() with {WebsiteUrl = ""};
         
         var result = _validator.TestValidate(command);
         
@@ -54,7 +56,7 @@ public class UpdateCompanyCommandValidatorTests
     [Fact]
     public void WebsiteUrl_WhenInvalid_ShouldHaveValidationError()
     {
-        var command = CompanyCommandFactory.CreateValidUpdateCommand() with {WebsiteUrl = "ftp://example.com"};
+        var command = CompanyCommands.ValidUpdate() with {WebsiteUrl = "ftp://example.com"};
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.WebsiteUrl);
     }
@@ -62,7 +64,7 @@ public class UpdateCompanyCommandValidatorTests
     [Fact]
     public void WebsiteUrl_WhenTooLong_ShouldHaveValidationError()
     {
-        var command = CompanyCommandFactory.CreateValidUpdateCommand() with {WebsiteUrl = new string('a', 2049)};
+        var command = CompanyCommands.ValidUpdate() with {WebsiteUrl = new string('a', 2049)};
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.WebsiteUrl);
     }
@@ -70,7 +72,7 @@ public class UpdateCompanyCommandValidatorTests
     [Fact]
     public void Location_WhenTooLong_ShouldHaveValidationError()
     {
-        var command = CompanyCommandFactory.CreateValidUpdateCommand() with {Location = new string('a', 201)};
+        var command = CompanyCommands.ValidUpdate() with {Location = new string('a', 201)};
         
         var result = _validator.TestValidate(command);
 
@@ -80,7 +82,7 @@ public class UpdateCompanyCommandValidatorTests
     [Fact]
     public void Notes_WhenTooLong_ShouldHaveValidationError()
     {
-        var command = CompanyCommandFactory.CreateValidUpdateCommand() with { Notes = new string('s', 2001) };
+        var command = CompanyCommands.ValidUpdate() with { Notes = new string('s', 2001) };
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.Notes);
     }

@@ -1,5 +1,6 @@
 ﻿using FluentValidation.TestHelper;
 using RolePath.Application.JobApplications.Validation;
+using RolePath.Tests.Shared.TestData;
 
 namespace RolePath.UnitTests.Application.JobApplications.Validation;
 
@@ -10,7 +11,7 @@ public class UpdateJobApplicationCommandValidatorTests
     [Fact]
     public void WhenVersionIsEmpty_ValidationFails()
     {
-        var command = JobApplicationCommandFactory.UpdateCommand() with { Version = Guid.Empty };
+        var command = JobApplicationCommands.ValidUpdate() with { Version = Guid.Empty };
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.Version);
         

@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\src\RolePath.Application\RolePath.Application.csproj" />
     <ProjectReference Include="..\..\src\RolePath.Domain\RolePath.Domain.csproj" />
     <ProjectReference Include="..\..\src\RolePath.Infrastructure\RolePath.Infrastructure.csproj" />
+    <ProjectReference Include="..\RolePath.Tests.Shared\RolePath.Tests.Shared.csproj" />
   </ItemGroup>
 
 </Project>

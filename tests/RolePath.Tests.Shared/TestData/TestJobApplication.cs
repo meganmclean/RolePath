@@ -1,7 +1,7 @@
 ﻿using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
 
-namespace RolePath.Tests.Shared;
+namespace RolePath.Tests.Shared.TestData;
 
 public static class TestJobApplication
 {
@@ -16,10 +16,10 @@ public static class TestJobApplication
         if(RequiresAppliedOn(status) && appliedOn is null)
             throw new ArgumentException($"{status} requires appliedOn", nameof(appliedOn));
         
-        
         var now = DateTime.UtcNow;
         return new JobApplication
         {
+            Id = Guid.NewGuid(),
             UserId = userId,
             CompanyId = companyId,
             JobTitle = jobTitle,
@@ -40,11 +40,9 @@ public static class TestJobApplication
             Version = Guid.NewGuid(),
         };
     }
-    
-    public static bool RequiresAppliedOn(ApplicationStatus status)
-        => status is ApplicationStatus.Applied or
-                     ApplicationStatus.Interviewing or
-                     ApplicationStatus.Offered or
-                     ApplicationStatus.Accepted or
-                     ApplicationStatus.Rejected;
+
+    private static bool RequiresAppliedOn(ApplicationStatus status)
+        => status is ApplicationStatus.Applied
+            or ApplicationStatus.Interviewing
+            or ApplicationStatus.Offered;
 }
