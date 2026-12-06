@@ -40,7 +40,7 @@ public sealed class RolePathApiFactory : WebApplicationFactory<Program>
         var context = scope.ServiceProvider
             .GetRequiredService<ApplicationDbContext>();
     
-        await context.Database.EnsureCreatedAsync();
+        await context.Database.MigrateAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

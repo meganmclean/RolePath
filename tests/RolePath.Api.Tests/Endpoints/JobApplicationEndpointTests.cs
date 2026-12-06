@@ -516,10 +516,8 @@ public class JobApplicationEndpointTests
         problem.Should().NotBeNull();
         problem.Detail.Should().NotBeNullOrWhiteSpace();
         problem.Detail.Should().NotContain("Exception of type");
-        problem.Detail.Should().NotContain("Rolepath.");
+        problem.Detail.Should().NotContain("RolePath.");
     }
-    
-    
     
     private static UpdateJobApplicationCommand UpdateCommandFor(JobApplication application)
     {

@@ -37,5 +37,5 @@ public sealed class RaceScenario<TService> : IAsyncDisposable
     }
     
     
-    public async ValueTask DisposeAsync() => _serviceContext.DisposeAsync();
+    public ValueTask DisposeAsync() => _serviceContext.DisposeAsync();
 }
