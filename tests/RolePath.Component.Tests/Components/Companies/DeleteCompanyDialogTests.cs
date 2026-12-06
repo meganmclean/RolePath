@@ -19,14 +19,6 @@ namespace RolePath.Component.Tests.Components.Companies;
 
 public class DeleteCompanyDialogTests
 {
-    private readonly ITestOutputHelper _output;
-
-    public DeleteCompanyDialogTests(ITestOutputHelper output)
-    {
-        _output = output;
-    }
-
-
     [Fact]
     public async Task WhenOpened_DisplaysCompanyName()
     {
@@ -113,8 +105,6 @@ public class DeleteCompanyDialogTests
         
         var dialogReference = await OpenDialogAsync(provider, dialogService, company.Id, company.Name);
 
-        _output.WriteLine((provider.Markup));
-        
         var deleteButton = provider.FindAll(".mud-dialog-actions button").Single(b => b.TextContent.Trim() == "Delete");
         
         await deleteButton.ClickAsync();
