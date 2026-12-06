@@ -21,19 +21,18 @@ public class AddEditJobApplicationDialogTests
     public async Task Save_WhenConcurrencyConflict_ShowsCatalogMessage()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
+        
         var company = CompanyTestData.CreateResponse();
         var application = ApplicationTestData.CreateResponse() with { CompanyId = company.Id };
 
         context.CompanyApiClient.GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>())
             .Returns([company]);
 
-        context.ApplicationApiClient
+        context.JobApplicationApiClient
             .UpdateAsync(application.Id, Arg.Any<UpdateJobApplicationCommand>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiException(HttpStatusCode.Conflict, ApiErrorCodes.ConcurrencyConflict, null, null));
 
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
         var parameters = new DialogParameters<AddEditJobApplicationsDialog>()
         {
@@ -41,7 +40,7 @@ public class AddEditJobApplicationDialogTests
         };
 
         var dialogReference = await provider.InvokeAsync(() =>
-            dialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit application", parameters));
+            context.DialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit application", parameters));
 
         provider.WaitForElement(".mud-dialog");
 
@@ -62,7 +61,7 @@ public class AddEditJobApplicationDialogTests
             dialogReference.Result.IsCompleted.Should().BeFalse("the user should be able to reload and retry");
         });
 
-        await context.ApplicationApiClient.Received(1).UpdateAsync(application.Id,
+        await context.JobApplicationApiClient.Received(1).UpdateAsync(application.Id,
             Arg.Any<UpdateJobApplicationCommand>(), Arg.Any<CancellationToken>());
     }
 
@@ -70,16 +69,15 @@ public class AddEditJobApplicationDialogTests
     public async Task Save_WhenSelectedCompanyNoLongerExists_ShowsContextualMessage()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
+        
         var application = ApplicationTestData.CreateResponse();
 
-        context.ApplicationApiClient
+        context.JobApplicationApiClient
             .UpdateAsync(application.Id, Arg.Any<UpdateJobApplicationCommand>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiException(HttpStatusCode.NotFound, ApiErrorCodes.CompanyNotFound,
                 ApiErrorCodes.CompanyNotFound, null));
         
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
         var parameters = new DialogParameters<AddEditJobApplicationsDialog>()
         {
@@ -87,7 +85,7 @@ public class AddEditJobApplicationDialogTests
         };
 
         _ = provider.InvokeAsync(() =>
-            dialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit application", parameters));
+            context.DialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit application", parameters));
         
         provider.WaitForElement(".mud-dialog");
         
@@ -106,15 +104,6 @@ public class AddEditJobApplicationDialogTests
                 .Contain("The selected company no longer exists. Choose another company and try again.");
         });
         
-        await context.ApplicationApiClient.Received(1).UpdateAsync(application.Id, Arg.Any<UpdateJobApplicationCommand>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task WhenLoading_ShowsProgressThenDetails()
-    {
-        await using var context = new ComponentTestContext();
-
-        
-        
+        await context.JobApplicationApiClient.Received(1).UpdateAsync(application.Id, Arg.Any<UpdateJobApplicationCommand>(), Arg.Any<CancellationToken>());
     }
 }

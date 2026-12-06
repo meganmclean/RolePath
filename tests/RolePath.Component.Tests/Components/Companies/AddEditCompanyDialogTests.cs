@@ -25,11 +25,9 @@ public class AddEditCompanyDialogTests
     {
         await using var context = new ComponentTestContext();
 
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
-        await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
+        await provider.InvokeAsync(() => context.DialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
 
         provider.WaitForAssertion(() =>
         {
@@ -52,11 +50,9 @@ public class AddEditCompanyDialogTests
 
         var parameters = new DialogParameters<AddEditCompanyDialog> { { x => x.Company, company }, };
 
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
-        await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
+        await provider.InvokeAsync(() => context.DialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
 
         provider.WaitForAssertion(() =>
         {
@@ -80,11 +76,10 @@ public class AddEditCompanyDialogTests
     public async Task WhenClientValidationFails_DisplaysFieldErrorsAndPreventsSubmission()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
+        
         var provider = context.Render<MudDialogProvider>();
 
-        await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
+        await provider.InvokeAsync(() => context.DialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
 
         var addButton = provider.FindAll("button")
             .Single(b => b.TextContent.Trim() == "Add company");
@@ -107,16 +102,15 @@ public class AddEditCompanyDialogTests
     public async Task WhenCreateSucceeds_ClosesDialogWithSuccess()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
+        
         var expected = CompanyTestData.CreateResponse();
 
         context.CompanyApiClient.CreateAsync(Arg.Any<CreateCompanyCommand>()).Returns(expected);
 
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
         var dialogReference = await provider.InvokeAsync(() =>
-            dialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
+            context.DialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
 
         await SetFieldAsync(provider, "Company name", expected.Name);
         await SetFieldAsync(provider, "Website URL", expected.WebsiteUrl);
@@ -147,7 +141,7 @@ public class AddEditCompanyDialogTests
     public async Task WhenUpdateSucceeds_ClosesDialogWithSuccess()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
+        
 
         var companyId = Guid.NewGuid();
 
@@ -159,10 +153,10 @@ public class AddEditCompanyDialogTests
 
         var parameters = new DialogParameters<AddEditCompanyDialog> { { x => x.Company, company } };
 
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
         var dialogReference = await provider.InvokeAsync(() =>
-            dialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
+            context.DialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
 
         await SetFieldAsync(provider, "Company name", updatedCompany.Name);
         await SetFieldAsync(provider, "Location", updatedCompany.Location);
@@ -189,8 +183,7 @@ public class AddEditCompanyDialogTests
     public async Task WhenApiReturnsValidationErrors_DisplaysFieldErrors()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
+        
         const string serverError = "The server rejected this website URL.";
 
         var errors = new Dictionary<string, string[]> { ["WebsiteUrl"] = [serverError] };
@@ -203,9 +196,9 @@ public class AddEditCompanyDialogTests
         context.CompanyApiClient.CreateAsync(Arg.Any<CreateCompanyCommand>())
             .ThrowsAsync(apiException);
 
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
-        await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
+        await provider.InvokeAsync(() => context.DialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
 
         await SetFieldAsync(provider, "Company name", company.Name);
         await SetFieldAsync(provider, "Website URL", company.WebsiteUrl);
@@ -235,8 +228,7 @@ public class AddEditCompanyDialogTests
     public async Task WhenApiReturnsConflict_DisplaysErrorMessage()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
+        
         var company = CompanyTestData.CreateResponse("Nike");
 
         var apiException = new ApiException(HttpStatusCode.Conflict, ApiErrorCodes.DuplicateCompanyName, null, null);
@@ -245,9 +237,9 @@ public class AddEditCompanyDialogTests
 
         var parameters = new DialogParameters<AddEditCompanyDialog> { { x => x.Company, company } };
 
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
-        await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
+        await provider.InvokeAsync(() => context.DialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
 
         await SetFieldAsync(provider, "Company name", "Lego");
 
@@ -279,16 +271,15 @@ public class AddEditCompanyDialogTests
     public async Task WhenApiFails_PreservesFormValues()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
+        
         var company = CompanyTestData.CreateResponse();
 
         context.CompanyApiClient.CreateAsync(Arg.Any<CreateCompanyCommand>())
             .ThrowsAsync(new HttpRequestException("Connection refused"));
 
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
-        await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
+        await provider.InvokeAsync(() => context.DialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
 
         var fields = provider.FindComponents<MudTextField<string>>();
 
@@ -343,11 +334,9 @@ public class AddEditCompanyDialogTests
     {
         await using var context = new ComponentTestContext();
 
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
-        var dialogReference = await provider.InvokeAsync(() => dialogService
+        var dialogReference = await provider.InvokeAsync(() => context.DialogService
             .ShowAsync<AddEditCompanyDialog>("Add company"));
 
         var cancelButton = provider.FindAll(".mud-dialog-actions button")
@@ -369,8 +358,7 @@ public class AddEditCompanyDialogTests
     public async Task WhenFieldErrorExists_FieldAndBannerErrorMessagesAreShown()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
+        
         var company = CompanyTestData.CreateResponse();
 
         context.CompanyApiClient
@@ -381,14 +369,14 @@ public class AddEditCompanyDialogTests
                     ["Name"] = ["Company name must be between 2 and 150 characters."],
                 }));
 
-        var provider =  context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
         var parameters = new DialogParameters<AddEditCompanyDialog>
         {
             { x => x.Company, company },
         };
         
-        await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
+        await provider.InvokeAsync(() => context.DialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
         
         provider.WaitForElement(".mud-dialog");
         
@@ -410,8 +398,7 @@ public class AddEditCompanyDialogTests
     public async Task WhenErrorForPropertyWithNoFieldExists_BannerErrorMessageIsShown()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
+        
         var company = CompanyTestData.CreateResponse();
 
         context.CompanyApiClient
@@ -422,14 +409,14 @@ public class AddEditCompanyDialogTests
                     ["Version"] = ["Version is required"]
                 }));
 
-        var provider =  context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
         var parameters = new DialogParameters<AddEditCompanyDialog>
         {
             { x => x.Company, company },
         };
         
-        await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
+        await provider.InvokeAsync(() => context.DialogService.ShowAsync<AddEditCompanyDialog>("Edit Company", parameters));
         
         provider.WaitForElement(".mud-dialog");
         

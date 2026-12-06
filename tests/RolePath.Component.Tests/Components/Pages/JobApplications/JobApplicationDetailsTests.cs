@@ -27,7 +27,7 @@ public class JobApplicationDetailsTests
         var pending = new TaskCompletionSource<JobApplicationResponse>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        context.ApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
+        context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(pending.Task);
 
         var page = context.Render<JobApplicationDetails>(parameters => 
@@ -52,7 +52,7 @@ public class JobApplicationDetailsTests
         
         var application = ApplicationTestData.CreateResponse(jobTitle: "Platform Engineer");
         
-        context.ApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
+        context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(application));
         
         var page =  context.Render<JobApplicationDetails>(parameters => parameters.Add(p => p.Id, application.Id));
@@ -73,7 +73,7 @@ public class JobApplicationDetailsTests
         
         var application = ApplicationTestData.CreateResponse("Platform Engineer");
         
-        context.ApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
+        context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(
                 _ => Task.FromException<JobApplicationResponse>(new HttpRequestException("Connection refused")),
                 _ => Task.FromResult(application));
@@ -99,7 +99,7 @@ public class JobApplicationDetailsTests
             page.FindAll(".mud-alert").Should().BeEmpty();
         });
         
-        await context.ApplicationApiClient.Received(2).GetByIdAsync(application.Id, Arg.Any<CancellationToken>());
+        await context.JobApplicationApiClient.Received(2).GetByIdAsync(application.Id, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public class JobApplicationDetailsTests
 
         var application = ApplicationTestData.CreateResponse("Platform Engineer");
 
-        context.ApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
+        context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiException(HttpStatusCode.NotFound, ApiErrorCodes.JobApplicationNotFound, null, null));
         
         var page = context.Render<JobApplicationDetails>(parameters 
@@ -135,7 +135,7 @@ public class JobApplicationDetailsTests
         
         var application = ApplicationTestData.CreateResponse("Platform Engineer");
         
-        context.ApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
+        context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiException(HttpStatusCode.InternalServerError, ApiErrorCodes.UnexpectedError, null, traceId));
         
         var page = context.Render<JobApplicationDetails>(parameters => 

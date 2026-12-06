@@ -23,13 +23,12 @@ public class DeleteCompanyDialogTests
     public async Task WhenOpened_DisplaysCompanyName()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
+        
         var company = CompanyTestData.CreateResponse();
 
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
-        await OpenDialogAsync(provider, dialogService, company.Id, company.Name);
+        await OpenDialogAsync(provider, context.DialogService, company.Id, company.Name);
         
         provider.WaitForAssertion(() =>
         {
@@ -48,15 +47,14 @@ public class DeleteCompanyDialogTests
     public async Task WhenDeleteSucceeds_ClosesDialogWithSuccess()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
         
         var company = CompanyTestData.CreateResponse();
         
         context.CompanyApiClient.DeleteAsync(company.Id).Returns(Task.CompletedTask);
         
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
         
-        var dialogReference = await OpenDialogAsync(provider,  dialogService, company.Id, company.Name);
+        var dialogReference = await OpenDialogAsync(provider, context.DialogService, company.Id, company.Name);
 
         var deleteButton = provider.FindAll(".mud-dialog-actions button")
             .Single(b => b.TextContent.Trim() == "Delete");
@@ -95,15 +93,14 @@ public class DeleteCompanyDialogTests
     public async Task WhenApiReturnsError_DisplaysAppropriateMessage(HttpStatusCode statusCode, string? code, string message)
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
         
         var company = CompanyTestData.CreateResponse();
         
         context.CompanyApiClient.DeleteAsync(company.Id).ThrowsAsync(new ApiException(statusCode, code, null, null));
         
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
         
-        var dialogReference = await OpenDialogAsync(provider, dialogService, company.Id, company.Name);
+        var dialogReference = await OpenDialogAsync(provider, context.DialogService, company.Id, company.Name);
 
         var deleteButton = provider.FindAll(".mud-dialog-actions button").Single(b => b.TextContent.Trim() == "Delete");
         
@@ -125,15 +122,14 @@ public class DeleteCompanyDialogTests
     public async Task WhenApiFails_DialogStaysOpen()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
         
         var company = CompanyTestData.CreateResponse();
         
         context.CompanyApiClient.DeleteAsync(company.Id).ThrowsAsync(new HttpRequestException("Connection refused"));
         
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
-        var dialogReference = await OpenDialogAsync(provider, dialogService, company.Id, company.Name);
+        var dialogReference = await OpenDialogAsync(provider, context.DialogService, company.Id, company.Name);
         
         var deleteButton = provider.FindAll(".mud-dialog-actions button").Single(b => b.TextContent.Trim() == "Delete");
         await deleteButton.ClickAsync();
@@ -152,13 +148,12 @@ public class DeleteCompanyDialogTests
     public async Task WhenCancelled_ClosesWithoutDeleting()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
         
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
         
         var company = CompanyTestData.CreateResponse();
         
-        var dialogReference = await OpenDialogAsync(provider, dialogService, company.Id, company.Name);
+        var dialogReference = await OpenDialogAsync(provider, context.DialogService, company.Id, company.Name);
         
         var cancelButton = provider.FindAll(".mud-dialog-actions button").Single(b => b.TextContent.Trim() == "Cancel");
         
@@ -176,15 +171,13 @@ public class DeleteCompanyDialogTests
     public async Task WhenCompanyHasApplications_StaysOpenAndShowsMessage()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-        
         var company = CompanyTestData.CreateResponse();
         
         context.CompanyApiClient
             .DeleteAsync(company.Id, Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiException(HttpStatusCode.Conflict, ApiErrorCodes.CompanyHasApplications, null, null));
         
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
         var parameters = new DialogParameters<DeleteCompanyDialog>
         {
@@ -193,7 +186,7 @@ public class DeleteCompanyDialogTests
         };
         
         var dialogReference = await provider.InvokeAsync(() => 
-            dialogService.ShowAsync<DeleteCompanyDialog>("Delete Company", parameters));
+            context.DialogService.ShowAsync<DeleteCompanyDialog>("Delete Company", parameters));
 
         provider.WaitForElement(".mud-dialog");
         
@@ -217,8 +210,7 @@ public class DeleteCompanyDialogTests
     public async Task WhenFieldErrorExists_FieldAndBannerErrorMessagesAreShown()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
+        
         var company = CompanyTestData.CreateResponse();
 
         context.CompanyApiClient
@@ -230,7 +222,7 @@ public class DeleteCompanyDialogTests
                     ["WebsiteUrl"] = ["Website URL must be a valid absolute HTTP or HTTPS URL."],
                 }));
 
-        var provider =  context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
         var parameters = new DialogParameters<DeleteCompanyDialog>
         {
@@ -238,7 +230,7 @@ public class DeleteCompanyDialogTests
             { x => x.CompanyName, company.Name }
         };
         
-        await provider.InvokeAsync(() => dialogService.ShowAsync<DeleteCompanyDialog>("Delete Company", parameters));
+        await provider.InvokeAsync(() => context.DialogService.ShowAsync<DeleteCompanyDialog>("Delete Company", parameters));
         
         provider.WaitForElement(".mud-dialog");
         

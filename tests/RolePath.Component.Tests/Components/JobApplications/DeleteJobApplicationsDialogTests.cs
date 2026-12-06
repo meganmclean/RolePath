@@ -18,11 +18,10 @@ public class DeleteJobApplicationsDialogTests
     public async Task Delete_WhenApiFails_StaysOpenAndShowsMessage()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
+        
         var application = ApplicationTestData.CreateResponse();
 
-        context.ApplicationApiClient
+        context.JobApplicationApiClient
             .DeleteAsync(application.Id, Arg.Any<CancellationToken>())
             .ThrowsAsync(new HttpRequestException("Connection refused"));
 
@@ -34,7 +33,7 @@ public class DeleteJobApplicationsDialogTests
         };
         
         var dialogReference = await provider.InvokeAsync(
-            () => dialogService.ShowAsync<DeleteJobApplicationDialog>("Delete Application", parameters));
+            () => context.DialogService.ShowAsync<DeleteJobApplicationDialog>("Delete Application", parameters));
 
         provider.WaitForElement(".mud-dialog");
 
@@ -50,18 +49,17 @@ public class DeleteJobApplicationsDialogTests
             dialogReference.Result.IsCompleted.Should().BeFalse("the dialog stays open so the user can retry");
         });
         
-        await context.ApplicationApiClient.Received(1).DeleteAsync(application.Id, Arg.Any<CancellationToken>());
+        await context.JobApplicationApiClient.Received(1).DeleteAsync(application.Id, Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task Delete_WhenSucceeds_ClosesWithOk()
     {
         await using var  context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
         
         var application = ApplicationTestData.CreateResponse();
 
-        context.ApplicationApiClient.DeleteAsync(application.Id, Arg.Any<CancellationToken>())
+        context.JobApplicationApiClient.DeleteAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
         
         var provider = context.Render<MudDialogProvider>();
@@ -72,7 +70,7 @@ public class DeleteJobApplicationsDialogTests
         };
 
         var dialogReference = await provider.InvokeAsync(() =>
-            dialogService.ShowAsync<DeleteJobApplicationDialog>("Delete Application", parameters));
+            context.DialogService.ShowAsync<DeleteJobApplicationDialog>("Delete Application", parameters));
         
         provider.WaitForElement(".mud-dialog");
 
