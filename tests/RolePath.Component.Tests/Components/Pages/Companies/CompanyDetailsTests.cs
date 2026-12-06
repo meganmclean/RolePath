@@ -68,7 +68,7 @@ public class CompanyDetailsTests
 
         page.FindComponents<MudProgressCircular>().Should().BeEmpty();
         
-        var retryButton = page.FindAll("button").Single(b => b.TextContent.Trim() == "Try Again");
+        var retryButton = page.FindAll("button").Single(b => b.TextContent.Trim() == "Try again");
 
         await retryButton.ClickAsync();
         

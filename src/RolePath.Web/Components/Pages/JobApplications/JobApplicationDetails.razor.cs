@@ -147,7 +147,7 @@ public partial class JobApplicationDetails : ComponentBase
         return $"{currency} {range} {application.SalaryPeriod}".Trim();
     }
 
-    private async Task ReloadFromErrorState()
+    private async Task ReloadFromErrorStateAsync()
     {
         _state = PageState.Loading;
         await GetApplicationAsync();

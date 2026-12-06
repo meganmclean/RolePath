@@ -46,7 +46,7 @@ public class JobApplicationDetailsTests
     }
 
     [Fact]
-    public async Task WhenLoading_DetailsAreShown()
+    public async Task WhenLoading_ShowsDetails()
     {
         await using var context = new ComponentTestContext();
         
@@ -89,7 +89,7 @@ public class JobApplicationDetailsTests
 
         page.FindComponents<MudProgressCircular>().Should().BeEmpty();
         
-        var retryButton = page.FindAll("button").Single(b => b.TextContent.Trim() == "Try Again");
+        var retryButton = page.FindAll("button").Single(b => b.TextContent.Trim() == "Try again");
 
         await retryButton.ClickAsync();
         

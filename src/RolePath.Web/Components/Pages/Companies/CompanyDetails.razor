@@ -16,18 +16,16 @@
     @switch (_state)
     {
         case PageState.Error:
-            <MudStack Justify="Justify.SpaceBetween">
                 <MudAlert Severity="Severity.Error"
                           Icon="@Icons.Material.Outlined.Error"
                           Variant="Variant.Outlined"
                           Class="mb-4">
                     @ErrorMessage
                     
-                    <MudButton OnClick="ReloadFromErrorState" Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small">
-                        Try Again
+                    <MudButton OnClick="ReloadFromErrorStateAsync" Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small">
+                        Try again
                     </MudButton>
                 </MudAlert>
-            </MudStack>
             break;
         case PageState.Loading:
             <MudProgressCircular Color="Color.Secondary" Indeterminate="true"/>

@@ -36,12 +36,12 @@ public partial class CompanyDetails : ComponentBase
 
     protected override async Task OnParametersSetAsync()
     {
-        await GetCompaniesAsync();
+        await GetCompanyAsync();
     }
 
-    private async Task GetCompaniesAsync()
+    private async Task GetCompanyAsync()
     {
-        ErrorMessage = string.Empty;
+        ErrorMessage = null;
 
         var result = await ApiCallRunner.RunAsync(
             () => ApiClient.GetByIdAsync(Id),
@@ -64,10 +64,10 @@ public partial class CompanyDetails : ComponentBase
         _state = PageState.Loaded;
     }
 
-    private async Task ReloadFromErrorState()
+    private async Task ReloadFromErrorStateAsync()
     {
         _state = PageState.Loading;
-        await GetCompaniesAsync();
+        await GetCompanyAsync();
     }
     
     private async Task OpenEditDialogAsync()
@@ -78,7 +78,7 @@ public partial class CompanyDetails : ComponentBase
         };
 
         if (await DialogService.ShowAndWaitAsync("Edit Company", parameters))
-            await GetCompaniesAsync();
+            await GetCompanyAsync();
     }
 
     private async Task OpenDeleteDialogAsync()
