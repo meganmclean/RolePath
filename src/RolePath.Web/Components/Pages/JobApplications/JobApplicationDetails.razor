@@ -9,7 +9,7 @@
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
 
-    <MudLink Href="/applications"
+    <MudLink Href="@AppRoutes.Applications"
              Typo="Typo.body2">
         <MudIcon Icon="@Icons.Material.Filled.ArrowBack"
                  Size="Size.Small"/>
@@ -19,12 +19,18 @@
     @switch (_state)
     {
         case PageState.Error:
-            <MudAlert Severity="Severity.Error"
-                      Icon="@Icons.Material.Filled.Error"
-                      Variant="Variant.Outlined"
-                      Class="mb-4">
-                @ErrorMessage
-            </MudAlert>
+            <MudStack Justify="Justify.SpaceBetween">
+                <MudAlert Severity="Severity.Error"
+                          Icon="@Icons.Material.Outlined.Error"
+                          Variant="Variant.Outlined"
+                          Class="mb-4">
+                    @ErrorMessage
+                    
+                    <MudButton OnClick="ReloadFromErrorState" Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small">
+                        Try Again
+                    </MudButton>
+                </MudAlert>
+            </MudStack>
             break;
         case PageState.Loading:
             <MudProgressCircular Color="Color.Secondary" Indeterminate="true"/>
@@ -228,7 +234,5 @@
                 </MudItem>
             </MudGrid>
             break;
-        default:
-            throw new ArgumentOutOfRangeException();
     }
 </MudContainer> 

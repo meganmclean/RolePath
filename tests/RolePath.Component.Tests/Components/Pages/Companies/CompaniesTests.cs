@@ -17,12 +17,12 @@ using RolePath.Web.Components.Companies;
 
 namespace RolePath.Component.Tests.Components.Pages.Companies;
 
-public class CompaniesPageTests
+public class CompaniesTests
 {
     [Fact]
     public async Task WhenCompaniesExist_DisplaysCompanies()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var companies = new[]
         {
@@ -48,7 +48,7 @@ public class CompaniesPageTests
     [Fact]
     public async Task WhenNoCompaniesExist_DisplaysEmptyStateMessage()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var apiClient = Substitute.For<ICompanyApiClient>();
 
@@ -65,7 +65,7 @@ public class CompaniesPageTests
     [Fact]
     public async Task WhenApiFails_DisplaysErrorMessageAndTryAgain()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var apiClient = Substitute.For<ICompanyApiClient>();
 
@@ -94,7 +94,7 @@ public class CompaniesPageTests
             CompanyTestData.CreateResponse()
         };
 
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var apiClient = Substitute.For<ICompanyApiClient>();
 
@@ -128,7 +128,7 @@ public class CompaniesPageTests
     [Fact]
     public async Task WhenLoadingCompanies_DisplaysLoadingIndicator()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var pendingRequest = new TaskCompletionSource<IReadOnlyList<CompanyResponse>>(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -159,7 +159,7 @@ public class CompaniesPageTests
     [Fact]
     public async Task WhenAddCompanyDialogSucceeds_RefreshesCompanies()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var company = CompanyTestData.CreateResponse();
 
@@ -212,7 +212,7 @@ public class CompaniesPageTests
     [Fact]
     public async Task WhenAddCompanyDialogIsCancelled_DoesNotRefreshCompanies()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var company = CompanyTestData.CreateResponse();
 
@@ -259,7 +259,7 @@ public class CompaniesPageTests
     [Fact]
     public async Task WhenEditCompanyDialogSucceeds_RefreshesCompanies()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var original = CompanyTestData.CreateResponse();
 
@@ -322,7 +322,7 @@ public class CompaniesPageTests
     [Fact]
     public async Task WhenDeleteCompanyDialogSucceeds_RefreshesCompanies()
     {
-        await using var context = DataGridPageContext.Create();
+        await using var context = new ComponentTestContext();
 
         var apiClient = Substitute.For<ICompanyApiClient>();
 

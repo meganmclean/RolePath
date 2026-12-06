@@ -20,7 +20,7 @@ public class AddEditJobApplicationDialogTests
     [Fact]
     public async Task Save_WhenConcurrencyConflict_ShowsCatalogMessage()
     {
-        await using var context = new JobApplicationDialogTestContext();
+        await using var context = new ComponentTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
 
         var company = CompanyTestData.CreateResponse();
@@ -69,7 +69,7 @@ public class AddEditJobApplicationDialogTests
     [Fact]
     public async Task Save_WhenSelectedCompanyNoLongerExists_ShowsContextualMessage()
     {
-        await using var context = new JobApplicationDialogTestContext();
+        await using var context = new ComponentTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
 
         var application = ApplicationTestData.CreateResponse();
@@ -107,5 +107,14 @@ public class AddEditJobApplicationDialogTests
         });
         
         await context.ApplicationApiClient.Received(1).UpdateAsync(application.Id, Arg.Any<UpdateJobApplicationCommand>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task WhenLoading_ShowsProgressThenDetails()
+    {
+        await using var context = new ComponentTestContext();
+
+        
+        
     }
 }

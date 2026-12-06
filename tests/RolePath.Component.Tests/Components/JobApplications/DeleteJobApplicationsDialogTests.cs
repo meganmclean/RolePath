@@ -17,7 +17,7 @@ public class DeleteJobApplicationsDialogTests
     [Fact]
     public async Task Delete_WhenApiFails_StaysOpenAndShowsMessage()
     {
-        await using var context = new JobApplicationDialogTestContext();
+        await using var context = new ComponentTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
 
         var application = ApplicationTestData.CreateResponse();
@@ -56,7 +56,7 @@ public class DeleteJobApplicationsDialogTests
     [Fact]
     public async Task Delete_WhenSucceeds_ClosesWithOk()
     {
-        await using var  context = new JobApplicationDialogTestContext();
+        await using var  context = new ComponentTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
         
         var application = ApplicationTestData.CreateResponse();

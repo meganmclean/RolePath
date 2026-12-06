@@ -46,18 +46,21 @@ public partial class JobApplicationDetails : ComponentBase
 
     private async Task GetApplicationAsync()
     {
-        ErrorMessage = string.Empty;
+        ErrorMessage = null;
 
         var result = await ApiCallRunner.RunAsync(
             () => ApiClient.GetByIdAsync(Id),
             DefaultError);
 
-        if (result.ErrorCode == ApiErrorCodes.NotFound) 
+        if (result.ErrorCode == ApiErrorCodes.JobApplicationNotFound)
+        {
             NavigationManager.NotFound();
+            return;
+        }
         
         if (!result.Succeeded)
         {
-            ErrorMessage = result.ErrorMessage ?? DefaultError;
+            ErrorMessage = result.ErrorMessage;
             _state = PageState.Error;
             return;
         }
@@ -142,5 +145,11 @@ public partial class JobApplicationDetails : ComponentBase
         };
 
         return $"{currency} {range} {application.SalaryPeriod}".Trim();
+    }
+
+    private async Task ReloadFromErrorState()
+    {
+        _state = PageState.Loading;
+        await GetApplicationAsync();
     }
 }

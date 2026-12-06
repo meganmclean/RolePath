@@ -36,10 +36,10 @@ public partial class CompanyDetails : ComponentBase
 
     protected override async Task OnParametersSetAsync()
     {
-        await GetApplicationAsync();
+        await GetCompaniesAsync();
     }
 
-    private async Task GetApplicationAsync()
+    private async Task GetCompaniesAsync()
     {
         ErrorMessage = string.Empty;
 
@@ -47,8 +47,11 @@ public partial class CompanyDetails : ComponentBase
             () => ApiClient.GetByIdAsync(Id),
             DefaultError);
 
-        if (result.ErrorCode == ApiErrorCodes.NotFound)
+        if (result.ErrorCode == ApiErrorCodes.CompanyNotFound)
+        {
             NavigationManager.NotFound();
+            return;
+        }
 
         if (!result.Succeeded)
         {
@@ -61,6 +64,12 @@ public partial class CompanyDetails : ComponentBase
         _state = PageState.Loaded;
     }
 
+    private async Task ReloadFromErrorState()
+    {
+        _state = PageState.Loading;
+        await GetCompaniesAsync();
+    }
+    
     private async Task OpenEditDialogAsync()
     {
         var parameters = new DialogParameters<AddEditCompanyDialog>
@@ -69,7 +78,7 @@ public partial class CompanyDetails : ComponentBase
         };
 
         if (await DialogService.ShowAndWaitAsync("Edit Company", parameters))
-            await GetApplicationAsync();
+            await GetCompaniesAsync();
     }
 
     private async Task OpenDeleteDialogAsync()

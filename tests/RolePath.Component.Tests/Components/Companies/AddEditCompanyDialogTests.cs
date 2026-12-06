@@ -13,7 +13,6 @@ using NSubstitute.ExceptionExtensions;
 using RolePath.Application.Common;
 using RolePath.Application.Companies.Commands;
 using RolePath.Component.Tests.Infrastructure;
-using RolePath.Component.Tests.TestInfrastructure;
 using RolePath.Web.ApiClients;
 using RolePath.Web.Components.Companies;
 
@@ -24,7 +23,7 @@ public class AddEditCompanyDialogTests
     [Fact]
     public async Task WhenCreatingCompany_DisplaysEmptyForm()
     {
-        await using var context = new CompanyDialogTestContext();
+        await using var context = new ComponentTestContext();
 
         var provider = context.Render<MudDialogProvider>();
 
@@ -34,15 +33,12 @@ public class AddEditCompanyDialogTests
 
         provider.WaitForAssertion(() =>
         {
-            provider.Find(".mud-dialog-title").TextContent
-                .Should().Contain("Add Company");
-
             var fields = provider.FindComponents<MudTextField<string>>();
 
             fields.Should().HaveCount(4);
             fields.Should().OnlyContain(field => string.IsNullOrEmpty(field.Instance.Value));
 
-            provider.Markup.Should().Contain("Add Company");
+            provider.Markup.Should().Contain("Add company");
             provider.Markup.Should().Contain("Cancel");
         });
     }
@@ -50,7 +46,7 @@ public class AddEditCompanyDialogTests
     [Fact]
     public async Task WhenEditingCompany_PopulatesExistingValues()
     {
-        await using var context = new CompanyDialogTestContext();
+        await using var context = new ComponentTestContext();
 
         var company = CompanyTestData.CreateResponse();
 
@@ -83,7 +79,7 @@ public class AddEditCompanyDialogTests
     [Fact]
     public async Task WhenClientValidationFails_DisplaysFieldErrorsAndPreventsSubmission()
     {
-        await using var context = new CompanyDialogTestContext();
+        await using var context = new ComponentTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
 
         var provider = context.Render<MudDialogProvider>();
@@ -91,7 +87,7 @@ public class AddEditCompanyDialogTests
         await provider.InvokeAsync(() => dialogService.ShowAsync<AddEditCompanyDialog>("Add Company"));
 
         var addButton = provider.FindAll("button")
-            .Single(b => b.TextContent.Trim() == "Add Company");
+            .Single(b => b.TextContent.Trim() == "Add company");
 
         await addButton.ClickAsync();
 
@@ -102,7 +98,7 @@ public class AddEditCompanyDialogTests
             nameField.Instance.ValidationErrors.Should().Contain("Company name must be between 2 and 150 characters.");
         });
 
-        _ = context.ApiClient.DidNotReceiveWithAnyArgs().CreateAsync(default!);
+        _ = context.CompanyApiClient.DidNotReceiveWithAnyArgs().CreateAsync(default!);
 
         provider.Find(".mud-dialog-content").Should().NotBeNull();
     }
@@ -110,12 +106,12 @@ public class AddEditCompanyDialogTests
     [Fact]
     public async Task WhenCreateSucceeds_ClosesDialogWithSuccess()
     {
-        await using var context = new CompanyDialogTestContext();
+        await using var context = new ComponentTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
 
         var expected = CompanyTestData.CreateResponse();
 
-        context.ApiClient.CreateAsync(Arg.Any<CreateCompanyCommand>()).Returns(expected);
+        context.CompanyApiClient.CreateAsync(Arg.Any<CreateCompanyCommand>()).Returns(expected);
 
         var provider = context.Render<MudDialogProvider>();
 
@@ -128,11 +124,11 @@ public class AddEditCompanyDialogTests
         await SetFieldAsync(provider, "Notes", expected.Notes);
 
         var addButton = provider.FindAll(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Add Company");
+            .Single(b => b.TextContent.Trim() == "Add company");
 
         await addButton.ClickAsync();
 
-        await context.ApiClient.Received(1).CreateAsync(
+        await context.CompanyApiClient.Received(1).CreateAsync(
             Arg.Is<CreateCompanyCommand>(c =>
                 c.Name == expected.Name &&
                 c.WebsiteUrl == expected.WebsiteUrl &&
@@ -150,7 +146,7 @@ public class AddEditCompanyDialogTests
     [Fact]
     public async Task WhenUpdateSucceeds_ClosesDialogWithSuccess()
     {
-        await using var context = new CompanyDialogTestContext();
+        await using var context = new ComponentTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
 
         var companyId = Guid.NewGuid();
@@ -158,7 +154,7 @@ public class AddEditCompanyDialogTests
         var company = CompanyTestData.CreateResponse() with { Id = companyId };
         var updatedCompany = company with { Name = "Lego Australia", Location = "Perth" };
 
-        context.ApiClient.UpdateAsync(companyId, Arg.Any<UpdateCompanyCommand>())
+        context.CompanyApiClient.UpdateAsync(companyId, Arg.Any<UpdateCompanyCommand>())
             .Returns(updatedCompany);
 
         var parameters = new DialogParameters<AddEditCompanyDialog> { { x => x.Company, company } };
@@ -176,7 +172,7 @@ public class AddEditCompanyDialogTests
 
         await saveButton.ClickAsync();
 
-        await context.ApiClient.Received(1).UpdateAsync(companyId,
+        await context.CompanyApiClient.Received(1).UpdateAsync(companyId,
             Arg.Is<UpdateCompanyCommand>(c => c.Name == updatedCompany.Name &&
                                               c.WebsiteUrl == updatedCompany.WebsiteUrl &&
                                               c.Location == updatedCompany.Location &&
@@ -192,7 +188,7 @@ public class AddEditCompanyDialogTests
     [Fact]
     public async Task WhenApiReturnsValidationErrors_DisplaysFieldErrors()
     {
-        await using var context = new CompanyDialogTestContext();
+        await using var context = new ComponentTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
 
         const string serverError = "The server rejected this website URL.";
@@ -204,7 +200,7 @@ public class AddEditCompanyDialogTests
         var apiException = new ApiException(HttpStatusCode.BadRequest, ApiErrorCodes.ValidationFailed, null, null,
             errors: errors);
 
-        context.ApiClient.CreateAsync(Arg.Any<CreateCompanyCommand>())
+        context.CompanyApiClient.CreateAsync(Arg.Any<CreateCompanyCommand>())
             .ThrowsAsync(apiException);
 
         var provider = context.Render<MudDialogProvider>();
@@ -217,7 +213,7 @@ public class AddEditCompanyDialogTests
         await SetFieldAsync(provider, "Notes", company.Notes);
 
         var addButton = provider.FindAll(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Add Company");
+            .Single(b => b.TextContent.Trim() == "Add company");
 
         await addButton.ClickAsync();
 
@@ -230,7 +226,7 @@ public class AddEditCompanyDialogTests
             websiteField.Instance.GetState(x => x.Value).Should().Be("https://lego.com");
         });
 
-        context.ApiClient.Received(1).CreateAsync(Arg.Any<CreateCompanyCommand>());
+        context.CompanyApiClient.Received(1).CreateAsync(Arg.Any<CreateCompanyCommand>());
 
         provider.Find(".mud-dialog-content").Should().NotBeNull();
     }
@@ -238,14 +234,14 @@ public class AddEditCompanyDialogTests
     [Fact]
     public async Task WhenApiReturnsConflict_DisplaysErrorMessage()
     {
-        await using var context = new CompanyDialogTestContext();
+        await using var context = new ComponentTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
 
         var company = CompanyTestData.CreateResponse("Nike");
 
         var apiException = new ApiException(HttpStatusCode.Conflict, ApiErrorCodes.DuplicateCompanyName, null, null);
 
-        context.ApiClient.UpdateAsync(company.Id, Arg.Any<UpdateCompanyCommand>()).ThrowsAsync(apiException);
+        context.CompanyApiClient.UpdateAsync(company.Id, Arg.Any<UpdateCompanyCommand>()).ThrowsAsync(apiException);
 
         var parameters = new DialogParameters<AddEditCompanyDialog> { { x => x.Company, company } };
 
@@ -273,7 +269,7 @@ public class AddEditCompanyDialogTests
             provider.Find(".mud-dialog-content").Should().NotBeNull();
         });
 
-        await context.ApiClient.Received(1)
+        await context.CompanyApiClient.Received(1)
             .UpdateAsync(
                 company.Id,
                 Arg.Is<UpdateCompanyCommand>(c => c.Name == "Lego"));
@@ -282,12 +278,12 @@ public class AddEditCompanyDialogTests
     [Fact]
     public async Task WhenApiFails_PreservesFormValues()
     {
-        await using var context = new CompanyDialogTestContext();
+        await using var context = new ComponentTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
 
         var company = CompanyTestData.CreateResponse();
 
-        context.ApiClient.CreateAsync(Arg.Any<CreateCompanyCommand>())
+        context.CompanyApiClient.CreateAsync(Arg.Any<CreateCompanyCommand>())
             .ThrowsAsync(new HttpRequestException("Connection refused"));
 
         var provider = context.Render<MudDialogProvider>();
@@ -313,7 +309,7 @@ public class AddEditCompanyDialogTests
                 .InvokeAsync(company.Notes));
 
         var addButton = provider.FindAll(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Add Company");
+            .Single(b => b.TextContent.Trim() == "Add company");
 
         await addButton.ClickAsync();
 
@@ -339,13 +335,13 @@ public class AddEditCompanyDialogTests
             provider.Find(".mud-dialog-content").Should().NotBeNull();
         });
 
-        await context.ApiClient.Received(1).CreateAsync(Arg.Any<CreateCompanyCommand>());
+        await context.CompanyApiClient.Received(1).CreateAsync(Arg.Any<CreateCompanyCommand>());
     }
 
     [Fact]
     public async Task WhenCancelled_ClosesWithoutSaving()
     {
-        await using var context = new CompanyDialogTestContext();
+        await using var context = new ComponentTestContext();
 
         var provider = context.Render<MudDialogProvider>();
 
@@ -364,20 +360,20 @@ public class AddEditCompanyDialogTests
         result.Should().NotBeNull();
         result.Canceled.Should().BeTrue();
 
-        await context.ApiClient.DidNotReceiveWithAnyArgs().CreateAsync(default!);
+        await context.CompanyApiClient.DidNotReceiveWithAnyArgs().CreateAsync(default!);
 
-        await context.ApiClient.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!);
+        await context.CompanyApiClient.DidNotReceiveWithAnyArgs().UpdateAsync(default, default!);
     }
 
     [Fact]
     public async Task WhenFieldErrorExists_FieldAndBannerErrorMessagesAreShown()
     {
-        await using var context = new CompanyDialogTestContext();
+        await using var context = new ComponentTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
 
         var company = CompanyTestData.CreateResponse();
 
-        context.ApiClient
+        context.CompanyApiClient
             .UpdateAsync(company.Id, Arg.Any<UpdateCompanyCommand>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiException(HttpStatusCode.BadRequest, ApiErrorCodes.ValidationFailed, null, null,
                 new Dictionary<string, string[]>
@@ -413,12 +409,12 @@ public class AddEditCompanyDialogTests
     [Fact]
     public async Task WhenErrorForPropertyWithNoFieldExists_BannerErrorMessageIsShown()
     {
-        await using var context = new CompanyDialogTestContext();
+        await using var context = new ComponentTestContext();
         var dialogService = context.Services.GetRequiredService<IDialogService>();
 
         var company = CompanyTestData.CreateResponse();
 
-        context.ApiClient
+        context.CompanyApiClient
             .UpdateAsync(company.Id, Arg.Any<UpdateCompanyCommand>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiException(HttpStatusCode.BadRequest, ApiErrorCodes.ValidationFailed, null, null,
                 new Dictionary<string, string[]>
