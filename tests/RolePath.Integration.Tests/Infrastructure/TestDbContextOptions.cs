@@ -7,7 +7,7 @@ using RolePath.Infrastructure.Persistence;
 
 namespace RolePath.Integration.Tests.Infrastructure;
 
-public class TestDbContextOptions
+internal static class TestDbContextOptions
 {
     private static readonly IServiceProvider ApplicationServices = new ServiceCollection()
         .AddIdentityStoreOptions()

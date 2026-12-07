@@ -1,6 +1,6 @@
 ﻿namespace RolePath.UnitTests.Infrastructure;
 
-public sealed class FakeHttpMessageHandler : HttpMessageHandler
+internal sealed class FakeHttpMessageHandler : HttpMessageHandler
 {
     private readonly Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> _handler;
 

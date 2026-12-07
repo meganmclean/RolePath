@@ -12,7 +12,7 @@ namespace RolePath.UnitTests.Infrastructure;
 /// Building blocks for typed API client tests. An HttpClient backed by a fake
 /// handler, and a request factory for a signed in test user.
 /// </summary>
-public static class ApiClientTestFactory
+internal static class ApiClientTestFactory
 {
     public const string TestUserId = "test-user-id";
     public const string TestToken = "test-jwt-token";

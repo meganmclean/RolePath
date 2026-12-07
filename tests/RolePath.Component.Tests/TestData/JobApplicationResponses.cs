@@ -4,7 +4,7 @@ using RolePath.Domain.Enums;
 
 namespace RolePath.Component.Tests.TestData;
 
-public class JobApplicationResponses
+internal static class JobApplicationResponses
 {
     public static JobApplicationResponse Create(
         string jobTitle = "Software Developer", 

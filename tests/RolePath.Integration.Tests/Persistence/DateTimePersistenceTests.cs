@@ -1,8 +1,9 @@
 ﻿using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using RolePath.Integration.Tests.Infrastructure;
 using RolePath.Tests.Shared.TestData;
 
-namespace RolePath.Integration.Tests.Infrastructure.Persistence;
+namespace RolePath.Integration.Tests.Persistence;
 
 public class DateTimePersistenceTests
 {

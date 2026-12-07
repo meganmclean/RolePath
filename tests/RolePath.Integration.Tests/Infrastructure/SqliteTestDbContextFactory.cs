@@ -2,11 +2,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using RolePath.Infrastructure.Persistence;
-using RolePath.Integration.Tests.Infrastructure.Persistence;
 
 namespace RolePath.Integration.Tests.Infrastructure;
 
-public class SqliteTestDbContextFactory : IAsyncDisposable
+internal sealed class SqliteTestDbContextFactory : IAsyncDisposable
 {
     private readonly SqliteConnection _connection;
 

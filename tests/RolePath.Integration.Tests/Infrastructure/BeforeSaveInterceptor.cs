@@ -8,7 +8,7 @@ namespace RolePath.Integration.Tests.Infrastructure;
 /// Lets a test commit a competing change in the gap between a service's
 /// pre-check and its SaveChanges, i.e. a deterministic race.
 /// </summary>
-public sealed class BeforeSaveInterceptor(Func<CancellationToken, Task> beforeSave)
+internal sealed class BeforeSaveInterceptor(Func<CancellationToken, Task> beforeSave)
     : SaveChangesInterceptor
 {
     public bool HasRun { get; private set; }

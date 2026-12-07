@@ -3,7 +3,7 @@ using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Validation;
 using RolePath.Tests.Shared;
 using RolePath.Tests.Shared.TestData;
-using RolePath.UnitTests.Helpers;
+using RolePath.UnitTests.Infrastructure;
 
 namespace RolePath.UnitTests.Application.Companies.Validation;
 
