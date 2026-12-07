@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using System.Net;
+﻿using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -13,7 +12,6 @@ using RolePath.Application.JobApplications.Responses;
 using RolePath.Component.Tests.Infrastructure;
 using RolePath.Component.Tests.TestData;
 using RolePath.Web.ApiClients;
-using RolePath.Web.Components.Companies;
 using RolePath.Web.Components.JobApplications;
 
 namespace RolePath.Component.Tests.Components.JobApplications;
@@ -39,11 +37,7 @@ public class AddEditJobApplicationDialogTests
 
         var dialogReference = await OpenDialogAsync(provider, application);
 
-        provider.WaitForElement(".mud-dialog");
-
-        var jobTitle = provider.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == "Job title");
-
-        await provider.InvokeAsync(() => jobTitle.Instance.ValueChanged.InvokeAsync("Senior Developer"));
+        await provider.SetTextFieldAsync("Job title", "Senior Developer");
 
         var saveButton = provider.DialogButton("Save changes");
 
@@ -54,7 +48,7 @@ public class AddEditJobApplicationDialogTests
             provider.Find(".mud-alert").TextContent.Should()
                 .Contain(ApiErrorMessages.ForCode(ApiErrorCodes.ConcurrencyConflict));
 
-            dialogReference.Result.IsCompleted.Should().BeFalse("the user should be able to reload and retry");
+            dialogReference.Result.IsCompleted.Should().BeFalse();
         });
 
         await context.JobApplicationApiClient.Received(1).UpdateAsync(application.Id,
@@ -75,16 +69,9 @@ public class AddEditJobApplicationDialogTests
         
         var provider = context.RenderDialogProvider();
 
-        var parameters = new DialogParameters<AddEditJobApplicationDialog>()
-        {
-            { x => x.Application, application },
-        };
-
         await OpenDialogAsync(provider, application);
         
-        var jobTitle = provider.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == "Job title");
-
-        await provider.InvokeAsync(() => jobTitle.Instance.ValueChanged.InvokeAsync("Senior Developer"));
+        await provider.SetTextFieldAsync("Job title", "Senior Developer");
         
         var saveButton = provider.DialogButton("Save changes");
         

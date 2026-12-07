@@ -18,14 +18,13 @@ internal static class DialogTestExtensions
         var dialogReference = await provider.InvokeAsync(() =>
             dialogService.ShowAsync<TDialog>(title, parameters ?? new DialogParameters<TDialog>()));
         
-        provider.WaitForElement(".mud-dialog");
-
         return dialogReference;
     }
 
     public static IElement DialogButton(this IRenderedComponent<MudDialogProvider> provider, string text)
     {
         var buttons = provider.FindAll(".mud-dialog-actions button");
+        
         var matches = buttons
                 .Where(b => b.TextContent.Trim() == text)
                 .ToList();
@@ -37,23 +36,29 @@ internal static class DialogTestExtensions
         
         throw new InvalidOperationException($"Expected one dialog button '{text}' but found {matches.Count}. Buttons present: {found}");
     }
-
-    public static async Task SetTextFieldAsync(this IRenderedComponent<MudDialogProvider> provider, string label,
-        string? value)
+    
+    public static IRenderedComponent<MudTextField<string>> TextField(this IRenderedComponent<MudDialogProvider> provider, string label)
     {
         var fields = provider.FindComponents<MudTextField<string>>();
+        
         var matches = fields
             .Where(f => f.Instance.Label == label)
             .ToList();
 
         if (matches.Count == 1)
-        {
-            await provider.InvokeAsync(() => matches[0].Instance.ValueChanged.InvokeAsync(value));
-            return;
-        }
+            return matches[0];
         
         var found = string.Join(", ", fields.Select(f => $"'{f.Instance.Label}'"));
         
         throw new InvalidOperationException($"Expected one text field with label '{label}' but found {matches.Count}. Fields present: {found}");
+    }
+    
+
+    public static Task SetTextFieldAsync(this IRenderedComponent<MudDialogProvider> provider, string label,
+        string? value)
+    {
+        var field = TextField(provider, label);
+
+        return provider.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync(value));
     }
 }
