@@ -1,4 +1,4 @@
-﻿using System.Linq;
+﻿using System;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,6 +7,7 @@ using MudBlazor;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using RolePath.Component.Tests.Infrastructure;
+using RolePath.Component.Tests.TestData;
 using RolePath.Web.ApiClients;
 using RolePath.Web.Components.JobApplications;
 
@@ -18,28 +19,18 @@ public class DeleteJobApplicationsDialogTests
     public async Task Delete_WhenApiFails_StaysOpenAndShowsMessage()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
+        
+        var application = JobApplicationResponses.Create();
 
-        var application = ApplicationTestData.CreateResponse();
-
-        context.ApplicationApiClient
+        context.JobApplicationApiClient
             .DeleteAsync(application.Id, Arg.Any<CancellationToken>())
             .ThrowsAsync(new HttpRequestException("Connection refused"));
 
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
         
-        var parameters = new DialogParameters<DeleteJobApplicationDialog>
-        {
-            {x => x.ApplicationId, application.Id},
-        };
-        
-        var dialogReference = await provider.InvokeAsync(
-            () => dialogService.ShowAsync<DeleteJobApplicationDialog>("Delete Application", parameters));
+        var dialogReference = await OpenDialogAsync(provider, application.Id);
 
-        provider.WaitForElement(".mud-dialog");
-
-        var deleteButton = provider.FindAll(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Delete");
+        var deleteButton = provider.DialogButton("Delete");
         
         await deleteButton.ClickAsync();
         
@@ -50,34 +41,29 @@ public class DeleteJobApplicationsDialogTests
             dialogReference.Result.IsCompleted.Should().BeFalse("the dialog stays open so the user can retry");
         });
         
-        await context.ApplicationApiClient.Received(1).DeleteAsync(application.Id, Arg.Any<CancellationToken>());
+        await context.JobApplicationApiClient.Received(1).DeleteAsync(application.Id, Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task Delete_WhenSucceeds_ClosesWithOk()
     {
         await using var  context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
         
-        var application = ApplicationTestData.CreateResponse();
+        var application = JobApplicationResponses.Create();
 
-        context.ApplicationApiClient.DeleteAsync(application.Id, Arg.Any<CancellationToken>())
+        context.JobApplicationApiClient.DeleteAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
         
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
         var parameters = new DialogParameters<DeleteJobApplicationDialog>
         {
             { x => x.ApplicationId, application.Id },
         };
 
-        var dialogReference = await provider.InvokeAsync(() =>
-            dialogService.ShowAsync<DeleteJobApplicationDialog>("Delete Application", parameters));
+        var dialogReference = await OpenDialogAsync(provider, application.Id);
         
-        provider.WaitForElement(".mud-dialog");
-
-        var deleteButton = provider.FindAll(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Delete");
+        var deleteButton = provider.DialogButton("Delete");
         
         await deleteButton.ClickAsync();
         
@@ -86,4 +72,12 @@ public class DeleteJobApplicationsDialogTests
             dialogReference.Result.IsCompletedSuccessfully.Should().BeTrue();
         });
     }
+    
+    private static Task<IDialogReference> OpenDialogAsync(
+        IRenderedComponent<MudDialogProvider> provider, Guid applicationId)
+        => provider.OpenDialogAsync("Delete Job Application",
+            new DialogParameters<DeleteJobApplicationDialog>
+            {
+                { x => x.ApplicationId, applicationId}
+            });
 }

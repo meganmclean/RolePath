@@ -1,5 +1,8 @@
-﻿using FluentValidation;
+﻿using System.Threading.Tasks;
+using FluentValidation;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging.Abstractions;
+using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
 using RolePath.Application.Companies.Commands;
@@ -15,18 +18,40 @@ namespace RolePath.Component.Tests.Infrastructure;
 public class ComponentTestContext : BunitContext
 {
     public ICompanyApiClient CompanyApiClient { get; } = Substitute.For<ICompanyApiClient>();
-    public IJobApplicationApiClient ApplicationApiClient { get; } = Substitute.For<IJobApplicationApiClient>();
+    public IJobApplicationApiClient JobApplicationApiClient { get; } = Substitute.For<IJobApplicationApiClient>();
 
+    public IRenderedComponent<MudDialogProvider> RenderDialogProvider() => Render<MudDialogProvider>();
+    
+    
     public ComponentTestContext()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddMudServices();
         Services.AddSingleton(CompanyApiClient);
-        Services.AddSingleton(ApplicationApiClient);
+        Services.AddSingleton(JobApplicationApiClient);
         Services.AddSingleton<IApiCallRunner>(new ApiCallRunner(NullLoggerFactory.Instance));
-        Services.AddSingleton<IValidator<CreateCompanyCommand>>(new CreateCompanyCommandValidator());
-        Services.AddSingleton<IValidator<UpdateCompanyCommand>>(new UpdateCompanyCommandValidator());
+        
+        Services.AddSingleton<IValidator<CreateCompanyCommand>, CreateCompanyCommandValidator>();
+        Services.AddSingleton<IValidator<UpdateCompanyCommand>, UpdateCompanyCommandValidator>();
         Services.AddSingleton<IValidator<CreateJobApplicationCommand>, CreateJobApplicationCommandValidator>();
         Services.AddSingleton<IValidator<UpdateJobApplicationCommand>, UpdateJobApplicationCommandValidator>();
+    }
+    
+    public IDialogService StubDialogResult<TDialog>(DialogResult result) where TDialog : IComponent
+    {
+        var reference = Substitute.For<IDialogReference>();
+        reference.Result.Returns(Task.FromResult<DialogResult?>(result));
+
+        var dialogService = Substitute.For<IDialogService>();
+
+        dialogService.ShowAsync<TDialog>(Arg.Any<string?>())
+            .Returns(Task.FromResult(reference));
+
+        dialogService.ShowAsync<TDialog>(Arg.Any<string?>(), Arg.Any<DialogParameters>())
+            .Returns(Task.FromResult(reference));
+
+        Services.AddSingleton(dialogService);
+
+        return dialogService;
     }
 }

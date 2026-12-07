@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using System.Net;
+﻿using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -9,7 +8,9 @@ using NSubstitute.ExceptionExtensions;
 using RolePath.Application.Common;
 using RolePath.Application.Companies.Queries;
 using RolePath.Application.JobApplications.Commands;
+using RolePath.Application.JobApplications.Responses;
 using RolePath.Component.Tests.Infrastructure;
+using RolePath.Component.Tests.TestData;
 using RolePath.Web.ApiClients;
 using RolePath.Web.Components.JobApplications;
 
@@ -21,36 +22,24 @@ public class AddEditJobApplicationDialogTests
     public async Task Save_WhenConcurrencyConflict_ShowsCatalogMessage()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
-
-        var company = CompanyTestData.CreateResponse();
-        var application = ApplicationTestData.CreateResponse() with { CompanyId = company.Id };
+        
+        var company = CompanyResponses.Create();
+        var application = JobApplicationResponses.Create() with { CompanyId = company.Id };
 
         context.CompanyApiClient.GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>())
             .Returns([company]);
 
-        context.ApplicationApiClient
+        context.JobApplicationApiClient
             .UpdateAsync(application.Id, Arg.Any<UpdateJobApplicationCommand>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiException(HttpStatusCode.Conflict, ApiErrorCodes.ConcurrencyConflict, null, null));
 
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
-        var parameters = new DialogParameters<AddEditJobApplicationsDialog>()
-        {
-            { x => x.Application, application },
-        };
+        var dialogReference = await OpenDialogAsync(provider, application);
 
-        var dialogReference = await provider.InvokeAsync(() =>
-            dialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit application", parameters));
+        await provider.SetTextFieldAsync("Job title", "Senior Developer");
 
-        provider.WaitForElement(".mud-dialog");
-
-        var jobTitle = provider.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == "Job title");
-
-        await provider.InvokeAsync(() => jobTitle.Instance.ValueChanged.InvokeAsync("Senior Developer"));
-
-        var saveButton = provider.FindAll<MudDialogProvider>(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Save changes");
+        var saveButton = provider.DialogButton("Save changes");
 
         await saveButton.ClickAsync();
 
@@ -59,10 +48,10 @@ public class AddEditJobApplicationDialogTests
             provider.Find(".mud-alert").TextContent.Should()
                 .Contain(ApiErrorMessages.ForCode(ApiErrorCodes.ConcurrencyConflict));
 
-            dialogReference.Result.IsCompleted.Should().BeFalse("the user should be able to reload and retry");
+            dialogReference.Result.IsCompleted.Should().BeFalse();
         });
 
-        await context.ApplicationApiClient.Received(1).UpdateAsync(application.Id,
+        await context.JobApplicationApiClient.Received(1).UpdateAsync(application.Id,
             Arg.Any<UpdateJobApplicationCommand>(), Arg.Any<CancellationToken>());
     }
 
@@ -70,33 +59,21 @@ public class AddEditJobApplicationDialogTests
     public async Task Save_WhenSelectedCompanyNoLongerExists_ShowsContextualMessage()
     {
         await using var context = new ComponentTestContext();
-        var dialogService = context.Services.GetRequiredService<IDialogService>();
+        
+        var application = JobApplicationResponses.Create();
 
-        var application = ApplicationTestData.CreateResponse();
-
-        context.ApplicationApiClient
+        context.JobApplicationApiClient
             .UpdateAsync(application.Id, Arg.Any<UpdateJobApplicationCommand>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiException(HttpStatusCode.NotFound, ApiErrorCodes.CompanyNotFound,
                 ApiErrorCodes.CompanyNotFound, null));
         
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
-        var parameters = new DialogParameters<AddEditJobApplicationsDialog>()
-        {
-            { x => x.Application, application },
-        };
-
-        _ = provider.InvokeAsync(() =>
-            dialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit application", parameters));
+        await OpenDialogAsync(provider, application);
         
-        provider.WaitForElement(".mud-dialog");
+        await provider.SetTextFieldAsync("Job title", "Senior Developer");
         
-        var jobTitle = provider.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == "Job title");
-
-        await provider.InvokeAsync(() => jobTitle.Instance.ValueChanged.InvokeAsync("Senior Developer"));
-        
-        var saveButton = provider.FindAll<MudDialogProvider>(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Save changes");
+        var saveButton = provider.DialogButton("Save changes");
         
         await saveButton.ClickAsync();
         
@@ -106,15 +83,13 @@ public class AddEditJobApplicationDialogTests
                 .Contain("The selected company no longer exists. Choose another company and try again.");
         });
         
-        await context.ApplicationApiClient.Received(1).UpdateAsync(application.Id, Arg.Any<UpdateJobApplicationCommand>(), Arg.Any<CancellationToken>());
+        await context.JobApplicationApiClient.Received(1).UpdateAsync(application.Id, Arg.Any<UpdateJobApplicationCommand>(), Arg.Any<CancellationToken>());
     }
-
-    [Fact]
-    public async Task WhenLoading_ShowsProgressThenDetails()
-    {
-        await using var context = new ComponentTestContext();
-
-        
-        
-    }
+    
+    private static Task<IDialogReference> OpenDialogAsync(
+        IRenderedComponent<MudDialogProvider> provider, JobApplicationResponse? application = null)
+        => application is null
+            ? provider.OpenDialogAsync<AddEditJobApplicationDialog>("Add Job Application")
+            : provider.OpenDialogAsync("Edit Job Application",
+                new DialogParameters<AddEditJobApplicationDialog> { { x => x.Application, application } });
 }

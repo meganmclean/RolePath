@@ -61,7 +61,7 @@ public partial class Companies : DataGridPageBase, IDisposable
             { x => x.Company, company }
         };
         
-        if(await DialogService.ShowAndWaitAsync<AddEditCompanyDialog>("Edit Company", parameters))
+        if(await DialogService.ShowAndWaitAsync("Edit Company", parameters))
             await LoadCompaniesAsync();
         
     }
@@ -74,7 +74,7 @@ public partial class Companies : DataGridPageBase, IDisposable
             { x => x.CompanyName, company.Name }
         };
 
-        if(await DialogService.ShowAndWaitAsync<DeleteCompanyDialog>("Delete Company", parameters))
+        if(await DialogService.ShowAndWaitAsync("Delete Company", parameters))
             await LoadCompaniesAsync();
     }
    
@@ -90,6 +90,4 @@ public partial class Companies : DataGridPageBase, IDisposable
         _loadCts?.Cancel();
         _loadCts?.Dispose();
     }
-
-    
 }

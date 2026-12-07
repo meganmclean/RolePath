@@ -242,7 +242,7 @@ public class CompanyServiceTests
     }
 
     [Fact]
-    public async Task UpdateAsync_WhenCompanyBelongsToAnotherUser_ShouldThrowCompnayNotFound()
+    public async Task UpdateAsync_WhenCompanyBelongsToAnotherUser_ShouldThrowCompanyNotFound()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
@@ -431,7 +431,7 @@ public class CompanyServiceTests
             async _ => await context.SeedAsync(TestCompany.Create(user.Id, "Nike")));
 
         var exception = await race.ActAsync(service => service.CreateAsync(
-            CompanyCommands.ValidCreate(),
+            CompanyCommands.ValidCreate() with {Name = "Nike"},
             user.Id));
 
         exception.Should().BeOfType<DuplicateCompanyNameException>();

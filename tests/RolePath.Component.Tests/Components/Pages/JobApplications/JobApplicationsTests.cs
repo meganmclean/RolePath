@@ -11,6 +11,7 @@ using RolePath.Application.Common.Pagination;
 using RolePath.Application.JobApplications.Queries;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Component.Tests.Infrastructure;
+using RolePath.Component.Tests.TestData;
 using RolePath.Domain.Enums;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.JobApplications;
@@ -27,17 +28,13 @@ public class JobApplicationsTests
 
         var applications = new[]
         {
-            ApplicationTestData.CreateResponse(jobTitle: "Developer", companyName: "Nike")
+            JobApplicationResponses.Create(jobTitle: "Developer", companyName: "Nike")
         };
 
-        var apiClient = Substitute.For<IJobApplicationApiClient>();
-
-        apiClient.GetPagedAsync(
+        context.JobApplicationApiClient.GetPagedAsync(
                 Arg.Any<JobApplicationQuery>(),
                 Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new PagedResult<JobApplicationResponse>(applications, 1, 20, 1)));
-
-        context.Services.AddSingleton(apiClient);
 
         var page = context.Render<Web.Components.Pages.JobApplications.JobApplications>();
 
@@ -53,12 +50,8 @@ public class JobApplicationsTests
     {
         await using var context = new ComponentTestContext();
 
-        var apiClient = Substitute.For<IJobApplicationApiClient>();
-        
-        apiClient.GetPagedAsync(Arg.Any<JobApplicationQuery>(), Arg.Any<CancellationToken>())
+        context.JobApplicationApiClient.GetPagedAsync(Arg.Any<JobApplicationQuery>(), Arg.Any<CancellationToken>())
             .Returns(new PagedResult<JobApplicationResponse>(new List<JobApplicationResponse>(), 1, 20, 0));
-        
-        context.Services.AddSingleton(apiClient);
         
         var page = context.Render<Web.Components.Pages.JobApplications.JobApplications>();
 
@@ -73,15 +66,11 @@ public class JobApplicationsTests
     {
         await using var context = new ComponentTestContext();
 
-        var apiClient = Substitute.For<IJobApplicationApiClient>();
-
-        apiClient.GetPagedAsync(
+        context.JobApplicationApiClient.GetPagedAsync(
                 Arg.Any<JobApplicationQuery>(),
                 Arg.Any<CancellationToken>())
             .Returns(Task.FromException<PagedResult<JobApplicationResponse>>(
                 new HttpRequestException("Connection refused")));
-
-        context.Services.AddSingleton(apiClient);
 
         var page = context.Render<Web.Components.Pages.JobApplications.JobApplications>();
 
@@ -100,14 +89,10 @@ public class JobApplicationsTests
     {
         await using var context = new ComponentTestContext();
 
-        var apiClient = Substitute.For<IJobApplicationApiClient>();
-
-        apiClient.GetPagedAsync(
+        context.JobApplicationApiClient.GetPagedAsync(
                 Arg.Any<JobApplicationQuery>(),
                 Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new PagedResult<JobApplicationResponse>([], 1, 20, 0)));
-
-        context.Services.AddSingleton(apiClient);
 
         var page = context.Render<Web.Components.Pages.JobApplications.JobApplications>();
 
@@ -115,7 +100,7 @@ public class JobApplicationsTests
 
         await page.WaitForAssertionAsync(() =>
         {
-            apiClient.Received().GetPagedAsync(
+            context.JobApplicationApiClient.Received().GetPagedAsync(
                 Arg.Is<JobApplicationQuery>(q => q.Search == "Developer"),
                 Arg.Any<CancellationToken>());
         });
@@ -126,14 +111,10 @@ public class JobApplicationsTests
     {
         await using var context = new ComponentTestContext();
 
-        var apiClient = Substitute.For<IJobApplicationApiClient>();
-
-        apiClient.GetPagedAsync(
+        context.JobApplicationApiClient.GetPagedAsync(
                 Arg.Any<JobApplicationQuery>(),
                 Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new PagedResult<JobApplicationResponse>([], 1, 20, 0)));
-
-        context.Services.AddSingleton(apiClient);
 
         var provider = context.Render<MudPopoverProvider>();
 
@@ -150,7 +131,7 @@ public class JobApplicationsTests
 
         page.WaitForAssertionAsync(() =>
         {
-            apiClient.Received().GetPagedAsync(
+            context.JobApplicationApiClient.Received().GetPagedAsync(
                 Arg.Is<JobApplicationQuery>(q =>
                     q.Statuses != null
                     && q.Statuses.Count == 2
@@ -173,14 +154,10 @@ public class JobApplicationsTests
     {
         await using var context = new ComponentTestContext();
 
-        var apiClient = Substitute.For<IJobApplicationApiClient>();
-
-        apiClient.GetPagedAsync(
+        context.JobApplicationApiClient.GetPagedAsync(
                 Arg.Any<JobApplicationQuery>(),
                 Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new PagedResult<JobApplicationResponse>([], 1, 20, 0)));
-
-        context.Services.AddSingleton(apiClient);
 
         var provider = context.Render<MudPopoverProvider>();
 
@@ -198,7 +175,7 @@ public class JobApplicationsTests
             .Click();
 
         page.WaitForAssertion(() =>
-            apiClient.Received().GetPagedAsync(
+            context.JobApplicationApiClient.Received().GetPagedAsync(
                 Arg.Is<JobApplicationQuery>(q => q.Archived == expected),
                 Arg.Any<CancellationToken>()));
     }
@@ -208,13 +185,11 @@ public class JobApplicationsTests
     {
         await using var context = new ComponentTestContext();
 
-        var apiClient = Substitute.For<IJobApplicationApiClient>();
+        var application = JobApplicationResponses.Create("Software Engineer");
 
-        var application = ApplicationTestData.CreateResponse("Software Engineer");
+        var otherApplication = JobApplicationResponses.Create("DevOps Engineer");
 
-        var otherApplication = ApplicationTestData.CreateResponse("DevOps Engineer");
-
-        apiClient.GetPagedAsync(Arg.Any<JobApplicationQuery>(), Arg.Any<CancellationToken>())
+        context.JobApplicationApiClient.GetPagedAsync(Arg.Any<JobApplicationQuery>(), Arg.Any<CancellationToken>())
             .Returns(
                 Task.FromResult(new PagedResult<JobApplicationResponse>(
                         new List<JobApplicationResponse>(
@@ -223,12 +198,10 @@ public class JobApplicationsTests
                         new List<JobApplicationResponse>(
                             [otherApplication]), 1, 20, 1)));
 
-        apiClient.DeleteAsync(
+        context.JobApplicationApiClient.DeleteAsync(
                 application.Id,
                 Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
-
-        context.Services.AddSingleton(apiClient);
 
         var popoverProvider = context.Render<MudPopoverProvider>();
         var dialogProvider = context.Render<MudDialogProvider>();
@@ -292,11 +265,11 @@ public class JobApplicationsTests
                 .Contain(r => r.TextContent.Contains("DevOps Engineer"));
         }, timeout: TimeSpan.FromSeconds(3));
 
-        await apiClient.Received(1).DeleteAsync(
+        await context.JobApplicationApiClient.Received(1).DeleteAsync(
             application.Id,
             Arg.Any<CancellationToken>());
         
-        await apiClient.Received(2).GetPagedAsync(
+        await context.JobApplicationApiClient.Received(2).GetPagedAsync(
             Arg.Any<JobApplicationQuery>(), 
             Arg.Any<CancellationToken>());
     }
