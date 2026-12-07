@@ -1,4 +1,6 @@
-﻿using FluentValidation;
+﻿using System.Threading.Tasks;
+using FluentValidation;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging.Abstractions;
 using MudBlazor;
 using MudBlazor.Services;
@@ -34,5 +36,23 @@ public class ComponentTestContext : BunitContext
         Services.AddSingleton<IValidator<UpdateCompanyCommand>, UpdateCompanyCommandValidator>();
         Services.AddSingleton<IValidator<CreateJobApplicationCommand>, CreateJobApplicationCommandValidator>();
         Services.AddSingleton<IValidator<UpdateJobApplicationCommand>, UpdateJobApplicationCommandValidator>();
+    }
+    
+    public IDialogService StubDialogResult<TDialog>(DialogResult result) where TDialog : IComponent
+    {
+        var reference = Substitute.For<IDialogReference>();
+        reference.Result.Returns(Task.FromResult<DialogResult?>(result));
+
+        var dialogService = Substitute.For<IDialogService>();
+
+        dialogService.ShowAsync<TDialog>(Arg.Any<string?>())
+            .Returns(Task.FromResult(reference));
+
+        dialogService.ShowAsync<TDialog>(Arg.Any<string?>(), Arg.Any<DialogParameters>())
+            .Returns(Task.FromResult(reference));
+
+        Services.AddSingleton(dialogService);
+
+        return dialogService;
     }
 }

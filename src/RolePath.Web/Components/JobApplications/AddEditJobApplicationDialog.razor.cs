@@ -15,7 +15,7 @@ using RolePath.Web.Components.Shared;
 
 namespace RolePath.Web.Components.JobApplications;
 
-public partial class AddEditJobApplicationsDialog : FormDialogBase
+public partial class AddEditJobApplicationDialog : FormDialogBase
 {
     private static readonly string[] Currencies = ["AUD", "USD", "EUR", "GBP", "NZD", "CAD"];
     
@@ -102,9 +102,9 @@ public partial class AddEditJobApplicationsDialog : FormDialogBase
                ?? (id == _model!.CompanyId ? _model.CompanyName : null);
     }
 
-    private async Task AddCompanyAsync()
+    private async Task OpenAddCompanyAsync()
     {
-        var dialog = await DialogService.ShowAsync<AddEditCompanyDialog>();
+        var dialog = await DialogService.ShowAsync<AddEditCompanyDialog>("Add Company");
         
         var result = await dialog.Result;
 

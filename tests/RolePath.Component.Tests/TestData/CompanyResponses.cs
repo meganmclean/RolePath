@@ -1,14 +1,11 @@
 ﻿using System;
-using RolePath.Application.Companies.Queries;
 using RolePath.Application.Companies.Responses;
 
-namespace RolePath.Component.Tests.Infrastructure;
+namespace RolePath.Component.Tests.TestData;
 
-public static class CompanyTestData
+internal static class CompanyResponses
 {
-    public static CompanyQuery CreateQuery(string? search = null) => new(search);
-    
-    public static CompanyResponse CreateResponse(
+    public static CompanyResponse Create(
         string name = "Lego",
         string? websiteUrl = "https://lego.com",
         string? location = "Sydney",

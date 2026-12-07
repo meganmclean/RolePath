@@ -11,6 +11,7 @@ using RolePath.Application.Common.Pagination;
 using RolePath.Application.JobApplications.Queries;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Component.Tests.Infrastructure;
+using RolePath.Component.Tests.TestData;
 using RolePath.Domain.Enums;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.JobApplications;
@@ -27,7 +28,7 @@ public class JobApplicationsTests
 
         var applications = new[]
         {
-            ApplicationTestData.CreateResponse(jobTitle: "Developer", companyName: "Nike")
+            JobApplicationResponses.Create(jobTitle: "Developer", companyName: "Nike")
         };
 
         context.JobApplicationApiClient.GetPagedAsync(
@@ -184,9 +185,9 @@ public class JobApplicationsTests
     {
         await using var context = new ComponentTestContext();
 
-        var application = ApplicationTestData.CreateResponse("Software Engineer");
+        var application = JobApplicationResponses.Create("Software Engineer");
 
-        var otherApplication = ApplicationTestData.CreateResponse("DevOps Engineer");
+        var otherApplication = JobApplicationResponses.Create("DevOps Engineer");
 
         context.JobApplicationApiClient.GetPagedAsync(Arg.Any<JobApplicationQuery>(), Arg.Any<CancellationToken>())
             .Returns(

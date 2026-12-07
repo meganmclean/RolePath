@@ -10,6 +10,7 @@ using NSubstitute.ExceptionExtensions;
 using RolePath.Application.Common;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Component.Tests.Infrastructure;
+using RolePath.Component.Tests.TestData;
 using RolePath.Web.ApiClients;
 using RolePath.Web.Components.Pages.JobApplications;
 
@@ -22,7 +23,7 @@ public class JobApplicationDetailsTests
     {
         await using var context = new ComponentTestContext();
 
-        var application = ApplicationTestData.CreateResponse(jobTitle: "Platform Engineer");
+        var application = JobApplicationResponses.Create(jobTitle: "Platform Engineer");
 
         var pending = new TaskCompletionSource<JobApplicationResponse>(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -50,7 +51,7 @@ public class JobApplicationDetailsTests
     {
         await using var context = new ComponentTestContext();
         
-        var application = ApplicationTestData.CreateResponse(jobTitle: "Platform Engineer");
+        var application = JobApplicationResponses.Create(jobTitle: "Platform Engineer");
         
         context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(application));
@@ -71,7 +72,7 @@ public class JobApplicationDetailsTests
     {
         await using var context = new ComponentTestContext();
         
-        var application = ApplicationTestData.CreateResponse("Platform Engineer");
+        var application = JobApplicationResponses.Create("Platform Engineer");
         
         context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(
@@ -112,7 +113,7 @@ public class JobApplicationDetailsTests
         var notFoundCalled = false;
         navManager.OnNotFound += (_, _) => notFoundCalled = true;
 
-        var application = ApplicationTestData.CreateResponse("Platform Engineer");
+        var application = JobApplicationResponses.Create("Platform Engineer");
 
         context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiException(HttpStatusCode.NotFound, ApiErrorCodes.JobApplicationNotFound, null, null));
@@ -133,7 +134,7 @@ public class JobApplicationDetailsTests
         
         await using var context = new ComponentTestContext();
         
-        var application = ApplicationTestData.CreateResponse("Platform Engineer");
+        var application = JobApplicationResponses.Create("Platform Engineer");
         
         context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiException(HttpStatusCode.InternalServerError, ApiErrorCodes.UnexpectedError, null, traceId));

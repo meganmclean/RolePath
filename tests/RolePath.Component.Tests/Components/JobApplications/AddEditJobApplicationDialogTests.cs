@@ -9,8 +9,11 @@ using NSubstitute.ExceptionExtensions;
 using RolePath.Application.Common;
 using RolePath.Application.Companies.Queries;
 using RolePath.Application.JobApplications.Commands;
+using RolePath.Application.JobApplications.Responses;
 using RolePath.Component.Tests.Infrastructure;
+using RolePath.Component.Tests.TestData;
 using RolePath.Web.ApiClients;
+using RolePath.Web.Components.Companies;
 using RolePath.Web.Components.JobApplications;
 
 namespace RolePath.Component.Tests.Components.JobApplications;
@@ -22,8 +25,8 @@ public class AddEditJobApplicationDialogTests
     {
         await using var context = new ComponentTestContext();
         
-        var company = CompanyTestData.CreateResponse();
-        var application = ApplicationTestData.CreateResponse() with { CompanyId = company.Id };
+        var company = CompanyResponses.Create();
+        var application = JobApplicationResponses.Create() with { CompanyId = company.Id };
 
         context.CompanyApiClient.GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>())
             .Returns([company]);
@@ -34,12 +37,7 @@ public class AddEditJobApplicationDialogTests
 
         var provider = context.RenderDialogProvider();
 
-        var parameters = new DialogParameters<AddEditJobApplicationsDialog>
-        {
-            { x => x.Application, application },
-        };
-
-        var dialogReference = await provider.OpenDialogAsync("Edit Application", parameters);
+        var dialogReference = await OpenDialogAsync(provider, application);
 
         provider.WaitForElement(".mud-dialog");
 
@@ -68,7 +66,7 @@ public class AddEditJobApplicationDialogTests
     {
         await using var context = new ComponentTestContext();
         
-        var application = ApplicationTestData.CreateResponse();
+        var application = JobApplicationResponses.Create();
 
         context.JobApplicationApiClient
             .UpdateAsync(application.Id, Arg.Any<UpdateJobApplicationCommand>(), Arg.Any<CancellationToken>())
@@ -77,12 +75,12 @@ public class AddEditJobApplicationDialogTests
         
         var provider = context.RenderDialogProvider();
 
-        var parameters = new DialogParameters<AddEditJobApplicationsDialog>()
+        var parameters = new DialogParameters<AddEditJobApplicationDialog>()
         {
             { x => x.Application, application },
         };
 
-        await provider.OpenDialogAsync("Edit Application", parameters);
+        await OpenDialogAsync(provider, application);
         
         var jobTitle = provider.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == "Job title");
 
@@ -100,4 +98,11 @@ public class AddEditJobApplicationDialogTests
         
         await context.JobApplicationApiClient.Received(1).UpdateAsync(application.Id, Arg.Any<UpdateJobApplicationCommand>(), Arg.Any<CancellationToken>());
     }
+    
+    private static Task<IDialogReference> OpenDialogAsync(
+        IRenderedComponent<MudDialogProvider> provider, JobApplicationResponse? application = null)
+        => application is null
+            ? provider.OpenDialogAsync<AddEditJobApplicationDialog>("Add Job Application")
+            : provider.OpenDialogAsync("Edit Job Application",
+                new DialogParameters<AddEditJobApplicationDialog> { { x => x.Application, application } });
 }

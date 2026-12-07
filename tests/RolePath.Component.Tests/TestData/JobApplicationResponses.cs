@@ -2,11 +2,11 @@
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Domain.Enums;
 
-namespace RolePath.Component.Tests.Infrastructure;
+namespace RolePath.Component.Tests.TestData;
 
-public class ApplicationTestData
+public class JobApplicationResponses
 {
-    public static JobApplicationResponse CreateResponse(
+    public static JobApplicationResponse Create(
         string jobTitle = "Software Developer", 
         string companyName = "Lego", 
         ApplicationStatus status = ApplicationStatus.Interested,

@@ -10,6 +10,7 @@ using NSubstitute.ExceptionExtensions;
 using RolePath.Application.Common;
 using RolePath.Application.Companies.Responses;
 using RolePath.Component.Tests.Infrastructure;
+using RolePath.Component.Tests.TestData;
 using RolePath.Web.ApiClients;
 using RolePath.Web.Components.Pages.Companies;
 
@@ -22,9 +23,9 @@ public class CompanyDetailsTests
     {
         await using var context = new ComponentTestContext();
 
-        var application = CompanyTestData.CreateResponse(name: "Lego");
+        var application = CompanyResponses.Create(name: "Lego");
 
-        var pending = new TaskCompletionSource<CompanyResponse>(
+        var pending = new TaskCompletionSource<Application.Companies.Responses.CompanyResponse>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
         context.CompanyApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
@@ -50,11 +51,11 @@ public class CompanyDetailsTests
     {
         await using var context = new ComponentTestContext();
         
-        var company = CompanyTestData.CreateResponse();
+        var company = CompanyResponses.Create();
         
         context.CompanyApiClient.GetByIdAsync(company.Id, Arg.Any<CancellationToken>())
             .Returns(
-                _ => Task.FromException<CompanyResponse>(new HttpRequestException("Connection refused")),
+                _ => Task.FromException<Application.Companies.Responses.CompanyResponse>(new HttpRequestException("Connection refused")),
                 _ => Task.FromResult(company));
         
         var page = context.Render<CompanyDetails>(parameters => 
@@ -91,7 +92,7 @@ public class CompanyDetailsTests
         var notFoundCalled = false;
         navManager.OnNotFound += (_, _) => notFoundCalled = true;
 
-        var application = CompanyTestData.CreateResponse();
+        var application = CompanyResponses.Create();
 
         context.CompanyApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiException(HttpStatusCode.NotFound, ApiErrorCodes.CompanyNotFound, null, null));
@@ -112,7 +113,7 @@ public class CompanyDetailsTests
         
         await using var context = new ComponentTestContext();
         
-        var application = CompanyTestData.CreateResponse();
+        var application = CompanyResponses.Create();
         
         context.CompanyApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .ThrowsAsync(new ApiException(HttpStatusCode.InternalServerError, ApiErrorCodes.UnexpectedError, null, traceId));

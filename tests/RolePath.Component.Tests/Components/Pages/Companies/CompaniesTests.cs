@@ -11,6 +11,7 @@ using NSubstitute.ExceptionExtensions;
 using RolePath.Application.Companies.Queries;
 using RolePath.Application.Companies.Responses;
 using RolePath.Component.Tests.Infrastructure;
+using RolePath.Component.Tests.TestData;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.Components.Companies;
@@ -26,11 +27,11 @@ public class CompaniesTests
 
         var companies = new[]
         {
-            CompanyTestData.CreateResponse()
+            CompanyResponses.Create()
         };
 
-        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<CompanyResponse>>(companies));
+        context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>(companies));
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -46,12 +47,8 @@ public class CompaniesTests
     {
         await using var context = new ComponentTestContext();
 
-        var apiClient = Substitute.For<ICompanyApiClient>();
-
-        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<CompanyResponse>>([]));
-
-        context.Services.AddSingleton(apiClient);
+        context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([]));
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -63,7 +60,7 @@ public class CompaniesTests
     {
         await using var context = new ComponentTestContext();
 
-        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>())
+        context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new HttpRequestException("Connection refused"));
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
@@ -83,15 +80,15 @@ public class CompaniesTests
     {
         var companies = new[]
         {
-            CompanyTestData.CreateResponse()
+            CompanyResponses.Create()
         };
 
         await using var context = new ComponentTestContext();
 
-        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
-            _ => Task.FromException<IReadOnlyList<CompanyResponse>>(
+        context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>()).Returns(
+            _ => Task.FromException<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>(
                 new HttpRequestException("Connection refused")),
-            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>(companies));
+            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>(companies));
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -118,10 +115,10 @@ public class CompaniesTests
     {
         await using var context = new ComponentTestContext();
 
-        var pendingRequest = new TaskCompletionSource<IReadOnlyList<CompanyResponse>>(
+        var pendingRequest = new TaskCompletionSource<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(pendingRequest.Task);
+        context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>()).Returns(pendingRequest.Task);
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -145,27 +142,19 @@ public class CompaniesTests
     {
         await using var context = new ComponentTestContext();
 
-        var company = CompanyTestData.CreateResponse();
+        var company = CompanyResponses.Create();
 
-        var otherCompany = CompanyTestData.CreateResponse() with
+        var otherCompany = CompanyResponses.Create() with
         {
             Name = "Nike", WebsiteUrl = "https://nike.com", Location = "Perth"
         };
 
-        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
-            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company]),
-            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company, otherCompany])
+        context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>()).Returns(
+            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([company]),
+            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([company, otherCompany])
         );
 
-        var dialogReference = Substitute.For<IDialogReference>();
-
-        dialogReference.Result.Returns(Task.FromResult<DialogResult?>(DialogResult.Ok(true)));
-
-        var dialogService = Substitute.For<IDialogService>();
-
-        dialogService.ShowAsync<AddEditCompanyDialog>("Add Company").Returns(Task.FromResult(dialogReference));
-
-        context.Services.AddSingleton(dialogService);
+        var dialogService = context.StubDialogResult<AddEditCompanyDialog>(DialogResult.Ok(true));
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -194,20 +183,14 @@ public class CompaniesTests
     {
         await using var context = new ComponentTestContext();
 
-        var company = CompanyTestData.CreateResponse();
+        var company = CompanyResponses.Create();
 
-        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
-            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company]),
-            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company])
+        context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>()).Returns(
+            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([company]),
+            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([company])
         );
 
-        var dialogReference = Substitute.For<IDialogReference>();
-        dialogReference.Result.Returns(Task.FromResult<DialogResult?>(DialogResult.Cancel()));
-
-        var dialogService = Substitute.For<IDialogService>();
-        dialogService.ShowAsync<AddEditCompanyDialog>("Add Company").Returns(Task.FromResult(dialogReference));
-
-        context.Services.AddSingleton(dialogService);
+        context.StubDialogResult<AddEditCompanyDialog>(DialogResult.Cancel());
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -237,13 +220,13 @@ public class CompaniesTests
     {
         await using var context = new ComponentTestContext();
 
-        var original = CompanyTestData.CreateResponse();
+        var original = CompanyResponses.Create();
 
         var updated = original with { Name = "Lego Australia" };
 
-        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
-            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([original]),
-            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([updated]));
+        context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>()).Returns(
+            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([original]),
+            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([updated]));
 
         var popoverProvider = context.Render<MudPopoverProvider>();
         var dialogProvider = context.Render<MudDialogProvider>();
@@ -296,13 +279,13 @@ public class CompaniesTests
     {
         await using var context = new ComponentTestContext();
 
-        var company = CompanyTestData.CreateResponse("Lego");
+        var company = CompanyResponses.Create("Lego");
 
-        var otherCompany = CompanyTestData.CreateResponse("Nike");
+        var otherCompany = CompanyResponses.Create("Nike");
 
         context.CompanyApiClient.GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>()).Returns(
-            Task.FromResult<IReadOnlyList<CompanyResponse>>([company, otherCompany]),
-            Task.FromResult<IReadOnlyList<CompanyResponse>>([otherCompany]));
+            Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([company, otherCompany]),
+            Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([otherCompany]));
 
         context.CompanyApiClient.DeleteAsync(
                 company.Id,

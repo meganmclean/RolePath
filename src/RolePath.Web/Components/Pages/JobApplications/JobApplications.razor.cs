@@ -88,13 +88,13 @@ public partial class JobApplications : DataGridPageBase
 
     private async Task OpenAddDialogAsync()
     {
-        if (await DialogService.ShowAndWaitAsync<AddEditJobApplicationsDialog>("Add Job Application"))
+        if (await DialogService.ShowAndWaitAsync<AddEditJobApplicationDialog>("Add Job Application"))
             await ReloadAsync();
     }
 
     private async Task OpenEditDialogAsync(JobApplicationResponse application)
     {
-        var parameters = new DialogParameters<AddEditJobApplicationsDialog>
+        var parameters = new DialogParameters<AddEditJobApplicationDialog>
         {
             { x => x.Application, application }
         };

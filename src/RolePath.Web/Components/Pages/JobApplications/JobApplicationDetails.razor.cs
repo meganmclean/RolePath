@@ -113,7 +113,7 @@ public partial class JobApplicationDetails : ComponentBase
 
     private async Task OpenEditDialogAsync()
     {
-        var parameters = new DialogParameters<AddEditJobApplicationsDialog>
+        var parameters = new DialogParameters<AddEditJobApplicationDialog>
         {
             { x => x.Application, Application }
         };

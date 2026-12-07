@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,6 +8,7 @@ using MudBlazor;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using RolePath.Component.Tests.Infrastructure;
+using RolePath.Component.Tests.TestData;
 using RolePath.Web.ApiClients;
 using RolePath.Web.Components.JobApplications;
 
@@ -19,7 +21,7 @@ public class DeleteJobApplicationsDialogTests
     {
         await using var context = new ComponentTestContext();
         
-        var application = ApplicationTestData.CreateResponse();
+        var application = JobApplicationResponses.Create();
 
         context.JobApplicationApiClient
             .DeleteAsync(application.Id, Arg.Any<CancellationToken>())
@@ -27,12 +29,7 @@ public class DeleteJobApplicationsDialogTests
 
         var provider = context.Render<MudDialogProvider>();
         
-        var parameters = new DialogParameters<DeleteJobApplicationDialog>
-        {
-            {x => x.ApplicationId, application.Id},
-        };
-        
-        var dialogReference = await provider.OpenDialogAsync("Delete Application", parameters);
+        var dialogReference = await OpenDialogAsync(provider, application.Id);
 
         provider.WaitForElement(".mud-dialog");
 
@@ -55,7 +52,7 @@ public class DeleteJobApplicationsDialogTests
     {
         await using var  context = new ComponentTestContext();
         
-        var application = ApplicationTestData.CreateResponse();
+        var application = JobApplicationResponses.Create();
 
         context.JobApplicationApiClient.DeleteAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
@@ -67,7 +64,7 @@ public class DeleteJobApplicationsDialogTests
             { x => x.ApplicationId, application.Id },
         };
 
-        var dialogReference = await provider.OpenDialogAsync("Delete Application", parameters);
+        var dialogReference = await OpenDialogAsync(provider, application.Id);
         
         provider.WaitForElement(".mud-dialog");
 
@@ -80,4 +77,12 @@ public class DeleteJobApplicationsDialogTests
             dialogReference.Result.IsCompletedSuccessfully.Should().BeTrue();
         });
     }
+    
+    private static Task<IDialogReference> OpenDialogAsync(
+        IRenderedComponent<MudDialogProvider> provider, Guid applicationId)
+        => provider.OpenDialogAsync("Delete Job Application",
+            new DialogParameters<DeleteJobApplicationDialog>
+            {
+                { x => x.ApplicationId, applicationId}
+            });
 }
