@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -27,11 +26,9 @@ public class DeleteJobApplicationsDialogTests
             .DeleteAsync(application.Id, Arg.Any<CancellationToken>())
             .ThrowsAsync(new HttpRequestException("Connection refused"));
 
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
         
         var dialogReference = await OpenDialogAsync(provider, application.Id);
-
-        provider.WaitForElement(".mud-dialog");
 
         var deleteButton = provider.DialogButton("Delete");
         
@@ -57,7 +54,7 @@ public class DeleteJobApplicationsDialogTests
         context.JobApplicationApiClient.DeleteAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
         
-        var provider = context.Render<MudDialogProvider>();
+        var provider = context.RenderDialogProvider();
 
         var parameters = new DialogParameters<DeleteJobApplicationDialog>
         {
@@ -66,8 +63,6 @@ public class DeleteJobApplicationsDialogTests
 
         var dialogReference = await OpenDialogAsync(provider, application.Id);
         
-        provider.WaitForElement(".mud-dialog");
-
         var deleteButton = provider.DialogButton("Delete");
         
         await deleteButton.ClickAsync();

@@ -182,8 +182,6 @@ public class DeleteCompanyDialogTests
 
         var dialogReference = await OpenDialogAsync(provider, company.Id, company.Name);
 
-        provider.WaitForElement(".mud-dialog");
-
         var deleteButton = provider.DialogButton("Delete");
 
         await deleteButton.ClickAsync();
@@ -218,8 +216,6 @@ public class DeleteCompanyDialogTests
         var provider = context.RenderDialogProvider();
 
         await OpenDialogAsync(provider, company.Id, company.Name);
-
-        provider.WaitForElement(".mud-dialog");
 
         var deleteButton = provider.DialogButton("Delete");
 

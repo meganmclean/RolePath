@@ -20,7 +20,6 @@ public class ComponentTestContext : BunitContext
     public ICompanyApiClient CompanyApiClient { get; } = Substitute.For<ICompanyApiClient>();
     public IJobApplicationApiClient JobApplicationApiClient { get; } = Substitute.For<IJobApplicationApiClient>();
 
-    public IDialogService DialogService => Services.GetRequiredService<IDialogService>();
     public IRenderedComponent<MudDialogProvider> RenderDialogProvider() => Render<MudDialogProvider>();
     
     
