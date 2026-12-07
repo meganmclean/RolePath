@@ -29,12 +29,8 @@ public class CompaniesTests
             CompanyTestData.CreateResponse()
         };
 
-        var apiClient = Substitute.For<ICompanyApiClient>();
-
-        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>())
+        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<CompanyResponse>>(companies));
-
-        context.Services.AddSingleton(apiClient);
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -52,7 +48,7 @@ public class CompaniesTests
 
         var apiClient = Substitute.For<ICompanyApiClient>();
 
-        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>())
+        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<CompanyResponse>>([]));
 
         context.Services.AddSingleton(apiClient);
@@ -67,12 +63,8 @@ public class CompaniesTests
     {
         await using var context = new ComponentTestContext();
 
-        var apiClient = Substitute.For<ICompanyApiClient>();
-
-        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>())
+        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new HttpRequestException("Connection refused"));
-
-        context.Services.AddSingleton(apiClient);
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -96,14 +88,10 @@ public class CompaniesTests
 
         await using var context = new ComponentTestContext();
 
-        var apiClient = Substitute.For<ICompanyApiClient>();
-
-        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
+        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
             _ => Task.FromException<IReadOnlyList<CompanyResponse>>(
                 new HttpRequestException("Connection refused")),
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>(companies));
-
-        context.Services.AddSingleton(apiClient);
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -122,7 +110,7 @@ public class CompaniesTests
             page.Markup.Should().NotContain(ApiErrorMessages.ConnectionFailed);
         });
 
-        await apiClient.Received(2).GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>());
+        await context.CompanyApiClient.Received(2).GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -133,11 +121,7 @@ public class CompaniesTests
         var pendingRequest = new TaskCompletionSource<IReadOnlyList<CompanyResponse>>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var apiClient = Substitute.For<ICompanyApiClient>();
-
-        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(pendingRequest.Task);
-
-        context.Services.AddSingleton(apiClient);
+        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(pendingRequest.Task);
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -168,14 +152,10 @@ public class CompaniesTests
             Name = "Nike", WebsiteUrl = "https://nike.com", Location = "Perth"
         };
 
-        var apiClient = Substitute.For<ICompanyApiClient>();
-
-        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
+        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company]),
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company, otherCompany])
         );
-
-        context.Services.AddSingleton(apiClient);
 
         var dialogReference = Substitute.For<IDialogReference>();
 
@@ -206,7 +186,7 @@ public class CompaniesTests
         });
 
         await dialogService.Received(1).ShowAsync<AddEditCompanyDialog>("Add Company");
-        await apiClient.Received(2).GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>());
+        await context.CompanyApiClient.Received(2).GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -216,14 +196,10 @@ public class CompaniesTests
 
         var company = CompanyTestData.CreateResponse();
 
-        var apiClient = Substitute.For<ICompanyApiClient>();
-
-        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
+        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company]),
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company])
         );
-
-        context.Services.AddSingleton(apiClient);
 
         var dialogReference = Substitute.For<IDialogReference>();
         dialogReference.Result.Returns(Task.FromResult<DialogResult?>(DialogResult.Cancel()));
@@ -248,7 +224,7 @@ public class CompaniesTests
 
         addButton.Click();
 
-        await apiClient.Received(1).GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>());
+        await context.CompanyApiClient.Received(1).GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>());
 
         var rows = page.FindAll("tbody tr");
 
@@ -265,13 +241,9 @@ public class CompaniesTests
 
         var updated = original with { Name = "Lego Australia" };
 
-        var apiClient = Substitute.For<ICompanyApiClient>();
-
-        apiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
+        context.CompanyApiClient.GetAllAsync(CompanyTestData.CreateQuery(), Arg.Any<CancellationToken>()).Returns(
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([original]),
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([updated]));
-
-        context.Services.AddSingleton(apiClient);
 
         var popoverProvider = context.Render<MudPopoverProvider>();
         var dialogProvider = context.Render<MudDialogProvider>();
@@ -315,7 +287,7 @@ public class CompaniesTests
             grid.Should().NotContain("Lego</td>");
         });
 
-        await apiClient.Received(2).GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>());
+        await context.CompanyApiClient.Received(2).GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>());
     }
 
 
@@ -324,22 +296,18 @@ public class CompaniesTests
     {
         await using var context = new ComponentTestContext();
 
-        var apiClient = Substitute.For<ICompanyApiClient>();
-
         var company = CompanyTestData.CreateResponse("Lego");
 
         var otherCompany = CompanyTestData.CreateResponse("Nike");
 
-        apiClient.GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>()).Returns(
+        context.CompanyApiClient.GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>()).Returns(
             Task.FromResult<IReadOnlyList<CompanyResponse>>([company, otherCompany]),
             Task.FromResult<IReadOnlyList<CompanyResponse>>([otherCompany]));
 
-        apiClient.DeleteAsync(
+        context.CompanyApiClient.DeleteAsync(
                 company.Id,
                 Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
-
-        context.Services.AddSingleton(apiClient);
 
         var popoverProvider = context.Render<MudPopoverProvider>();
         var dialogProvider = context.Render<MudDialogProvider>();
@@ -348,11 +316,11 @@ public class CompaniesTests
 
         page.WaitForAssertion(() =>
         {
-            page.FindAll<Web.Components.Pages.Companies.Companies>("tr.mud-table-row")
+            page.FindAll("tr.mud-table-row")
                 .Should()
                 .Contain(r => r.TextContent.Contains("Lego"));
 
-            page.FindAll<Web.Components.Pages.Companies.Companies>("tr.mud-table-row")
+            page.FindAll("tr.mud-table-row")
                 .Should()
                 .Contain(r => r.TextContent.Contains("Nike"));
         });
@@ -399,20 +367,20 @@ public class CompaniesTests
 
         page.WaitForAssertion(() =>
         {
-            page.FindAll<Web.Components.Pages.Companies.Companies>("tr.mud-table-row")
+            page.FindAll("tr.mud-table-row")
                 .Should()
                 .NotContain(r => r.TextContent.Contains("Lego"));
 
-            page.FindAll<Web.Components.Pages.Companies.Companies>("tr.mud-table-row")
+            page.FindAll("tr.mud-table-row")
                 .Should()
                 .Contain(r => r.TextContent.Contains("Nike"));
         }, timeout: TimeSpan.FromSeconds(3));
 
-        await apiClient.Received(1).DeleteAsync(
+        await context.CompanyApiClient.Received(1).DeleteAsync(
             company.Id,
             Arg.Any<CancellationToken>());
 
-        await apiClient.Received(2).GetAllAsync(
+        await context.CompanyApiClient.Received(2).GetAllAsync(
             Arg.Any<CompanyQuery>(),
             Arg.Any<CancellationToken>());
     }

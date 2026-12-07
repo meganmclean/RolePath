@@ -34,13 +34,12 @@ public class AddEditJobApplicationDialogTests
 
         var provider = context.RenderDialogProvider();
 
-        var parameters = new DialogParameters<AddEditJobApplicationsDialog>()
+        var parameters = new DialogParameters<AddEditJobApplicationsDialog>
         {
             { x => x.Application, application },
         };
 
-        var dialogReference = await provider.InvokeAsync(() =>
-            context.DialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit application", parameters));
+        var dialogReference = await provider.OpenDialogAsync("Edit Application", parameters);
 
         provider.WaitForElement(".mud-dialog");
 
@@ -48,8 +47,7 @@ public class AddEditJobApplicationDialogTests
 
         await provider.InvokeAsync(() => jobTitle.Instance.ValueChanged.InvokeAsync("Senior Developer"));
 
-        var saveButton = provider.FindAll<MudDialogProvider>(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Save changes");
+        var saveButton = provider.DialogButton("Save changes");
 
         await saveButton.ClickAsync();
 
@@ -84,17 +82,13 @@ public class AddEditJobApplicationDialogTests
             { x => x.Application, application },
         };
 
-        _ = provider.InvokeAsync(() =>
-            context.DialogService.ShowAsync<AddEditJobApplicationsDialog>("Edit application", parameters));
-        
-        provider.WaitForElement(".mud-dialog");
+        await provider.OpenDialogAsync("Edit Application", parameters);
         
         var jobTitle = provider.FindComponents<MudTextField<string>>().Single(f => f.Instance.Label == "Job title");
 
         await provider.InvokeAsync(() => jobTitle.Instance.ValueChanged.InvokeAsync("Senior Developer"));
         
-        var saveButton = provider.FindAll<MudDialogProvider>(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Save changes");
+        var saveButton = provider.DialogButton("Save changes");
         
         await saveButton.ClickAsync();
         

@@ -32,13 +32,11 @@ public class DeleteJobApplicationsDialogTests
             {x => x.ApplicationId, application.Id},
         };
         
-        var dialogReference = await provider.InvokeAsync(
-            () => context.DialogService.ShowAsync<DeleteJobApplicationDialog>("Delete Application", parameters));
+        var dialogReference = await provider.OpenDialogAsync("Delete Application", parameters);
 
         provider.WaitForElement(".mud-dialog");
 
-        var deleteButton = provider.FindAll(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Delete");
+        var deleteButton = provider.DialogButton("Delete");
         
         await deleteButton.ClickAsync();
         
@@ -69,13 +67,11 @@ public class DeleteJobApplicationsDialogTests
             { x => x.ApplicationId, application.Id },
         };
 
-        var dialogReference = await provider.InvokeAsync(() =>
-            context.DialogService.ShowAsync<DeleteJobApplicationDialog>("Delete Application", parameters));
+        var dialogReference = await provider.OpenDialogAsync("Delete Application", parameters);
         
         provider.WaitForElement(".mud-dialog");
 
-        var deleteButton = provider.FindAll(".mud-dialog-actions button")
-            .Single(b => b.TextContent.Trim() == "Delete");
+        var deleteButton = provider.DialogButton("Delete");
         
         await deleteButton.ClickAsync();
         
