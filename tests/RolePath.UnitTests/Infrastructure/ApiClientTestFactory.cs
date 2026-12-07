@@ -6,7 +6,7 @@ using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.ApiClients.JobApplications;
 using RolePath.Web.Authentication;
 
-namespace RolePath.UnitTests.Web.ApiClients;
+namespace RolePath.UnitTests.Infrastructure;
 
 /// <summary>
 /// Building blocks for typed API client tests. An HttpClient backed by a fake

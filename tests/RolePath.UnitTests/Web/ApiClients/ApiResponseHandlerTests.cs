@@ -19,7 +19,7 @@ public class ApiResponseHandlerTests
     [InlineData(HttpStatusCode.NoContent)]
     public async Task EnsureSuccessAsync_WhenSuccessful_DoesNotThrow(HttpStatusCode statusCode)
     {
-        using var response = new HttpResponseMessage(statusCode);
+        using var response = HttpResponses.Empty(statusCode);
         
         await ApiResponseHandler.EnsureSuccessAsync(response);
     }
@@ -120,6 +120,7 @@ public class ApiResponseHandlerTests
             }
         };
 
+        // Doesn't use HttpResponses.Problem because it tests "Code" as a number
         using var response = new HttpResponseMessage(HttpStatusCode.NotFound);
         response.Content = JsonContent.Create(problem, mediaType: new MediaTypeHeaderValue("application/problem+json"));
 

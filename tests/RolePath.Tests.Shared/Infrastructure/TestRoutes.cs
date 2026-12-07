@@ -1,6 +1,6 @@
-﻿namespace RolePath.UnitTests.Infrastructure;
+﻿namespace RolePath.Tests.Shared.Infrastructure;
 
-internal static class TestRoutes
+public static class TestRoutes
 {
     public const string Companies = "/api/v1/companies";
     public const string JobApplications = "/api/v1/applications";

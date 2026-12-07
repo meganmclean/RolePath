@@ -2,6 +2,7 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Components.Authorization;
 using NSubstitute;
+using RolePath.Tests.Shared.Infrastructure;
 using RolePath.UnitTests.Infrastructure;
 using RolePath.Web.ApiClients;
 using RolePath.Web.Authentication;

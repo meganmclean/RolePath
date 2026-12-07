@@ -1,7 +1,5 @@
-﻿using System.Net;
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using RolePath.Tests.Shared;
 using RolePath.Tests.Shared.Infrastructure;
 
 namespace RolePath.Api.Tests.Infrastructure;

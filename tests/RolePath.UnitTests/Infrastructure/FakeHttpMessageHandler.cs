@@ -1,4 +1,4 @@
-﻿namespace RolePath.UnitTests.Web.ApiClients;
+﻿namespace RolePath.UnitTests.Infrastructure;
 
 public sealed class FakeHttpMessageHandler : HttpMessageHandler
 {

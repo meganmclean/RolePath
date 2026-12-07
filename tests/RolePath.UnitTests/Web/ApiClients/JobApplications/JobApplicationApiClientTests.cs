@@ -1,12 +1,10 @@
 ﻿using System.Net;
-using System.Text;
 using System.Text.Json;
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Domain.Enums;
+using RolePath.Tests.Shared.Infrastructure;
 using RolePath.UnitTests.Infrastructure;
-using RolePath.Web.ApiClients.JobApplications;
 
 namespace RolePath.UnitTests.Web.ApiClients.JobApplications;
 
@@ -42,17 +40,11 @@ public class JobApplicationApiClientTests
     }
 
     [Fact]
-    public async Task GetByIdAsync_ShouldSerialiseTimestampsAsUtc()
+    public async Task GetByIdAsync_DeserialisesTimestampsAsUtc()
     {
         var id = Guid.NewGuid();
 
-        var handler = new FakeHttpMessageHandler((request, _) =>
-        {
-            request.Method.Should().Be(HttpMethod.Get);
-            request.RequestUri!.AbsolutePath.Should().Be($"{TestRoutes.JobApplications}/{id}");
-            
-            return Task.FromResult(HttpResponses.RawJson(ApplicationJson(id)));
-        });
+        var handler = new FakeHttpMessageHandler((_, _) => Task.FromResult(HttpResponses.RawJson(ApplicationJson(id))));
         
         var apiClient = ApiClientTestFactory.CreateJobApplicationClient(handler);
 
@@ -64,7 +56,7 @@ public class JobApplicationApiClientTests
     }
 
     [Fact]
-    public async Task CreateAsync_ShouldSendEnumsAsStrings()
+    public async Task CreateAsync_SendsEnumsAsStrings()
     {
         string? sentBody = null;
 

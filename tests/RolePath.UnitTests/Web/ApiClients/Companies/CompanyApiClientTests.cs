@@ -3,6 +3,7 @@ using FluentAssertions;
 using RolePath.Application.Common;
 using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Responses;
+using RolePath.Tests.Shared.Infrastructure;
 using RolePath.UnitTests.Infrastructure;
 using RolePath.Web.ApiClients;
 
