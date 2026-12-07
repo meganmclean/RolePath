@@ -11,6 +11,8 @@ using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Domain.Enums;
 using RolePath.Infrastructure.Persistence;
+using RolePath.Tests.Shared;
+using RolePath.Tests.Shared.Infrastructure;
 using RolePath.Tests.Shared.TestData;
 
 namespace RolePath.Api.Tests.Endpoints;
