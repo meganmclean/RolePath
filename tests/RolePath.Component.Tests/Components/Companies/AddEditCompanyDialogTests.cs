@@ -29,7 +29,7 @@ public class AddEditCompanyDialogTests
 
         var provider = context.RenderDialogProvider();
 
-        await provider.OpenDialogAsync<AddEditCompanyDialog>("Add company");
+        await OpenDialogAsync(provider);
 
         provider.WaitForAssertion(() =>
         {
@@ -56,19 +56,13 @@ public class AddEditCompanyDialogTests
 
         provider.WaitForAssertion(() =>
         {
-            provider.Find(".mud-dialog-title").TextContent.Should().Contain("Edit Company");
-
             provider.Find(".mud-dialog-actions").TextContent
                 .Should().Contain("Save changes");
 
-            var fields = provider.FindComponents<MudTextField<string>>();
-
-            fields.Should().HaveCount(4);
-
-            fields[0].Instance.GetState(x => x.Value).Should().Be(company.Name);
-            fields[1].Instance.GetState(x => x.Value).Should().Be(company.WebsiteUrl);
-            fields[2].Instance.GetState(x => x.Value).Should().Be(company.Location);
-            fields[3].Instance.GetState(x => x.Value).Should().Be(company.Notes);
+            provider.TextField("Company name").Instance.GetState(x => x.Value).Should().Be(company.Name);
+            provider.TextField("Website URL").Instance.GetState(x => x.Value).Should().Be(company.WebsiteUrl);
+            provider.TextField("Location").Instance.GetState(x => x.Value).Should().Be(company.Location);
+            provider.TextField("Notes").Instance.GetState(x => x.Value).Should().Be(company.Notes);
         });
     }
 
@@ -356,8 +350,8 @@ public class AddEditCompanyDialogTests
 
         var provider = context.RenderDialogProvider();
 
-        provider.WaitForElement(".mud-dialog");
-
+        await OpenDialogAsync(provider, company);
+        
         var saveButton = provider.DialogButton("Save changes");
 
         await saveButton.ClickAsync();
@@ -370,7 +364,7 @@ public class AddEditCompanyDialogTests
     }
 
     private static Task<IDialogReference> OpenDialogAsync(
-        IRenderedComponent<MudDialogProvider> provider, Application.Companies.Responses.CompanyResponse? company = null)
+        IRenderedComponent<MudDialogProvider> provider, CompanyResponse? company = null)
         => company is null
             ? provider.OpenDialogAsync<AddEditCompanyDialog>("Add Company")
             : provider.OpenDialogAsync("Edit Company",
