@@ -2,9 +2,11 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using NSubstitute;
 using RolePath.Web.ApiClients;
+using RolePath.Web.ApiClients.Companies;
+using RolePath.Web.ApiClients.JobApplications;
 using RolePath.Web.Authentication;
 
-namespace RolePath.UnitTests.Web.ApiClients;
+namespace RolePath.UnitTests.Infrastructure;
 
 /// <summary>
 /// Building blocks for typed API client tests. An HttpClient backed by a fake
@@ -23,6 +25,13 @@ public static class ApiClientTestFactory
     public static HttpClient CreateHttpClient(HttpMessageHandler handler) 
         => new(handler) { BaseAddress = BaseAddress };
 
+    // The HttpClient isn't returned for disposal: FakeHttpMessageHandler holds no resources.
+    public static CompanyApiClient CreateCompanyClient(HttpMessageHandler handler)
+        => new(CreateHttpClient(handler), CreateRequestFactory());
+
+    public static JobApplicationApiClient CreateJobApplicationClient(HttpMessageHandler handler)
+        => new(CreateHttpClient(handler), CreateRequestFactory());
+    
     public static AuthenticatedApiRequestFactory CreateRequestFactory(string userId = TestUserId)
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId)], authenticationType: "Test"));

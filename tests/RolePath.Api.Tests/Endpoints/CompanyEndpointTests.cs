@@ -8,6 +8,7 @@ using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Queries;
 using RolePath.Application.Companies.Responses;
 using RolePath.Tests.Shared;
+using RolePath.Tests.Shared.Infrastructure;
 using RolePath.Tests.Shared.TestData;
 
 namespace RolePath.Api.Tests.Endpoints;

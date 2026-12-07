@@ -2,6 +2,8 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Components.Authorization;
 using NSubstitute;
+using RolePath.Tests.Shared.Infrastructure;
+using RolePath.UnitTests.Infrastructure;
 using RolePath.Web.ApiClients;
 using RolePath.Web.Authentication;
 
@@ -9,8 +11,6 @@ namespace RolePath.UnitTests.Web.ApiClients;
 
 public class AuthenticatedApiRequestFactoryTests
 {
-    private const string CompaniesBaseRoute = "/api/v1/companies";
-    
     [Fact]
     public async Task CreateAsync_WhenUserIsAuthenticated_AttachesBearerToken()
     {
@@ -29,10 +29,10 @@ public class AuthenticatedApiRequestFactoryTests
         
         var factory = new AuthenticatedApiRequestFactory(authStateProvider, tokenService);
 
-        using var request = await factory.CreateAsync(HttpMethod.Get, CompaniesBaseRoute);
+        using var request = await factory.CreateAsync(HttpMethod.Get, TestRoutes.Companies);
 
         request.Method.Should().Be(HttpMethod.Get);
-        request.RequestUri!.ToString().Should().Be(CompaniesBaseRoute);
+        request.RequestUri!.ToString().Should().Be(TestRoutes.Companies);
         request.Headers.Authorization!.Scheme.Should().Be("Bearer");
         request.Headers.Authorization.Parameter.Should().Be(token);
 
@@ -50,7 +50,7 @@ public class AuthenticatedApiRequestFactoryTests
 
         var factory = new AuthenticatedApiRequestFactory(authStateProvider, tokenService);
         
-        Func<Task> act = async () => await factory.CreateAsync(HttpMethod.Get, CompaniesBaseRoute);
+        Func<Task> act = async () => await factory.CreateAsync(HttpMethod.Get, TestRoutes.Companies);
         
         await act.Should().ThrowAsync<UnauthorizedAccessException>();
         
@@ -69,7 +69,7 @@ public class AuthenticatedApiRequestFactoryTests
         
         var factory = new AuthenticatedApiRequestFactory(authStateProvider, tokenService);
         
-        Func<Task> act = async () => await factory.CreateAsync(HttpMethod.Get, CompaniesBaseRoute);
+        Func<Task> act = async () => await factory.CreateAsync(HttpMethod.Get, TestRoutes.Companies);
         
         await act.Should().ThrowAsync<UnauthorizedAccessException>();
 

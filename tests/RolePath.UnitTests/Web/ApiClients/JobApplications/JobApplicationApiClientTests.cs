@@ -1,20 +1,20 @@
 ﻿using System.Net;
-using System.Text;
 using System.Text.Json;
 using FluentAssertions;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Domain.Enums;
-using RolePath.Web.ApiClients.JobApplications;
+using RolePath.Tests.Shared.Infrastructure;
+using RolePath.UnitTests.Infrastructure;
 
 namespace RolePath.UnitTests.Web.ApiClients.JobApplications;
 
+/// <summary>
+/// Wire-format tests for the job application client. Responses are written as literal JSON
+/// (HttpResponses.RawJson) so they reflect what the API actually sends, independent of any
+/// JsonSerializerOptions. Behaviour tests (routes, errors, mapping) belong in tests that use HttpResponses.Json&lt;T&gt;.
+/// </summary>
 public class JobApplicationApiClientTests
 {
-    private const string ApplicationsBaseRoute = "/api/v1/applications";
-
-    private static HttpResponseMessage JsonResponse(HttpStatusCode status, string json) =>
-        new(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
-
     [Fact]
     public async Task GetByIdAsync_WhenResponseHasStringEnums_DeserialisesThem()
     {
@@ -23,14 +23,12 @@ public class JobApplicationApiClientTests
         var handler = new FakeHttpMessageHandler((request, _) =>
         {
             request.Method.Should().Be(HttpMethod.Get);
-            request.RequestUri!.AbsolutePath.Should().Be($"{ApplicationsBaseRoute}/{id}");
+            request.RequestUri!.AbsolutePath.Should().Be($"{TestRoutes.JobApplications}/{id}");
             
-            return Task.FromResult(JsonResponse(HttpStatusCode.OK, ApplicationJson(id)));
+            return Task.FromResult(HttpResponses.RawJson(ApplicationJson(id)));
         });
         
-        using var client = ApiClientTestFactory.CreateHttpClient(handler);
-
-        var apiClient = new JobApplicationApiClient(client, ApiClientTestFactory.CreateRequestFactory());
+        var apiClient = ApiClientTestFactory.CreateJobApplicationClient(handler);
         
         var result = await apiClient.GetByIdAsync(id);
         
@@ -42,51 +40,38 @@ public class JobApplicationApiClientTests
     }
 
     [Fact]
-    public async Task GetByIdAsync_ShouldSerialiseTimestampsAsUtc()
+    public async Task GetByIdAsync_DeserialisesTimestampsAsUtc()
     {
         var id = Guid.NewGuid();
 
-        var handler = new FakeHttpMessageHandler((request, _) =>
-        {
-            request.Method.Should().Be(HttpMethod.Get);
-            request.RequestUri!.AbsolutePath.Should().Be($"{ApplicationsBaseRoute}/{id}");
-            
-            return Task.FromResult(JsonResponse(HttpStatusCode.OK, ApplicationJson(id)));
-        });
+        var handler = new FakeHttpMessageHandler((_, _) => Task.FromResult(HttpResponses.RawJson(ApplicationJson(id))));
         
-        using var client = ApiClientTestFactory.CreateHttpClient(handler);
+        var apiClient = ApiClientTestFactory.CreateJobApplicationClient(handler);
 
-        using var response = await client.GetAsync($"{ApplicationsBaseRoute}/{id}");
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        await using var stream = await response.Content.ReadAsStreamAsync();
-        using var json = await JsonDocument.ParseAsync(stream);
-        var root = json.RootElement;
-
-        root.GetProperty("createdAtUtc").GetString().Should().EndWith("Z");
-        root.GetProperty("updatedAtUtc").GetString().Should().EndWith("Z");
+        var result = await apiClient.GetByIdAsync(id);
+        
+        result.Should().NotBeNull();
+        result.CreatedAtUtc.Kind.Should().Be(DateTimeKind.Utc);
+        result.UpdatedAtUtc.Kind.Should().Be(DateTimeKind.Utc);
     }
 
     [Fact]
-    public async Task CreateAsync_ShouldSendEnumsAsStrings()
+    public async Task CreateAsync_SendsEnumsAsStrings()
     {
         string? sentBody = null;
 
         var handler = new FakeHttpMessageHandler(async (request, ct) =>
         {
             request.Method.Should().Be(HttpMethod.Post);
-            request.RequestUri!.AbsolutePath.Should().Be(ApplicationsBaseRoute);
+            request.RequestUri!.AbsolutePath.Should().Be(TestRoutes.JobApplications);
             
             // Read now. The client disposes the request once SendAsync returns.
             sentBody = await request.Content!.ReadAsStringAsync(ct);
 
-            return JsonResponse(HttpStatusCode.Created, ApplicationJson(Guid.NewGuid()));
+            return HttpResponses.RawJson(ApplicationJson(Guid.NewGuid()), HttpStatusCode.Created);
         });
 
-        using var client = ApiClientTestFactory.CreateHttpClient(handler);
-
-        var apiClient = new JobApplicationApiClient(client, ApiClientTestFactory.CreateRequestFactory());
+        var apiClient = ApiClientTestFactory.CreateJobApplicationClient(handler);
         
         var command = new CreateJobApplicationCommand(
             CompanyId: Guid.NewGuid(),
@@ -114,6 +99,8 @@ public class JobApplicationApiClientTests
         root.GetProperty("salaryPeriod").GetString().Should().Be("Annual");
     }
     
+    // The API's format for JobApplicationResponse, written out by hand.
+    // See GetByIdAsync_WhenResponseHasStringEnums_DeserialisesThem
     private static string ApplicationJson(Guid id) => $$"""
         {
             "id": "{{id}}",

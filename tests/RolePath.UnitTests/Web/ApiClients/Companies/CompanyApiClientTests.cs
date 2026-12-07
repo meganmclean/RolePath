@@ -1,20 +1,16 @@
 ﻿using System.Net;
-using System.Net.Http.Headers;
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using RolePath.Application.Common;
 using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Responses;
+using RolePath.Tests.Shared.Infrastructure;
+using RolePath.UnitTests.Infrastructure;
 using RolePath.Web.ApiClients;
-using RolePath.Web.ApiClients.Companies;
 
 namespace RolePath.UnitTests.Web.ApiClients.Companies;
 
 public class CompanyApiClientTests
 {
-    private const string CompanyBaseRoute = "/api/v1/companies";
-    
     private static readonly DateTime TestTimestamp = new (2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     
     [Fact]
@@ -35,17 +31,12 @@ public class CompanyApiClientTests
         var handler = new FakeHttpMessageHandler((request, _) =>
         {
             request.Method.Should().Be(HttpMethod.Get);
-            request.RequestUri!.AbsolutePath.Should().Be(CompanyBaseRoute);
+            request.RequestUri!.AbsolutePath.Should().Be(TestRoutes.Companies);
 
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = JsonContent.Create(expected)
-            });
+            return Task.FromResult(HttpResponses.Json(expected));
         });
 
-        using var client = ApiClientTestFactory.CreateHttpClient(handler);
-
-        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
+        var apiClient = ApiClientTestFactory.CreateCompanyClient(handler);
 
         var result = await apiClient.GetAllAsync(null);
 
@@ -58,17 +49,12 @@ public class CompanyApiClientTests
         var handler = new FakeHttpMessageHandler((request, _) =>
         {
             request.Method.Should().Be(HttpMethod.Get);
-            request.RequestUri!.AbsolutePath.Should().Be(CompanyBaseRoute);
+            request.RequestUri!.AbsolutePath.Should().Be(TestRoutes.Companies);
 
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = JsonContent.Create(Array.Empty<CompanyResponse>())
-            });
+            return Task.FromResult(HttpResponses.Json(Array.Empty<CompanyResponse>()));
         });
 
-        using var client = ApiClientTestFactory.CreateHttpClient(handler);
-
-        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
+        var apiClient = ApiClientTestFactory.CreateCompanyClient(handler);
 
         var result = await apiClient.GetAllAsync(null);
 
@@ -78,19 +64,10 @@ public class CompanyApiClientTests
     [Fact]
     public async Task GetAllAsync_WhenApiReturnsServerError_ThrowsApiException()
     {
-        var handler = new FakeHttpMessageHandler((_, _) => Task.FromResult(new HttpResponseMessage(
-            HttpStatusCode.InternalServerError)
-        {
-            Content = JsonContent.Create(new ProblemDetails
-            {
-                Status = StatusCodes.Status500InternalServerError,
-                Title = "Internal Server Error"
-            })
-        }));
+        var handler = new FakeHttpMessageHandler((_, _) =>
+            Task.FromResult(HttpResponses.Problem(HttpStatusCode.InternalServerError, ApiErrorCodes.UnexpectedError)));
 
-        using var client = ApiClientTestFactory.CreateHttpClient(handler);
-
-        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
+        var apiClient = ApiClientTestFactory.CreateCompanyClient(handler);
 
         Func<Task> act = () => apiClient.GetAllAsync(null);
         
@@ -117,17 +94,12 @@ public class CompanyApiClientTests
         var handler = new FakeHttpMessageHandler((request, _) =>
         {
             request.Method.Should().Be(HttpMethod.Get);
-            request.RequestUri!.AbsolutePath.Should().Be($"{CompanyBaseRoute}/{companyId}");
+            request.RequestUri!.AbsolutePath.Should().Be($"{TestRoutes.Companies}/{companyId}");
 
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = JsonContent.Create(expected)
-            });
+            return Task.FromResult(HttpResponses.Json(expected));
         });
 
-        using var client = ApiClientTestFactory.CreateHttpClient(handler);
-
-        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
+        var apiClient = ApiClientTestFactory.CreateCompanyClient(handler);
 
         var result = await apiClient.GetByIdAsync(companyId);
 
@@ -139,27 +111,15 @@ public class CompanyApiClientTests
     {
         var companyId = Guid.NewGuid();
 
-        var problem = new ProblemDetails
-        {
-            Status = StatusCodes.Status404NotFound,
-            Title = "Resource not found"
-        };
-        problem.Extensions["code"] = ApiErrorCodes.CompanyNotFound;
-        
         var handler = new FakeHttpMessageHandler((request, _) =>
         {
             request.Method.Should().Be(HttpMethod.Get);
-            request.RequestUri!.AbsolutePath.Should().Be($"{CompanyBaseRoute}/{companyId}");
+            request.RequestUri!.AbsolutePath.Should().Be($"{TestRoutes.Companies}/{companyId}");
 
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
-            {
-                Content = JsonContent.Create(problem, mediaType: new MediaTypeHeaderValue("application/problem+json"))
-            });
+            return Task.FromResult(HttpResponses.Problem(HttpStatusCode.NotFound, ApiErrorCodes.CompanyNotFound));
         });
 
-        using var client = ApiClientTestFactory.CreateHttpClient(handler);
-
-        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
+        var apiClient = ApiClientTestFactory.CreateCompanyClient(handler);
         
         Func<Task> act = () => apiClient.GetByIdAsync(companyId);
         
@@ -191,21 +151,16 @@ public class CompanyApiClientTests
         var handler = new FakeHttpMessageHandler(async (request, _) =>
         {
             request.Method.Should().Be(HttpMethod.Post);
-            request.RequestUri!.AbsolutePath.Should().Be(CompanyBaseRoute);
+            request.RequestUri!.AbsolutePath.Should().Be(TestRoutes.Companies);
 
             var body = await request.Content!.ReadFromJsonAsync<CreateCompanyCommand>();
 
             body.Should().BeEquivalentTo(command);
 
-            return new HttpResponseMessage(HttpStatusCode.Created)
-            {
-                Content = JsonContent.Create(expected)
-            };
+            return HttpResponses.Json(expected, HttpStatusCode.Created);
         });
 
-        using var client = ApiClientTestFactory.CreateHttpClient(handler);
-
-        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
+        var apiClient = ApiClientTestFactory.CreateCompanyClient(handler);
         
         var result = await apiClient.CreateAsync(command);
         
@@ -236,21 +191,16 @@ public class CompanyApiClientTests
         var handler = new FakeHttpMessageHandler( async (request, _) =>
         {
             request.Method.Should().Be(HttpMethod.Put);
-            request.RequestUri!.AbsolutePath.Should().Be($"{CompanyBaseRoute}/{companyId}");
+            request.RequestUri!.AbsolutePath.Should().Be($"{TestRoutes.Companies}/{companyId}");
 
             var body = await request.Content!.ReadFromJsonAsync<UpdateCompanyCommand>();
             
             body.Should().BeEquivalentTo(command);
 
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = JsonContent.Create(expected)
-            };
+            return HttpResponses.Json(expected);
         });
 
-        using var client = ApiClientTestFactory.CreateHttpClient(handler);
-
-        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
+        var apiClient = ApiClientTestFactory.CreateCompanyClient(handler);
         
         var result = await apiClient.UpdateAsync(companyId, command);
         
@@ -265,14 +215,12 @@ public class CompanyApiClientTests
         var handler = new FakeHttpMessageHandler((request, _) =>
         {
             request.Method.Should().Be(HttpMethod.Delete);
-            request.RequestUri!.AbsolutePath.Should().Be($"{CompanyBaseRoute}/{companyId}");
+            request.RequestUri!.AbsolutePath.Should().Be($"{TestRoutes.Companies}/{companyId}");
 
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+            return Task.FromResult(HttpResponses.Empty());
         });
 
-        using var client = ApiClientTestFactory.CreateHttpClient(handler);
-
-        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
+        var apiClient = ApiClientTestFactory.CreateCompanyClient(handler);
 
         await apiClient.DeleteAsync(companyId);
     }
@@ -285,21 +233,13 @@ public class CompanyApiClientTests
         var handler = new FakeHttpMessageHandler((request, _) =>
         {
             request.Method.Should().Be(HttpMethod.Delete);
-            request.RequestUri!.AbsolutePath.Should().Be($"{CompanyBaseRoute}/{companyId}");
+            request.RequestUri!.AbsolutePath.Should().Be($"{TestRoutes.Companies}/{companyId}");
 
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict)
-            {
-                Content = JsonContent.Create(new ProblemDetails
-                {
-                   Status = StatusCodes.Status409Conflict,
-                   Title = "Conflict"
-                })
-            });
+            return Task.FromResult(HttpResponses.Problem(HttpStatusCode.Conflict,
+                ApiErrorCodes.CompanyHasApplications));
         });
 
-        using var client = ApiClientTestFactory.CreateHttpClient(handler);
-
-        var apiClient = new CompanyApiClient(client, ApiClientTestFactory.CreateRequestFactory());
+        var apiClient = ApiClientTestFactory.CreateCompanyClient(handler);
         
         Func<Task> act = () => apiClient.DeleteAsync(companyId);
         
