@@ -1,7 +1,9 @@
 ﻿using FluentValidation.TestHelper;
+using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Validation;
 using RolePath.Tests.Shared;
 using RolePath.Tests.Shared.TestData;
+using RolePath.UnitTests.Infrastructure;
 
 namespace RolePath.UnitTests.Application.Companies.Validation;
 
@@ -62,13 +64,15 @@ public class UpdateCompanyCommandValidatorTests
     }
 
     [Theory]
-    [InlineData(2048)]
-    [InlineData(2049)]
-    public void WebsiteUrl_WhenTooLong_Fails(int length)
+    [InlineData(50, true)]
+    [InlineData(2048, true)]
+    [InlineData(2049, false)]
+    [InlineData(2060, false)]
+    public void WebsiteUrl_WhenTooLong_Fails(int length, bool expectedValid)
     {
-        var command = CompanyCommands.ValidUpdate() with {WebsiteUrl = "https://example.com".PadRight(length, 'a')};
+        var command = CompanyCommands.ValidUpdate() with {WebsiteUrl = "https://example.com/".PadRight(length, 'a')};
         var result = _validator.TestValidate(command);
-        result.ShouldHaveValidationErrorFor(x => x.WebsiteUrl);
+        ValidationAssert.AssertResult(result, nameof(UpdateCompanyCommand.WebsiteUrl),  expectedValid);
     }
     
     [Fact]

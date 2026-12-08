@@ -23,7 +23,9 @@ public class JobApplicationEndpointTests
     [InlineData("POST", "/api/v1/applications")]
     [InlineData("PUT", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
     [InlineData("DELETE", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
-    public async Task JobApplicationEndpoints_WhenUnauthenticated_ShouldReturnUnauthorized(string method, string url)
+    [InlineData("POST", "/api/v1/applications/00000000-0000-0000-0000-000000000001/archive")]
+    [InlineData("POST", "/api/v1/applications/00000000-0000-0000-0000-000000000001/restore")]
+    public async Task JobApplicationEndpoints_WhenUnauthenticated_ReturnUnauthorized(string method, string url)
     {
         await using var factory = await RolePathApiFactory.CreateAsync();
 
@@ -43,7 +45,7 @@ public class JobApplicationEndpointTests
     }
 
     [Fact]
-    public async Task GetPaged_WhenPageSizeIsInvalid_Returns400()
+    public async Task GetPaged_WhenPageSizeIsInvalid_ReturnsBadRequest()
     {
         await using var factory = await RolePathApiFactory.CreateAsync();
 
@@ -54,7 +56,7 @@ public class JobApplicationEndpointTests
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
-        var response = await client.GetAsync($"{TestRoutes.JobApplications}?pageSize=30");
+        using var response = await client.GetAsync($"{TestRoutes.JobApplications}?pageSize=30");
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -81,7 +83,7 @@ public class JobApplicationEndpointTests
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
-        var response = await client.GetAsync($"{TestRoutes.JobApplications}/{application.Id}");
+        using var response = await client.GetAsync($"{TestRoutes.JobApplications}/{application.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
@@ -93,7 +95,7 @@ public class JobApplicationEndpointTests
     }
 
     [Fact]
-    public async Task GetById_ShouldSerialiseEnumsAsString()
+    public async Task GetById_SerialisesEnumsAsStrings()
     {
         await using var factory = await RolePathApiFactory.CreateAsync();
 
@@ -132,33 +134,22 @@ public class JobApplicationEndpointTests
 
         await factory.SeedAsync(user, company);
 
-        var command = new CreateJobApplicationCommand(
-            CompanyId: company.Id,
-            JobTitle: "Software Developer",
-            JobUrl: "https://lego.com",
-            Location: null,
-            WorkArrangement: WorkArrangement.Unspecified,
-            EmploymentType: EmploymentType.Unspecified,
-            AppliedOn: null,
-            SalaryMin: null,
-            SalaryMax: null,
-            SalaryCurrency: null,
-            SalaryPeriod: null,
-            Notes: null
-        );
+        var command = JobApplicationCommands.ValidCreate();
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
         using var response =
-            await client.PostAsJsonAsync("/api/v1/applications", command, options: TestJsonOptions.Default);
+            await client.PostAsJsonAsync(TestRoutes.JobApplications, command, options: TestJsonOptions.Default);
 
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        
+        
         var result = await response.ReadJsonAsync<JobApplicationResponse>();
 
         result!.CompanyId.Should().Be(company.Id);
         result.JobTitle.Should().Be(command.JobTitle);
         result.JobUrl.Should().Be(command.JobUrl);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        
         response.Headers.Location.Should().NotBeNull();
         response.Headers.Location.AbsolutePath.Should().Be($"{TestRoutes.JobApplications}/{result.Id}");
     }
@@ -173,24 +164,11 @@ public class JobApplicationEndpointTests
 
         await factory.SeedAsync(user, company);
 
-        var command = new CreateJobApplicationCommand(
-            CompanyId: company.Id,
-            JobTitle: "Software Developer",
-            JobUrl: "lego.com",
-            Location: null,
-            WorkArrangement: WorkArrangement.Unspecified,
-            EmploymentType: EmploymentType.Unspecified,
-            AppliedOn: null,
-            SalaryMin: null,
-            SalaryMax: null,
-            SalaryCurrency: null,
-            SalaryPeriod: null,
-            Notes: null
-        );
-
+        var command = JobApplicationCommands.ValidCreate(company.Id) with { JobUrl = "lego.com" };
+        
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
-        var response =
+        using var response =
             await client.PostAsJsonAsync(TestRoutes.JobApplications, command, options: TestJsonOptions.Default);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -246,7 +224,7 @@ public class JobApplicationEndpointTests
 
         var json = """{ "jobTitle": """;
 
-        using var content = new StringContent(json, Encoding.UTF8, "application/problem+json");
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
 
         using var response = await client.PostAsync(TestRoutes.JobApplications, content);
 
@@ -255,8 +233,7 @@ public class JobApplicationEndpointTests
         var problem = await response.ReadProblemAsync();
 
         problem.Should().NotBeNull();
-        ((JsonElement)problem.Extensions["code"]!).GetString().Should().Be(ApiErrorCodes.InvalidRequest);
-        problem.Detail.Should().Be("The request could not be read.");
+        problem.Code().Should().Be(ApiErrorCodes.InvalidRequest);
     }
 
     [Fact]
@@ -310,10 +287,10 @@ public class JobApplicationEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var probem = await response.ReadProblemAsync();
+        var problem = await response.ReadProblemAsync();
 
-        probem.Should().NotBeNull();
-        probem.Code().Should().Be(ApiErrorCodes.CompanyNotFound);
+        problem.Should().NotBeNull();
+        problem.Code().Should().Be(ApiErrorCodes.CompanyNotFound);
     }
 
     [Fact]
@@ -366,9 +343,7 @@ public class JobApplicationEndpointTests
 
         problem.Should().NotBeNull();
         problem.Status.Should().Be(StatusCodes.Status409Conflict);
-
-        var errorCode = (JsonElement)problem.Extensions["code"]!;
-        errorCode.GetString().Should().Be(ApiErrorCodes.ConcurrencyConflict);
+        problem.Code().Should().Be(ApiErrorCodes.ConcurrencyConflict);
     }
 
     [Fact]
@@ -392,7 +367,7 @@ public class JobApplicationEndpointTests
 
         var command = JobApplicationCommands.UpdateFor(application) with { AppliedOn = null };
 
-        var response = await client.PutAsJsonAsync($"{TestRoutes.JobApplications}/{application.Id}", command,
+        using var response = await client.PutAsJsonAsync($"{TestRoutes.JobApplications}/{application.Id}", command,
             options: TestJsonOptions.Default);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -400,7 +375,7 @@ public class JobApplicationEndpointTests
         var problem = await response.ReadValidationProblemAsync();
 
         problem.Should().NotBeNull();
-        ((JsonElement)problem.Extensions["code"]!).GetString().Should().Be(ApiErrorCodes.AppliedOnRequired);
+        problem.Code().Should().Be(ApiErrorCodes.AppliedOnRequired);
         problem.Errors.Should().ContainKey(nameof(UpdateJobApplicationCommand.AppliedOn));
     }
 
@@ -445,10 +420,7 @@ public class JobApplicationEndpointTests
 
         await factory.SeedAsync(user, otherUser, usersCompany, otherUsersCompany, application);
 
-        var command = JobApplicationCommands.ValidUpdate() with
-        {
-            CompanyId = otherUsersCompany.Id, Version = application.Version
-        };
+        var command = JobApplicationCommands.UpdateFor(application) with { CompanyId = otherUsersCompany.Id };
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
@@ -480,7 +452,7 @@ public class JobApplicationEndpointTests
         var body = JsonSerializer.SerializeToNode(JobApplicationCommands.UpdateFor(application),
             TestJsonOptions.Default)!.AsObject();
         body["userId"] = otherUser.Id;
-        body["applicationStatus"] = "Withdrawn";
+        body["status"] = "Withdrawn";
 
         using var content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
 
@@ -523,6 +495,12 @@ public class JobApplicationEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
+        var problem = await response.ReadValidationProblemAsync();
+        
+        problem.Should().NotBeNull();
+        problem.Errors.Should().NotBeEmpty();
+        problem.Errors.Should().ContainKey("JobTitle");
+        
         var persisted = await factory
             .QueryAsync(ctx => ctx.JobApplications
                 .AsNoTracking()
@@ -530,6 +508,8 @@ public class JobApplicationEndpointTests
 
         persisted.Should().NotBeNull();
         persisted.JobTitle.Should().Be(application.JobTitle);
+        persisted.Version.Should().Be(application.Version);
+            
     }
 
     [Fact]
@@ -557,16 +537,21 @@ public class JobApplicationEndpointTests
 
         var user = TestUser.Create();
         var otherUser = TestUser.Create("other@example.com");
-        var company = TestCompany.Create(user.Id);
-        var otherUsersApplication = TestJobApplication.Create(otherUser.Id, company.Id);
+        var otherUsersCompany = TestCompany.Create(otherUser.Id);
+        var otherUsersApplication = TestJobApplication.Create(otherUser.Id, otherUsersCompany.Id);
 
-        await factory.SeedAsync(user, otherUser, company, otherUsersApplication);
+        await factory.SeedAsync(user, otherUser, otherUsersCompany, otherUsersApplication);
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
         using var response = await client.DeleteAsync($"{TestRoutes.JobApplications}/{otherUsersApplication.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var problem = await response.ReadProblemAsync();
+        
+        problem.Should().NotBeNull();
+        problem.Code().Should().Be(ApiErrorCodes.JobApplicationNotFound);
     }
 
     [Fact]
@@ -652,17 +637,17 @@ public class JobApplicationEndpointTests
 
         var user = TestUser.Create();
         var company = TestCompany.Create(user.Id);
-
-        var now = DateTime.UtcNow;
         var application = TestJobApplication.Create(user.Id, company.Id, "Software Developer", isArchived: false);
-
+        application.UpdatedAtUtc = DateTime.UtcNow.AddDays(-0.5);
+        
+        var originalUpdatedAt = application.UpdatedAtUtc;
         var originalVersion = application.Version;
 
         await factory.SeedAsync(user, company, application);
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
-        var response = await client.PostAsync($"{TestRoutes.JobApplications}/{application.Id}/archive", null);
+        using var response = await client.PostAsync($"{TestRoutes.JobApplications}/{application.Id}/archive", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -671,7 +656,7 @@ public class JobApplicationEndpointTests
         result.Should().NotBeNull();
         result.Id.Should().Be(application.Id);
         result.IsArchived.Should().BeTrue();
-        result.UpdatedAtUtc.Should().BeAfter(now);
+        result.UpdatedAtUtc.Should().BeAfter(originalUpdatedAt);
         result.Version.Should().NotBe(originalVersion);
     }
 }

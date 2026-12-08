@@ -1,7 +1,10 @@
 ﻿using FluentValidation.TestHelper;
+using RolePath.Application.Companies.Commands;
+using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Validation;
 using RolePath.Domain.Enums;
 using RolePath.Tests.Shared.TestData;
+using RolePath.UnitTests.Infrastructure;
 
 namespace RolePath.UnitTests.Application.JobApplications.Validation;
 
@@ -67,13 +70,16 @@ public class CreateJobApplicationCommandValidatorTests
     }
 
     [Theory]
-    [InlineData(2048)]
-    [InlineData(2049)]
-    public void JobUrl_AtMaximumLength_PassesUpTp2048(int length)
+    [InlineData(50, true)]
+    [InlineData(2048, true)]
+    [InlineData(2049, false)]
+    [InlineData(2085, false)]
+    public void JobUrl_AtMaximumLength_PassesUpTo2048(int length, bool expectedValid)
     {
-        var command = JobApplicationCommands.ValidCreate() with { JobUrl = "Https://example.com/".PadRight(length, 'a') };
+        var command = JobApplicationCommands.ValidCreate() with { JobUrl = "https://example.com/".PadRight(length, 'a') };
         var result = _validator.TestValidate(command);
-        result.ShouldHaveValidationErrorFor(x => x.JobUrl);
+        
+        ValidationAssert.AssertResult(result, nameof(CreateJobApplicationCommand.JobUrl),  expectedValid);
     }
 
     [Fact]

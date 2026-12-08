@@ -64,7 +64,7 @@ internal sealed class RolePathApiFactory : WebApplicationFactory<Program>
 
     public async Task SeedAsync(params object[] entities)
     {
-        using var scope = Services.CreateScope();
+        await using var scope = Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         
         context.AddRange(entities);
