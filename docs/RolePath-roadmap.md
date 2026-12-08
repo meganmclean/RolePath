@@ -144,10 +144,21 @@ Build order runs top to bottom, and each step leaves the solution green. **Goal*
 - **Files:** T `CompanyEndpoints`, T `ICompanyService`/`CompanyService`, T `ICompanyApiClient`/`CompanyApiClient`, T `Companies.razor(.cs)`.
 - **Watch out:** Search against `NormalisedName` (already upper-cased) so it uses the index-friendly column, and normalise the search term the same way. Debounce the search box in the UI.
 
+**2.9a Error-handling refactor (added 3 Dec 2026)**
+- **Goal:** Fix swallowed errors and poor messages before writing the remaining tests. See `claude/RolePath-error-handling-review.md`, steps EH.1–EH.7.
+- **Status:** ✅ Complete (PRs #11–#18, 6 Dec 2026). Also delivered along the way: B6 company search (`CompanyQuery` + validator), B11 `AddOpenApi`, B10 `DeletePersonalData` removed, migrations regenerated with tests (`Migrations_ShouldCreateEveryTableInTheModel`, `…NoPendingModelChanges`), Identity schema version pinned via `AddIdentityStoreOptions`.
+
+**2.9b Test infrastructure refactor (added 6 Dec 2026)**
+- **Goal:** Align helpers across the four test projects before the test-heavy milestones. See `claude/RolePath-test-infrastructure-review.md`.
+- **Status:** ✅ Complete (PRs #19–#24, 8 Dec 2026). Step 8 (test renames) applied going forward. The review's Part 5 lists the conventions new tests follow.
+
 **2.10 Missing Milestone 2 tests**
-- **Goal:** The tests in §1.3.
-- **Files:** T `AddEditJobApplicationDialogTests`, T `DeleteJobApplicationsDialogTests`, C `JobApplicationDetailsTests`, C `CompanyDetailsTests`, T `JobApplicationEndpointTests`, T `UpdateJobApplicationCommandValidatorTests`.
-- **Watch out:** For "no DB write on invalid input", query the DB through a fresh scope from the factory, not the request's context. MudBlazor dialogs in bUnit need `MudDialogProvider` rendered, and JSInterop set to loose mode.
+- **Goal:** Close the §1.3 gaps that are still open. Re-checked against `main` on 8 Dec 2026; the details pages and delete dialog are now covered by EH work.
+- **Still open:**
+  - **Unit (validators):** the details rules are only tested on Create (3 tests), and Update has just the `Version` test, so A1 has no regression test. Test the shared rules fully once, through `CreateJobApplicationCommandValidatorTests` (they live in the shared base validator, so one suite covers the code). For Update, add a small `[Theory]` proving it **inherits** the details rules (e.g. invalid URL, max < min, empty job title), which is the A1 regression test. Rules: company required, job title required/2–150, URL absolute http(s) (reject `javascript:`)/≤2048, location ≤200, enums `IsInEnum`, salary non-negative, max ≥ min, currency and period required with amounts.
+  - **API (`JobApplicationEndpointTests`):** update with valid command → 200; create and update with **another user's `companyId`** → 404; PUT body with `status`/`userId` ignored; invalid PUT → 400 **and row unchanged**; delete → 204 and cross-user 404; restore → 200; list paging and user scoping over HTTP. Remove the duplicate page-size test (`GetPaged_WithInvalidPageSize_ReturnsValidationProblem` / `GetPaged_WhenPageSizeIsInvalid_Returns400`).
+  - **Component:** `AddEditJobApplicationDialogTests` (2 tests) needs create/edit rendering, client-side validation blocking save, API field errors mapped with input kept, success closes with `Ok`. `JobApplicationDetailsTests`: archive/restore success and failure through `ApiCallRunner` (A6); check whether `WhenLoading_ShowsProgressThenDetails` and `WhenLoading_ShowsDetails` duplicate each other.
+- **Watch out:** "Row unchanged" is checked through a fresh scope (`QueryAsync`-style helper if a third use appears). Avoid the `AppliedOn` future-date rule in validator tests until 3.1 replaces `DateTime.Today`, or use a date far in the future. New tests follow the review's Part 5 conventions.
 
 ### Milestone 3 — Recruitment workflow
 
