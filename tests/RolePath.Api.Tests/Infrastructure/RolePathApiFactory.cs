@@ -71,6 +71,14 @@ internal sealed class RolePathApiFactory : WebApplicationFactory<Program>
         await context.SaveChangesAsync();
     }
 
+    public async Task<T> QueryAsync<T>(Func<ApplicationDbContext, Task<T>> query)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        
+        return await query(context);
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureAppConfiguration((_, configuration) =>
