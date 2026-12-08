@@ -25,7 +25,7 @@ public class JobApplicationEndpointTests
     [InlineData("DELETE", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
     [InlineData("POST", "/api/v1/applications/00000000-0000-0000-0000-000000000001/archive")]
     [InlineData("POST", "/api/v1/applications/00000000-0000-0000-0000-000000000001/restore")]
-    public async Task JobApplicationEndpoints_WhenUnauthenticated_ReturnUnauthorized(string method, string url)
+    public async Task JobApplicationEndpoints_WhenUnauthenticated_ReturnsUnauthorized(string method, string url)
     {
         await using var factory = await RolePathApiFactory.CreateAsync();
 
@@ -134,7 +134,7 @@ public class JobApplicationEndpointTests
 
         await factory.SeedAsync(user, company);
 
-        var command = JobApplicationCommands.ValidCreate();
+        var command = JobApplicationCommands.ValidCreate(company.Id);
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
@@ -142,7 +142,6 @@ public class JobApplicationEndpointTests
             await client.PostAsJsonAsync(TestRoutes.JobApplications, command, options: TestJsonOptions.Default);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        
         
         var result = await response.ReadJsonAsync<JobApplicationResponse>();
 
@@ -488,7 +487,7 @@ public class JobApplicationEndpointTests
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
-        var command = JobApplicationCommands.ValidUpdate() with { JobTitle = new string('a', 151) };
+        var command = JobApplicationCommands.UpdateFor(application) with { JobTitle = new string('a', 151) };
 
         using var response = await client.PutAsJsonAsync($"{TestRoutes.JobApplications}/{application.Id}", command,
             TestJsonOptions.Default);
@@ -528,6 +527,9 @@ public class JobApplicationEndpointTests
         using var response = await client.DeleteAsync($"{TestRoutes.JobApplications}/{application.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        
+        var count = await factory.QueryAsync(ctx => ctx.JobApplications.CountAsync());
+        count.Should().Be(0);
     }
 
     [Fact]
@@ -561,10 +563,8 @@ public class JobApplicationEndpointTests
         
         var user = TestUser.Create();
         var company = TestCompany.Create(user.Id);
-        var application = TestJobApplication.Create(user.Id, company.Id);
-        application.IsArchived = true;
+        var application = TestJobApplication.Create(user.Id, company.Id, isArchived: true);
 
-        var initialArchiveState = application.IsArchived;
         await factory.SeedAsync(user, company, application);
         
         using var client = factory.CreateAuthenticatedClient(user.Id);
@@ -575,10 +575,9 @@ public class JobApplicationEndpointTests
         
         var updatedApplication = await response.ReadJsonAsync<JobApplicationResponse>();
         
-        initialArchiveState.Should().BeTrue();
-        
         updatedApplication.Should().NotBeNull();
         updatedApplication.IsArchived.Should().BeFalse();
+        updatedApplication.Version.Should().NotBe(application.Version);
     }
 
     [Fact]

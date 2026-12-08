@@ -1,5 +1,4 @@
 ﻿using FluentValidation.TestHelper;
-using RolePath.Application.Companies.Commands;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Validation;
 using RolePath.Domain.Enums;

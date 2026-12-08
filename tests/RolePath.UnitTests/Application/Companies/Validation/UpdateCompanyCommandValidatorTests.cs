@@ -68,7 +68,7 @@ public class UpdateCompanyCommandValidatorTests
     [InlineData(2048, true)]
     [InlineData(2049, false)]
     [InlineData(2060, false)]
-    public void WebsiteUrl_WhenTooLong_Fails(int length, bool expectedValid)
+    public void WebsiteUrl_AtMaximumLength_PassesUpTo2048(int length, bool expectedValid)
     {
         var command = CompanyCommands.ValidUpdate() with {WebsiteUrl = "https://example.com/".PadRight(length, 'a')};
         var result = _validator.TestValidate(command);
