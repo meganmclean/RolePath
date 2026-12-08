@@ -11,7 +11,6 @@ using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Domain.Enums;
 using RolePath.Infrastructure.Persistence;
-using RolePath.Tests.Shared;
 using RolePath.Tests.Shared.Infrastructure;
 using RolePath.Tests.Shared.TestData;
 
@@ -19,8 +18,6 @@ namespace RolePath.Api.Tests.Endpoints;
 
 public class JobApplicationEndpointTests
 {
-    private const string ApplicationsBaseRoute = "/api/v1/applications";
-
     [Theory]
     [InlineData("GET", "/api/v1/applications")]
     [InlineData("GET", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
@@ -57,7 +54,7 @@ public class JobApplicationEndpointTests
         
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
-        var response = await client.GetAsync($"{ApplicationsBaseRoute}?PageSize=5");
+        var response = await client.GetAsync($"{TestRoutes.JobApplications}?PageSize=5");
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -79,7 +76,7 @@ public class JobApplicationEndpointTests
         
         using var client = factory.CreateAuthenticatedClient(user.Id);
         
-        var response = await client.GetAsync($"{ApplicationsBaseRoute}?pageSize=30");
+        var response = await client.GetAsync($"{TestRoutes.JobApplications}?pageSize=30");
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -107,7 +104,7 @@ public class JobApplicationEndpointTests
         
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
-        var response = await client.GetAsync($"{ApplicationsBaseRoute}/{application.Id}");
+        var response = await client.GetAsync($"{TestRoutes.JobApplications}/{application.Id}");
         
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
@@ -131,7 +128,7 @@ public class JobApplicationEndpointTests
         
         using var client = factory.CreateAuthenticatedClient(user.Id);
         
-        using var response = await client.GetAsync($"{ApplicationsBaseRoute}/{application.Id}");
+        using var response = await client.GetAsync($"{TestRoutes.JobApplications}/{application.Id}");
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         
@@ -185,7 +182,7 @@ public class JobApplicationEndpointTests
         
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         response.Headers.Location.Should().NotBeNull();
-        response.Headers.Location.AbsolutePath.Should().Be($"{ApplicationsBaseRoute}/{result.Id}");
+        response.Headers.Location.AbsolutePath.Should().Be($"{TestRoutes.JobApplications}/{result.Id}");
     }
     
     [Fact]
@@ -215,7 +212,7 @@ public class JobApplicationEndpointTests
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
         
-        var response = await client.PostAsJsonAsync(ApplicationsBaseRoute, command, options: TestJsonOptions.Default);
+        var response = await client.PostAsJsonAsync(TestRoutes.JobApplications, command, options: TestJsonOptions.Default);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -249,7 +246,7 @@ public class JobApplicationEndpointTests
 
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-        using var response = await client.PostAsync(ApplicationsBaseRoute, content);
+        using var response = await client.PostAsync(TestRoutes.JobApplications, content);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -274,7 +271,7 @@ public class JobApplicationEndpointTests
         
         using var content = new StringContent(json, Encoding.UTF8, "application/problem+json");
         
-        using var response = await client.PostAsync(ApplicationsBaseRoute, content);
+        using var response = await client.PostAsync(TestRoutes.JobApplications, content);
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -300,7 +297,7 @@ public class JobApplicationEndpointTests
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
         using var response =
-            await client.PostAsJsonAsync(ApplicationsBaseRoute, command, options: TestJsonOptions.Default);
+            await client.PostAsJsonAsync(TestRoutes.JobApplications, command, options: TestJsonOptions.Default);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -332,7 +329,7 @@ public class JobApplicationEndpointTests
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
         
-        using var response = await client.PutAsJsonAsync($"{ApplicationsBaseRoute}/{application.Id}", command, options: TestJsonOptions.Default);
+        using var response = await client.PutAsJsonAsync($"{TestRoutes.JobApplications}/{application.Id}", command, options: TestJsonOptions.Default);
         
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
@@ -365,7 +362,7 @@ public class JobApplicationEndpointTests
 
         var command = JobApplicationCommands.UpdateFor(application) with { AppliedOn = null };
         
-        var response = await client.PutAsJsonAsync($"{ApplicationsBaseRoute}/{application.Id}", command, options: TestJsonOptions.Default);
+        var response = await client.PutAsJsonAsync($"{TestRoutes.JobApplications}/{application.Id}", command, options: TestJsonOptions.Default);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -393,7 +390,7 @@ public class JobApplicationEndpointTests
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
-        var response = await client.PostAsync($"{ApplicationsBaseRoute}/{application.Id}/archive", null);
+        var response = await client.PostAsync($"{TestRoutes.JobApplications}/{application.Id}/archive", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -421,7 +418,7 @@ public class JobApplicationEndpointTests
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
         
-        using var response = await client.PutAsJsonAsync($"{ApplicationsBaseRoute}/{application.Id}", command, options: TestJsonOptions.Default);
+        using var response = await client.PutAsJsonAsync($"{TestRoutes.JobApplications}/{application.Id}", command, options: TestJsonOptions.Default);
         
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
 

@@ -1,13 +1,11 @@
 ﻿using System.Net;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using RolePath.Api.Tests.Infrastructure;
 using RolePath.Application.Common;
 using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Queries;
 using RolePath.Application.Companies.Responses;
-using RolePath.Tests.Shared;
 using RolePath.Tests.Shared.Infrastructure;
 using RolePath.Tests.Shared.TestData;
 
@@ -15,8 +13,6 @@ namespace RolePath.Api.Tests.Endpoints;
 
 public class CompanyEndpointTests
 {
-    private const string CompaniesRoute = "/api/v1/companies";
-
     [Fact]
     public async Task GetAll_WhenAuthenticated_ShouldReturnOnlyOwnedCompanies()
     {
@@ -29,7 +25,7 @@ public class CompanyEndpointTests
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
-        var response = await client.GetAsync(CompaniesRoute);
+        var response = await client.GetAsync(TestRoutes.Companies);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -51,7 +47,7 @@ public class CompanyEndpointTests
 
         using var client = factory.CreateAuthenticatedClient(user.Id);
         
-        var response = await client.GetAsync($"{CompaniesRoute}/{company.Id}");
+        var response = await client.GetAsync($"{TestRoutes.Companies}/{company.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         
@@ -75,7 +71,7 @@ public class CompanyEndpointTests
 
         var search = new string('a', 151);
         
-        var response = await client.GetAsync($"{CompaniesRoute}?search={search}");
+        var response = await client.GetAsync($"{TestRoutes.Companies}?search={search}");
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -106,7 +102,7 @@ public class CompanyEndpointTests
         
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
-        var response = await client.GetAsync($"{CompaniesRoute}/{company.Id}");
+        var response = await client.GetAsync($"{TestRoutes.Companies}/{company.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
@@ -130,7 +126,7 @@ public class CompanyEndpointTests
 
         var command = new CreateCompanyCommand("Lego", "https://lego.com", "Sydney", "Potential employer");
        
-        var response = await client.PostAsJsonAsync(CompaniesRoute, command);
+        var response = await client.PostAsJsonAsync(TestRoutes.Companies, command);
         
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
@@ -144,7 +140,7 @@ public class CompanyEndpointTests
         company.Notes.Should().Be(command.Notes);
         
         response.Headers.Location.Should().NotBeNull();
-        response.Headers.Location.AbsolutePath.Should().Be($"{CompaniesRoute}/{company.Id}");
+        response.Headers.Location.AbsolutePath.Should().Be($"{TestRoutes.Companies}/{company.Id}");
     }
 
     [Fact]
@@ -160,7 +156,7 @@ public class CompanyEndpointTests
 
         var command = new CreateCompanyCommand(null!, "https://lego.com", "Sydney", "Potential employer");
         
-        var response = await client.PostAsJsonAsync(CompaniesRoute, command, options: TestJsonOptions.Default);
+        var response = await client.PostAsJsonAsync(TestRoutes.Companies, command, options: TestJsonOptions.Default);
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -183,7 +179,7 @@ public class CompanyEndpointTests
         
         var command = new CreateCompanyCommand("LEGO", null, null, null);
         
-        var response = await client.PostAsJsonAsync(CompaniesRoute, command, options: TestJsonOptions.Default);
+        var response = await client.PostAsJsonAsync(TestRoutes.Companies, command, options: TestJsonOptions.Default);
         
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
@@ -209,7 +205,7 @@ public class CompanyEndpointTests
         
         var command = new UpdateCompanyCommand("Nike", "https://nike.com", "Sydney", "Potential employer");
 
-        var response = await client.PutAsJsonAsync($"{CompaniesRoute}/{company.Id}", command, options: TestJsonOptions.Default);
+        var response = await client.PutAsJsonAsync($"{TestRoutes.Companies}/{company.Id}", command, options: TestJsonOptions.Default);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -237,7 +233,7 @@ public class CompanyEndpointTests
         
         var command = new UpdateCompanyCommand(null!, "https://nike.com", "Sydney", "Potential employer");
 
-        var response = await client.PutAsJsonAsync($"{CompaniesRoute}/{company.Id}", command, options: TestJsonOptions.Default);
+        var response = await client.PutAsJsonAsync($"{TestRoutes.Companies}/{company.Id}", command, options: TestJsonOptions.Default);
         
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -264,7 +260,7 @@ public class CompanyEndpointTests
         
         var command = new UpdateCompanyCommand("Nike", "https://nike.com", "Sydney", "Potential employer");
 
-        var response = await client.PutAsJsonAsync($"{CompaniesRoute}/{company.Id}", command, options: TestJsonOptions.Default);
+        var response = await client.PutAsJsonAsync($"{TestRoutes.Companies}/{company.Id}", command, options: TestJsonOptions.Default);
         
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -284,7 +280,7 @@ public class CompanyEndpointTests
         
         var command = new UpdateCompanyCommand("LEGO", "https://lego.com", "Sydney", "Potential employer");
         
-        var response = await client.PutAsJsonAsync($"{CompaniesRoute}/{companyToUpdate.Id}", command, options: TestJsonOptions.Default);
+        var response = await client.PutAsJsonAsync($"{TestRoutes.Companies}/{companyToUpdate.Id}", command, options: TestJsonOptions.Default);
         
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
@@ -301,7 +297,7 @@ public class CompanyEndpointTests
         
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
-        var response = await client.DeleteAsync($"{CompaniesRoute}/{company.Id}");
+        var response = await client.DeleteAsync($"{TestRoutes.Companies}/{company.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
@@ -326,7 +322,7 @@ public class CompanyEndpointTests
         
         using var client = factory.CreateAuthenticatedClient(user.Id);
 
-        var response = await client.DeleteAsync($"{CompaniesRoute}/{company.Id}");
+        var response = await client.DeleteAsync($"{TestRoutes.Companies}/{company.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -344,7 +340,7 @@ public class CompanyEndpointTests
         
         using var client = factory.CreateAuthenticatedClient(user.Id);
         
-        var response = await client.DeleteAsync($"{CompaniesRoute}/{company.Id}");
+        var response = await client.DeleteAsync($"{TestRoutes.Companies}/{company.Id}");
         
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
