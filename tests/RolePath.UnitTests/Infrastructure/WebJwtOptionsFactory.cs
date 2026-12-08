@@ -2,7 +2,7 @@
 
 namespace RolePath.UnitTests.Infrastructure;
 
-public static class WebJwtOptionsFactory
+internal static class WebJwtOptionsFactory
 {
     public static JwtOptions Create() => new()
     {

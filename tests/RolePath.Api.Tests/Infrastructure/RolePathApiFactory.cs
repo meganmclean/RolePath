@@ -13,7 +13,7 @@ using RolePath.Infrastructure.Persistence;
 
 namespace RolePath.Api.Tests.Infrastructure;
 
-public sealed class RolePathApiFactory : WebApplicationFactory<Program>
+internal sealed class RolePathApiFactory : WebApplicationFactory<Program>
 {
     private readonly RSA _rsa = RSA.Create(2048);
     private readonly string _publicKeyPath;

@@ -1,6 +1,6 @@
 ﻿using FluentValidation.TestHelper;
 
-namespace RolePath.UnitTests.Helpers;
+namespace RolePath.UnitTests.Infrastructure;
 
 internal static class ValidationAssert
 {

@@ -2,7 +2,7 @@
 
 namespace RolePath.Api.Tests.Infrastructure;
 
-public sealed class SqliteTestDatabase : IDisposable
+internal sealed class SqliteTestDatabase : IDisposable
 {
     public SqliteConnection Connection { get; }
 

@@ -1,14 +1,14 @@
 ﻿using FluentAssertions;
 using RolePath.Infrastructure.Persistence;
 
-namespace RolePath.Integration.Tests.Infrastructure.Persistence;
+namespace RolePath.Integration.Tests.Infrastructure;
 
 /// <summary>
 /// A service whose next SaveChanges is preceded by a competing change from
 /// "another request", simulating a race in the gap between the service's
 /// checks and its write. Dispose to release the service's DbContext.
 /// </summary>
-public sealed class RaceScenario<TService> : IAsyncDisposable
+internal sealed class RaceScenario<TService> : IAsyncDisposable
 {
     private readonly ApplicationDbContext _serviceContext;
     private readonly BeforeSaveInterceptor _interceptor;

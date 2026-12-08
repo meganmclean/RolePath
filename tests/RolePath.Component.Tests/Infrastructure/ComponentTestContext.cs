@@ -15,7 +15,7 @@ using RolePath.Web.ApiClients.JobApplications;
 
 namespace RolePath.Component.Tests.Infrastructure;
 
-public class ComponentTestContext : BunitContext
+internal sealed class ComponentTestContext : BunitContext
 {
     public ICompanyApiClient CompanyApiClient { get; } = Substitute.For<ICompanyApiClient>();
     public IJobApplicationApiClient JobApplicationApiClient { get; } = Substitute.For<IJobApplicationApiClient>();
