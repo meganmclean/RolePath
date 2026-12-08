@@ -10,15 +10,120 @@ public class CreateJobApplicationCommandValidatorTests
     private readonly CreateJobApplicationCommandValidator _validator = new();
 
     [Fact]
-    public void WhenCommandIsValid_ValidationSucceeds()
+    public void Command_WhenValid_Passes()
     {
         var command = JobApplicationCommands.ValidCreate();
         var result = _validator.TestValidate(command);
         result.ShouldNotHaveAnyValidationErrors();
     }
+
+    [Fact]
+    public void CompanyId_WhenEmpty_Fails()
+    {
+        var command = JobApplicationCommands.ValidCreate() with { CompanyId = Guid.Empty };
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.CompanyId);
+    }
+
+    [Fact]
+    public void JobTitle_WhenNull_Fails()
+    {
+        var command = JobApplicationCommands.ValidCreate() with { JobTitle = null };
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.JobTitle);
+    }
+    
+    [Theory]
+    [InlineData("")]
+    [InlineData("a")]
+    [InlineData(" a ")]
+    public void JobTitle_WhenTooShort_Fails(string jobTitle)
+    {
+        var command = JobApplicationCommands.ValidCreate() with { JobTitle = jobTitle };
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.JobTitle);
+    }
+
+    [Fact]
+    public void JobTitle_WhenTooLong_Fails()
+    {
+        var command = JobApplicationCommands.ValidCreate() with { JobTitle = new string('A', 151) };
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.JobTitle);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Bert")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("./src")]
+    [InlineData("example.com")]
+    [InlineData("ftp://example")]
+    public void JobUrl_WhenNotValidHttpUrl_Fails(string jobUrl)
+    {
+        var command = JobApplicationCommands.ValidCreate() with { JobUrl = jobUrl };
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.JobUrl);
+    }
+
+    [Fact]
+    public void JobUrl_WhenTooLong_Fails()
+    {
+        var command = JobApplicationCommands.ValidCreate() with { JobUrl = new string('a', 2049) };
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.JobUrl);
+    }
+
+    [Fact]
+    public void JobUrl_WhenNull_Succeeds()
+    {
+        var command = JobApplicationCommands.ValidCreate() with { JobUrl = null };
+        var result = _validator.TestValidate(command);
+        result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void Location_WhenTooLong_Fails()
+    {
+        var command = JobApplicationCommands.ValidCreate() with { Location = new string('a', 201) };
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.Location);
+    }
+
+    [Fact]
+    public void WorkArrangement_WhenInvalid_Fails()
+    {
+        var command = JobApplicationCommands.ValidCreate() with { WorkArrangement = (WorkArrangement)999 };
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.WorkArrangement);
+    }
+
+    [Fact]
+    public void EmploymentType_WhenInvalid_Fails()
+    {
+        var command = JobApplicationCommands.ValidCreate() with { EmploymentType = (EmploymentType)999 };
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.EmploymentType);
+    }
+
+    [Fact]
+    public void SalaryMin_WhenNegative_Fails()
+    {
+        var command =  JobApplicationCommands.ValidCreate() with { SalaryMin = -120 };
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.SalaryMin);
+    }
+
+    [Fact]
+    public void SalaryMax_WhenNegative_Fails()
+    {
+        var command =  JobApplicationCommands.ValidCreate() with { SalaryMax = -120 };
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.SalaryMax);
+    }
     
     [Fact]
-    public void WhenSalaryMinExceedsMax_ValidationFails()
+    public void SalaryMax_WhenSalaryMinExceedsMax_Fails()
     {
         var command = JobApplicationCommands.ValidCreate() with
         {
@@ -30,7 +135,7 @@ public class CreateJobApplicationCommandValidatorTests
     }
 
     [Fact]
-    public void WhenSalaryProvidedWithoutCurrencyOrPeriod_ValidationFails()
+    public void SalaryCurrencyAndPeriod_WhenSalaryProvidedWithoutCurrencyOrPeriod_Fail()
     {
         var command = JobApplicationCommands.ValidCreate() 
             with { SalaryMin = 100_000, SalaryMax = 120_000, SalaryCurrency = null, SalaryPeriod = null };
