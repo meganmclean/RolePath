@@ -29,13 +29,26 @@ public class CreateCompanyCommandValidatorTests
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.Name);
     }
+    
+    [Theory]
+    [InlineData(" A ")]
+    [InlineData("   ")]
+    public void Name_WhenTrimmedLengthTooShort_Fails(string name)
+    {
+        var command = CompanyCommands.ValidCreate() with {Name = name};
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.Name);
+    }
 
     [Theory]
+    [InlineData(0, false)]
     [InlineData(1, false)]
     [InlineData(2, true)]
+    [InlineData(120, true)]
     [InlineData(150, true)]
     [InlineData(151, false)]
-    public void Name_WhenLengthIsOutsideAllowedRange_Fails(int length, bool expectedValid)
+    [InlineData(180, false)]
+    public void Name_AtLengthLimits_PassesFrom2To150(int length, bool expectedValid)
     {
         var command = CompanyCommands.ValidCreate() with {Name = new string('a', length)}; 
         
@@ -45,7 +58,7 @@ public class CreateCompanyCommandValidatorTests
     }
 
     [Fact]
-    public void WebsiteUrl_WhenNull_Fails()
+    public void WebsiteUrl_WhenNull_Passes()
     {
         var command = CompanyCommands.ValidCreate() with {WebsiteUrl = null};
         var result = _validator.TestValidate(command);
@@ -88,7 +101,7 @@ public class CreateCompanyCommandValidatorTests
     [InlineData("example.com", false)]
     [InlineData("./src", false)]
     [InlineData("Bert", false)]
-    public void WebsiteUrl_WhenNotAValidHttpUrl_Fails(string url, bool expectedValid)
+    public void WebsiteUrl_ByFormat_PassesOnlyForAbsoluteHttpUrls(string url, bool expectedValid)
     {
         var command = CompanyCommands.ValidCreate() with {WebsiteUrl = url};
         var result = _validator.TestValidate(command);
@@ -96,7 +109,7 @@ public class CreateCompanyCommandValidatorTests
     }
 
     [Fact]
-    public void Location_WhenNull_Fails()
+    public void Location_WhenNull_Passes()
     {
         var command = CompanyCommands.ValidCreate() with {Location = null};
         var result = _validator.TestValidate(command);
@@ -104,8 +117,10 @@ public class CreateCompanyCommandValidatorTests
     }
     
     [Theory]
+    [InlineData(150, true)]
     [InlineData(200, true)]
     [InlineData(201, false)]
+    [InlineData(250, false)]
     public void Location_AtMaximumLength_PassesUpTo200(int length, bool expectedValid)
     {
         var address = "21 Test St Testville";
@@ -119,7 +134,7 @@ public class CreateCompanyCommandValidatorTests
     }
 
     [Fact]
-    public void Notes_WhenNull_Fails()
+    public void Notes_WhenNull_Passes()
     {
         var command = CompanyCommands.ValidCreate() with {Notes = null};
         var result = _validator.TestValidate(command);

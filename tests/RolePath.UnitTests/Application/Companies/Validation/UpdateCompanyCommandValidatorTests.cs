@@ -61,10 +61,12 @@ public class UpdateCompanyCommandValidatorTests
         result.ShouldHaveValidationErrorFor(x => x.WebsiteUrl);
     }
 
-    [Fact]
-    public void WebsiteUrl_WhenTooLong_Fails()
+    [Theory]
+    [InlineData(2048)]
+    [InlineData(2049)]
+    public void WebsiteUrl_WhenTooLong_Fails(int length)
     {
-        var command = CompanyCommands.ValidUpdate() with {WebsiteUrl = new string('a', 2049)};
+        var command = CompanyCommands.ValidUpdate() with {WebsiteUrl = "https://example.com".PadRight(length, 'a')};
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.WebsiteUrl);
     }

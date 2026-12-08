@@ -66,16 +66,18 @@ public class CreateJobApplicationCommandValidatorTests
         result.ShouldHaveValidationErrorFor(x => x.JobUrl);
     }
 
-    [Fact]
-    public void JobUrl_WhenTooLong_Fails()
+    [Theory]
+    [InlineData(2048)]
+    [InlineData(2049)]
+    public void JobUrl_AtMaximumLength_PassesUpTp2048(int length)
     {
-        var command = JobApplicationCommands.ValidCreate() with { JobUrl = new string('a', 2049) };
+        var command = JobApplicationCommands.ValidCreate() with { JobUrl = "Https://example.com/".PadRight(length, 'a') };
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.JobUrl);
     }
 
     [Fact]
-    public void JobUrl_WhenNull_Succeeds()
+    public void JobUrl_WhenNull_Passes()
     {
         var command = JobApplicationCommands.ValidCreate() with { JobUrl = null };
         var result = _validator.TestValidate(command);
@@ -123,7 +125,7 @@ public class CreateJobApplicationCommandValidatorTests
     }
     
     [Fact]
-    public void SalaryMax_WhenSalaryMinExceedsMax_Fails()
+    public void SalaryMax_WhenLessThanSalaryMin_Fails()
     {
         var command = JobApplicationCommands.ValidCreate() with
         {

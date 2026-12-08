@@ -26,7 +26,7 @@ public class UpdateJobApplicationCommandValidatorTests
     }
     
     // The detail rules are covered in full by CreateJobApplicationCommandValidatorTests.
-    // This theory only checks that Update inherits them.
+    // This theory only checks that Update inherits them (regression test for A1).
     public static TheoryData<string, UpdateJobApplicationCommand> InvalidDetails => new()
     {
         { nameof(UpdateJobApplicationCommand.CompanyId),
@@ -44,6 +44,7 @@ public class UpdateJobApplicationCommandValidatorTests
                 SalaryMin = 120_000, SalaryMax = 100_000, SalaryCurrency = "AUD", SalaryPeriod = SalaryPeriod.Annual
             } },
     };
+    
     [Theory]
     [MemberData(nameof(InvalidDetails))]
     public void Details_WhenInvalid_Fails(string property, UpdateJobApplicationCommand command)
