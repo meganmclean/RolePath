@@ -36,10 +36,11 @@ internal static class DialogTestExtensions
         
         throw new InvalidOperationException($"Expected one dialog button '{text}' but found {matches.Count}. Buttons present: {found}");
     }
-    
-    public static IRenderedComponent<MudTextField<string>> TextField(this IRenderedComponent<MudDialogProvider> provider, string label)
+
+    public static IRenderedComponent<TComponent> Field<TComponent, TValue>(
+        this IRenderedComponent<MudDialogProvider> provider, string label) where TComponent : MudBaseInput<TValue>
     {
-        var fields = provider.FindComponents<MudTextField<string>>();
+        var fields = provider.FindComponents<TComponent>();
         
         var matches = fields
             .Where(f => f.Instance.Label == label)
@@ -50,15 +51,23 @@ internal static class DialogTestExtensions
         
         var found = string.Join(", ", fields.Select(f => $"'{f.Instance.Label}'"));
         
-        throw new InvalidOperationException($"Expected one text field with label '{label}' but found {matches.Count}. Fields present: {found}");
+        throw new InvalidOperationException($"Expected one {typeof(TComponent).Name} with label '{label}' but found {matches.Count}. Fields present: {found}");
     }
-    
 
-    public static Task SetTextFieldAsync(this IRenderedComponent<MudDialogProvider> provider, string label,
-        string? value)
+    public static Task SetFieldAsync<TComponent, TValue>(this IRenderedComponent<MudDialogProvider> provider,
+        string label, TValue? value) where TComponent : MudBaseInput<TValue>
     {
-        var field = TextField(provider, label);
-
+        var field = provider.Field<TComponent, TValue>(label);
+        
         return provider.InvokeAsync(() => field.Instance.ValueChanged.InvokeAsync(value));
     }
+    
+    public static IRenderedComponent<MudTextField<string>> TextField(this IRenderedComponent<MudDialogProvider> provider, string label)
+    {
+        return provider.Field<MudTextField<string>, string>(label);
+    }
+    
+    public static Task SetTextFieldAsync(
+        this IRenderedComponent<MudDialogProvider> provider, string label, string? value)
+        => provider.SetFieldAsync<MudTextField<string>, string>(label, value);
 }
