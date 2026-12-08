@@ -46,7 +46,13 @@ public class AddEditJobApplicationDialogTests
     {
         await using var context = new ComponentTestContext();
 
-        var application = JobApplicationResponses.Create();
+        var company = StubCompanies(context);
+
+        var application = JobApplicationResponses.Create() with
+        {
+            CompanyId = company.Id,
+            CompanyName = company.Name
+        };
 
         var provider = context.RenderDialogProvider();
 
@@ -139,13 +145,18 @@ public class AddEditJobApplicationDialogTests
     {
         await using var context = new ComponentTestContext();
 
+        var company = StubCompanies(context);
+
         var provider = context.RenderDialogProvider();
 
         await OpenDialogAsync(provider);
 
-        await provider.SetTextFieldAsync("Job title", "");
+        await provider.SetFieldAsync<MudAutocomplete<Guid?>, Guid?>("Company", company.Id);
 
         await provider.DialogButton("Add application").ClickAsync();
+
+        provider.WaitForAssertion(() =>
+            provider.TextField("Job title").Instance.ValidationErrors.Should().NotBeEmpty());
 
         await context.JobApplicationApiClient.Received(0)
             .CreateAsync(Arg.Any<CreateJobApplicationCommand>(), Arg.Any<CancellationToken>());
