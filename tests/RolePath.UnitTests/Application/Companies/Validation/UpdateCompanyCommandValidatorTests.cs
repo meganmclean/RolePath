@@ -10,7 +10,7 @@ public class UpdateCompanyCommandValidatorTests
     private readonly UpdateCompanyCommandValidator _validator = new();
     
     [Fact]
-    public void ValidCommand_ShouldNotHaveValidationError()
+    public void Command_WhenValid_Passes()
     {
         var command = CompanyCommands.ValidUpdate();
         var result = _validator.TestValidate(command);
@@ -18,7 +18,7 @@ public class UpdateCompanyCommandValidatorTests
     }
     
     [Fact]
-    public void Name_WhenEmpty_ShouldHaveValidationError()
+    public void Name_WhenEmpty_Fails()
     {
         var command = CompanyCommands.ValidUpdate() with {Name = ""};
         var result = _validator.TestValidate(command);
@@ -26,7 +26,7 @@ public class UpdateCompanyCommandValidatorTests
     }
 
     [Fact]
-    public void Name_WhenTooLong_ShouldHaveValidationError()
+    public void Name_WhenTooLong_Fails()
     {
         var command = CompanyCommands.ValidUpdate() with {Name = new string('a', 151)}; 
         
@@ -36,7 +36,7 @@ public class UpdateCompanyCommandValidatorTests
     }
 
     [Fact]
-    public void WebsiteUrl_WhenNull_ShouldNotHaveValidationError()
+    public void WebsiteUrl_WhenNull_Passes()
     {
         var command = CompanyCommands.ValidUpdate();
         var result = _validator.TestValidate(command);
@@ -44,7 +44,7 @@ public class UpdateCompanyCommandValidatorTests
     }
     
     [Fact]
-    public void WebsiteUrl_WhenEmpty_ShouldHaveValidationError()
+    public void WebsiteUrl_WhenEmpty_Fails()
     {
         var command = CompanyCommands.ValidUpdate() with {WebsiteUrl = ""};
         
@@ -54,7 +54,7 @@ public class UpdateCompanyCommandValidatorTests
     }
 
     [Fact]
-    public void WebsiteUrl_WhenInvalid_ShouldHaveValidationError()
+    public void WebsiteUrl_WhenNotValidHttpUrl_Fails()
     {
         var command = CompanyCommands.ValidUpdate() with {WebsiteUrl = "ftp://example.com"};
         var result = _validator.TestValidate(command);
@@ -62,7 +62,7 @@ public class UpdateCompanyCommandValidatorTests
     }
 
     [Fact]
-    public void WebsiteUrl_WhenTooLong_ShouldHaveValidationError()
+    public void WebsiteUrl_WhenTooLong_Fails()
     {
         var command = CompanyCommands.ValidUpdate() with {WebsiteUrl = new string('a', 2049)};
         var result = _validator.TestValidate(command);
@@ -70,7 +70,7 @@ public class UpdateCompanyCommandValidatorTests
     }
     
     [Fact]
-    public void Location_WhenTooLong_ShouldHaveValidationError()
+    public void Location_WhenTooLong_Fails()
     {
         var command = CompanyCommands.ValidUpdate() with {Location = new string('a', 201)};
         
@@ -80,7 +80,7 @@ public class UpdateCompanyCommandValidatorTests
     }
     
     [Fact]
-    public void Notes_WhenTooLong_ShouldHaveValidationError()
+    public void Notes_WhenTooLong_Fails()
     {
         var command = CompanyCommands.ValidUpdate() with { Notes = new string('s', 2001) };
         var result = _validator.TestValidate(command);
