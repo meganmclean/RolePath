@@ -73,7 +73,7 @@
                     </MudItem>
                     <MudItem xs="12" md="12">
                         <MudTextField T="string"
-                                      Label="Job Posting URL"
+                                      Label="Job posting URL"
                                       Variant="Variant.Outlined" Margin="Margin.Dense"
                                       @bind-Value="_model!.JobUrl"
                                       @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.JobUrl))"
@@ -90,7 +90,7 @@
                 <MudGrid Spacing="3">
                     <MudItem xs="12" md="6">
                         <MudSelect T="WorkArrangement"
-                                   Label="Work Arrangement"
+                                   Label="Work arrangement"
                                    Variant="Variant.Outlined" Margin="Margin.Dense"
                                    ToStringFunc="@(v => Humanise(v))"
                                    @bind-Value="_model!.WorkArrangement"
@@ -106,7 +106,7 @@
                     </MudItem>
                     <MudItem xs="12" md="6">
                         <MudSelect T="EmploymentType"
-                                   Label="Employment Type"
+                                   Label="Employment type"
                                    Variant="Variant.Outlined" Margin="Margin.Dense"
                                    @bind-Value="_model!.EmploymentType"
                                    @bind-Value:after="() => ClearServerError(nameof(ApplicationFormModel.EmploymentType))"
