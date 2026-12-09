@@ -1,0 +1,28 @@
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace RolePath.Infrastructure.Persistence.Migrations;
+
+/// <inheritdoc />
+public partial class _20261209025600_AddUserTimeZone : Migration
+{
+    /// <inheritdoc />
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.AddColumn<string>(
+            name: "TimeZone",
+            table: "AspNetUsers",
+            type: "TEXT",
+            maxLength: 100,
+            nullable: true);
+    }
+
+    /// <inheritdoc />
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropColumn(
+            name: "TimeZone",
+            table: "AspNetUsers");
+    }
+}

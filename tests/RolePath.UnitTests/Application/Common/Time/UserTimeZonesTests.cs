@@ -3,10 +3,10 @@ using RolePath.Application.Common.Time;
 
 namespace RolePath.UnitTests.Application.Common.Time;
 
-public class UserTimeZoneTests
+public class UserTimeZonesTests
 {
-    private readonly string _fallbackTimeZoneId ="Europe/London";
-    
+    private const string FfallbackTimeZoneId = "Europe/London";
+
     [Fact]
     public void TryResolve_WithIanaId_ReturnsZone()
     {
@@ -19,9 +19,10 @@ public class UserTimeZoneTests
     [Fact]
     public void TryResolve_WithWindowsId_ReturnsFalse()
     {
-        var found = UserTimeZones.TryResolve("W. Australia Standard Time", out _);
+        var found = UserTimeZones.TryResolve("W. Australia Standard Time", out var zone);
 
         found.Should().BeFalse();
+        zone.Should().BeNull();
     }
 
     [Theory]
@@ -33,27 +34,27 @@ public class UserTimeZoneTests
     public void TryResolve_WithMissingOrUnknownId_ReturnsFalse(string? id)
     {
         var found = UserTimeZones.TryResolve(id, out _);
-        
+
         found.Should().BeFalse();
     }
 
     [Fact]
     public void ResolveOrDefault_WithValidId_ReturnsThatZone()
     {
-        var fallback = TimeZoneInfo.FindSystemTimeZoneById(_fallbackTimeZoneId);
-        
+        var fallback = TimeZoneInfo.FindSystemTimeZoneById(FfallbackTimeZoneId);
+
         var zone = UserTimeZones.ResolveOrDefault("Australia/Perth", fallback);
-        
+
         zone.Id.Should().Be("Australia/Perth");
     }
 
     [Fact]
     public void ResolveOrDefault_WithUnknownId_ReturnsFallback()
     {
-        var fallback = TimeZoneInfo.FindSystemTimeZoneById(_fallbackTimeZoneId);
-        
+        var fallback = TimeZoneInfo.FindSystemTimeZoneById(FfallbackTimeZoneId);
+
         var zone = UserTimeZones.ResolveOrDefault("Perth, WA", fallback);
-        
-        zone.Id.Should().Be(_fallbackTimeZoneId);
+
+        zone.Id.Should().Be(FfallbackTimeZoneId);
     }
 }

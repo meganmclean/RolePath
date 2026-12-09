@@ -19,6 +19,9 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
         builder.Property(user => user.DisplayName)
             .HasMaxLength(150);
 
+        builder.Property(user => user.TimeZone)
+            .HasMaxLength(100);
+        
         builder.Property(user => user.CreatedAtUtc)
             .IsRequired();
     }
