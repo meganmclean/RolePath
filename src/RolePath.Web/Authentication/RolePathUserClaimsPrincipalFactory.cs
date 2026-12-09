@@ -1,0 +1,25 @@
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+using RolePath.Application.Common.Time;
+using RolePath.Infrastructure.Identity;
+
+namespace RolePath.Web.Authentication;
+
+public sealed class RolePathUserClaimsPrincipalFactory : UserClaimsPrincipalFactory<ApplicationUser>
+{
+    public RolePathUserClaimsPrincipalFactory(UserManager<ApplicationUser> userManager,
+        IOptions<IdentityOptions> options) : base(userManager, options)
+    {
+    }
+
+    protected override async Task<ClaimsIdentity> GenerateClaimsAsync(ApplicationUser user)
+    {
+        var identity = await base.GenerateClaimsAsync(user);
+
+        if (UserTimeZones.TryResolve(user.TimeZoneId, out var zone))
+            identity.AddClaim(new Claim(UserTimeZones.ClaimType, zone.Id));
+
+        return identity;
+    }
+}
