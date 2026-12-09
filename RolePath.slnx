@@ -3,6 +3,7 @@
     <File Path="docs/RolePath-error-handling-review.md" />
     <File Path="docs/RolePath-roadmap.md" />
     <File Path="docs/RolePath-specification.md" />
+    <File Path="docs/RolePath-working-notes.md" />
     <File Path="README.md" />
   </Folder>
   <Folder Name="/src/">
