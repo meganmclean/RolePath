@@ -5,7 +5,7 @@ namespace RolePath.UnitTests.Application.Common.Time;
 
 public class UserTimeZonesTests
 {
-    private const string FfallbackTimeZoneId = "Europe/London";
+    private const string FallbackTimeZoneId = "Europe/London";
 
     [Fact]
     public void TryResolve_WithIanaId_ReturnsZone()
@@ -41,7 +41,7 @@ public class UserTimeZonesTests
     [Fact]
     public void ResolveOrDefault_WithValidId_ReturnsThatZone()
     {
-        var fallback = TimeZoneInfo.FindSystemTimeZoneById(FfallbackTimeZoneId);
+        var fallback = TimeZoneInfo.FindSystemTimeZoneById(FallbackTimeZoneId);
 
         var zone = UserTimeZones.ResolveOrDefault("Australia/Perth", fallback);
 
@@ -51,10 +51,10 @@ public class UserTimeZonesTests
     [Fact]
     public void ResolveOrDefault_WithUnknownId_ReturnsFallback()
     {
-        var fallback = TimeZoneInfo.FindSystemTimeZoneById(FfallbackTimeZoneId);
+        var fallback = TimeZoneInfo.FindSystemTimeZoneById(FallbackTimeZoneId);
 
         var zone = UserTimeZones.ResolveOrDefault("Perth, WA", fallback);
 
-        zone.Id.Should().Be(FfallbackTimeZoneId);
+        zone.Id.Should().Be(FallbackTimeZoneId);
     }
 }
