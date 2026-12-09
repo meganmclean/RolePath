@@ -4,6 +4,7 @@
 @using System.Text.Encodings.Web
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
+@using RolePath.Application.Common.Time
 @using RolePath.Infrastructure.Identity
 
 @inject UserManager<ApplicationUser> UserManager
@@ -45,6 +46,8 @@
                 <label for="Input.ConfirmPassword">Confirm Password</label>
                 <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger"/>
             </div>
+            <InputText type="hidden" @bind-Value="Input.TimeZoneId" />
+            <BrowserTimeZone InputName="Input.TimeZoneId" />
             <button type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
         </EditForm>
     </div>
@@ -77,6 +80,9 @@
     {
         var user = CreateUser();
 
+        if (UserTimeZones.TryResolve(Input.TimeZoneId, out var zone))
+            user.TimeZoneId = zone.Id;
+        
         await UserStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
         var emailStore = GetEmailStore();
         await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
@@ -152,6 +158,8 @@
         [Display(Name = "Confirm password")]
         [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
         public string ConfirmPassword { get; set; } = "";
+
+        public string? TimeZoneId { get; set; }
     }
 
 }
