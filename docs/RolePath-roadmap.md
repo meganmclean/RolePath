@@ -153,8 +153,9 @@ Build order runs top to bottom, and each step leaves the solution green. **Goal*
 - **Status:** ✅ Complete (PRs #19–#24, 8 Dec 2026). Step 8 (test renames) applied going forward. The review's Part 5 lists the conventions new tests follow.
 
 **2.10 Missing Milestone 2 tests**
+- **Status:** ✅ Complete. PR #25 (8 Dec 2026): validator suites (A1 regression theory), API gaps (ownership via company, PUT ignores status/userId, invalid PUT leaves row unchanged, delete/restore, paging and scoping), `AddEditJobApplicationDialog` (8 new tests), generic `Field`/`SetFieldAsync` dialog helpers, `RolePathApiFactory.QueryAsync`. PR #26 (9 Dec 2026) closed the carry-over: `JobApplicationDetailsTests` archive/restore success and failure through `ApiCallRunner` (A6), the duplicate `WhenLoading_…` tests merged, and the class renamed to `Subject_Condition_Result`.
 - **Goal:** Close the §1.3 gaps that are still open. Re-checked against `main` on 8 Dec 2026; the details pages and delete dialog are now covered by EH work.
-- **Still open:**
+- **Original scope (all delivered):**
   - **Unit (validators):** the details rules are only tested on Create (3 tests), and Update has just the `Version` test, so A1 has no regression test. Test the shared rules fully once, through `CreateJobApplicationCommandValidatorTests` (they live in the shared base validator, so one suite covers the code). For Update, add a small `[Theory]` proving it **inherits** the details rules (e.g. invalid URL, max < min, empty job title), which is the A1 regression test. Rules: company required, job title required/2–150, URL absolute http(s) (reject `javascript:`)/≤2048, location ≤200, enums `IsInEnum`, salary non-negative, max ≥ min, currency and period required with amounts.
   - **API (`JobApplicationEndpointTests`):** update with valid command → 200; create and update with **another user's `companyId`** → 404; PUT body with `status`/`userId` ignored; invalid PUT → 400 **and row unchanged**; delete → 204 and cross-user 404; restore → 200; list paging and user scoping over HTTP. Remove the duplicate page-size test (`GetPaged_WithInvalidPageSize_ReturnsValidationProblem` / `GetPaged_WhenPageSizeIsInvalid_Returns400`).
   - **Component:** `AddEditJobApplicationDialogTests` (2 tests) needs create/edit rendering, client-side validation blocking save, API field errors mapped with input kept, success closes with `Ok`. `JobApplicationDetailsTests`: archive/restore success and failure through `ApiCallRunner` (A6); check whether `WhenLoading_ShowsProgressThenDetails` and `WhenLoading_ShowsDetails` duplicate each other.
@@ -163,9 +164,28 @@ Build order runs top to bottom, and each step leaves the solution green. **Goal*
 ### Milestone 3 — Recruitment workflow
 
 **3.1 User time zone and clock**
-- **Goal:** Resolve G1/B4. The user's zone travels as a `zoneinfo` claim from Identity to the delegated token; the API derives "today" from `TimeProvider` + that zone.
-- **Files:** T `ApplicationUser` (+ `TimeZoneId`), C migration, C Web `RolePathUserClaimsPrincipalFactory`, T `Register.razor` (hidden field pre-filled by a small script) and an Account page field, T `AuthenticatedApiRequestFactory` + `DelegatedTokenService` (pass the zone through), C `Application/Common/IUserClock`, C `Api/Authentication/HttpUserClock`, T validators and services that use `DateTime.Today`.
-- **Watch out:** Validate ids with `TimeZoneInfo.TryFindSystemTimeZoneById` and fall back to the configured default, never throw. Changing the zone needs `SignInManager.RefreshSignInAsync` to reissue the cookie. Existing users have no zone until they set one (fallback). Never call `.ToLocalTime()` in Blazor Server, which uses the *server's* zone.
+- **Goal:** Resolve G1/B4. The user's zone travels as a `zoneinfo` claim from Identity to the delegated token; both hosts derive "today" from `TimeProvider` + that zone through `IUserClock`. Decisions D1–D3 (9 Dec 2026) are in the working notes.
+- **Split into two PRs** (each leaves the solution green):
+  - **3.1a Zone captured and carried:** shared rule and contract, `ApplicationUser.TimeZoneId` + migration, claims factory, Register/Account fields, token claim.
+  - **3.1b Zone used:** API and Web clocks, validator, tests.
+- **Files:**
+  - Application: C `Common/Time/IUserClock` (`TimeZone`, `Today`), C `Common/Time/UserTimeZones` (pure: `ClaimType = "zoneinfo"`, `ResolveOrDefault(id, fallback)`), T `JobApplicationDetailsCommandValidator<T>` + Create/Update validators (constructor takes `IUserClock`).
+  - Infrastructure: T `ApplicationUser` (+ `string? TimeZoneId`), T `ApplicationDbContext.OnModelCreating` (`HasMaxLength(100)`), C migration.
+  - Web: C `Authentication/RolePathUserClaimsPrincipalFactory`, T DI (`AddClaimsPrincipalFactory`), T `Register.razor` (hidden field) + `App.razor` (fill-in script), T `Account/Pages/Manage/Index.razor` (zone select), T `IDelegatedTokenService`/`DelegatedTokenService` (`GenerateToken(userId, timeZoneId)`), T `AuthenticatedApiRequestFactory`, C `Time/UserTimeZoneState`, C `Time/CircuitUserClock`, C `Time/UserTimeZoneCircuitHandler` (D1).
+  - Api: C `Time/HttpUserClock`, C `Configuration/UserClockOptions` (`DefaultTimeZoneId`, `ValidateOnStart`, D2), T DI (`AddHttpContextAccessor`, `TimeProvider.System`, scoped `IUserClock`).
+  - Tests: T `ComponentTestContext` (stub `IUserClock`), T `TestTokenGenerator` (optional `timeZoneId`), T `RolePathApiFactory` (replaceable `TimeProvider`); add `Microsoft.Extensions.TimeProvider.Testing` to Unit and Api tests.
+- **Watch out:**
+  - **Web needs a clock too:** `AddEditJobApplicationDialog` validates with the same validators, so they can't be constructed in Web without an `IUserClock`. `IHttpContextAccessor` isn't valid in interactive circuits, hence the circuit handler (D1).
+  - Use `LessThanOrEqualTo(_ => clock.Today)`, not `LessThanOrEqualTo(clock.Today)`, which captures the date when the validator is built (singleton validators would keep it).
+  - Validators are scoped (`AddValidatorsFromAssembly…`); a singleton validator with a scoped clock fails scope validation in Development.
+  - Don't use `TimeProvider.GetLocalNow()` (provider's zone, not the user's): convert `GetUtcNow()` with `TimeZoneInfo.ConvertTime`.
+  - Store IANA ids only (D3). On Windows `GetSystemTimeZones()` returns Windows ids: check `HasIanaId`, convert with `TryConvertWindowsIdToIanaId`.
+  - Inline scripts on the Register page don't run after enhanced navigation; fill `input[data-browser-timezone]` from `App.razor` on load and on `enhancedload`.
+  - Never trust the browser value: check it on register, on account save and again in the API; fall back to the default zone, never throw. Fail fast only on bad *configuration* (D2).
+  - Use `UserTimeZones.ClaimType` everywhere (cookie, token, API); `MapInboundClaims = false` keeps `zoneinfo` as-is.
+  - Known limitations: existing cookies have no claim until the next sign-in (fallback); open circuits keep the old zone after an Account change until reload.
+  - **Deferred:** `DateTime.UtcNow` → `TimeProvider` in services goes to 3.5; the two `.ToLocalTime()` calls in `JobApplicationDetails.razor` go to 3.10. Once 3.1 lands, the 2.10 note about avoiding the `AppliedOn` future-date rule in tests no longer applies.
+- **Tests:** unit `UserTimeZones` (valid, null, garbage), `HttpUserClock` with `FakeTimeProvider` (23:30 UTC on 8 Dec is 9 Dec in Perth; missing claim → default), the `AppliedOn` rule with a stub clock (today passes, tomorrow fails), token claim present/absent; one API test (Perth claim + Perth's today → 201; no claim with a UTC fallback → 400). Skip unit-testing the claims factory (framework glue); cover it in the smoke test.
 
 **3.2 Domain transition rules**
 - **Goal:** A single source of truth for §5.2 in Domain: can-transition, is-terminal, reopen targets, allowed-next-statuses.
@@ -209,7 +229,7 @@ Build order runs top to bottom, and each step leaves the solution green. **Goal*
 
 **3.10 Status timeline**
 - **Goal:** Chronological timeline on the details page, shown in local time.
-- **Files:** C `Components/JobApplications/StatusTimeline.razor(.cs)` (MudTimeline), C Web `LocalTimeFormatter` (or a similar helper using the 3.1 zone), T `JobApplicationDetails`.
+- **Files:** C `Components/JobApplications/StatusTimeline.razor(.cs)` (MudTimeline), C Web `LocalTimeFormatter` (or a similar helper using the 3.1 zone), T `JobApplicationDetails` (also replace the two `.ToLocalTime()` calls for Created/Last updated, deferred from 3.1).
 - **Watch out:** Show a null `FromStatus` as "Created". Refresh after status changes. Render the note as text, never `MarkupString`.
 
 **3.11 Milestone 3 tests**
