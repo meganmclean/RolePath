@@ -278,9 +278,9 @@ public class CompaniesTests
     {
         await using var context = new ComponentTestContext();
 
-        var company = CompanyResponses.Create();
+        var company = CompanyResponses.Create(name: "Lego");
 
-        var otherCompany = CompanyResponses.Create("Nike");
+        var otherCompany = CompanyResponses.Create(name: "Nike");
 
         context.CompanyApiClient.GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>()).Returns(
             Task.FromResult<IReadOnlyList<CompanyResponse>>([company, otherCompany]),

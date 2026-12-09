@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using AngleSharp.Dom;
 using FluentAssertions;
 using MudBlazor;
 using NSubstitute;
@@ -142,7 +141,7 @@ public class JobApplicationDetailsTests
         
         context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(application);
-        context .JobApplicationApiClient.ArchiveAsync(application.Id, Arg.Any<CancellationToken>())
+        context.JobApplicationApiClient.ArchiveAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(archived);
         
         var popoverProvider = context.Render<MudPopoverProvider>();
@@ -151,12 +150,14 @@ public class JobApplicationDetailsTests
 
         await ChooseActionAsync(page, popoverProvider, "Archive");
         
-        page.WaitForAssertion(() => page.FindAll(".mud-chip").Should().ContainSingle(c => c.TextContent.Trim() == "Archived"));
-
         context.Services.GetRequiredService<ISnackbar>().ShownSnackbars.Should().ContainSingle(s =>
             s.Message == "Application archived" && s.Severity == Severity.Success);
         
         await context.JobApplicationApiClient.Received(1).ArchiveAsync(application.Id, Arg.Any<CancellationToken>());
+        
+        page.WaitForAssertion(() => page.FindAll(".mud-chip").Should().ContainSingle(c => c.TextContent.Trim() == "Archived"));
+
+        
     }
 
     [Fact]
@@ -168,7 +169,7 @@ public class JobApplicationDetailsTests
         
         context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(application);
-        context .JobApplicationApiClient.ArchiveAsync(application.Id, Arg.Any<CancellationToken>())
+        context.JobApplicationApiClient.ArchiveAsync(application.Id, Arg.Any<CancellationToken>())
             .ThrowsAsync(new HttpRequestException("Connection refused"));
         
         var popoverProvider = context.Render<MudPopoverProvider>();
@@ -196,25 +197,32 @@ public class JobApplicationDetailsTests
     public async Task Restore_WhenSucceeds_ShowsActiveAndConfirms()
     {
         await using var context = new ComponentTestContext();
-        
-        var application = JobApplicationResponses.Create() with {IsArchived = true};
-        var restored = application with {IsArchived = false};
-        
+
+        var application = JobApplicationResponses.Create(isArchived: true);
+        var restored = application with { IsArchived = false };
+
         context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(application);
-        context .JobApplicationApiClient.RestoreAsync(application.Id, Arg.Any<CancellationToken>())
+        context.JobApplicationApiClient.RestoreAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(restored);
-        
+
         var popoverProvider = context.Render<MudPopoverProvider>();
-        var page = context.Render<JobApplicationDetails>(parameters => 
+        var page = context.Render<JobApplicationDetails>(parameters =>
             parameters.Add(p => p.Id, application.Id));
 
-        await ChooseActionAsync(page, popoverProvider, "Restore");
-        
+        page.WaitForAssertion(() =>
+            page.FindAll(".mud-chip").Should().ContainSingle(c => c.TextContent.Trim() == "Archived"));
+
+        await ChooseActionAsync(page, popoverProvider, "Restore application");
+
+        page.WaitForAssertion(() =>
+            page.FindAll(".mud-chip").Should().NotContain(c => c.TextContent.Trim() == "Archived"));
+
         context.Services.GetRequiredService<ISnackbar>().ShownSnackbars.Should().ContainSingle(s =>
             s.Message == "Application restored" && s.Severity == Severity.Success);
-        
-        await context.JobApplicationApiClient.Received(1).RestoreAsync(application.Id, Arg.Any<CancellationToken>());
+
+        await context.JobApplicationApiClient.Received(1)
+            .RestoreAsync(application.Id, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -222,11 +230,11 @@ public class JobApplicationDetailsTests
     {
         await using var context = new ComponentTestContext();
         
-        var application = JobApplicationResponses.Create() with { IsArchived = true };
+        var application = JobApplicationResponses.Create(isArchived: true);
         
         context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
             .Returns(application);
-        context .JobApplicationApiClient.RestoreAsync(application.Id, Arg.Any<CancellationToken>())
+        context.JobApplicationApiClient.RestoreAsync(application.Id, Arg.Any<CancellationToken>())
             .ThrowsAsync(new HttpRequestException("Connection refused"));
         
         var popoverProvider = context.Render<MudPopoverProvider>();
@@ -250,7 +258,7 @@ public class JobApplicationDetailsTests
         await context.JobApplicationApiClient.Received(1).RestoreAsync(application.Id, Arg.Any<CancellationToken>());
     }
     
-    private async Task ChooseActionAsync(IRenderedComponent<JobApplicationDetails> page, 
+    private static async Task ChooseActionAsync(IRenderedComponent<JobApplicationDetails> page, 
         IRenderedComponent<MudPopoverProvider> popoverProvider, string action)
     {
         await page.WaitForElement("button[aria-label='Application actions']").ClickAsync();
