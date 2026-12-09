@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using AngleSharp.Dom;
 using FluentAssertions;
 using MudBlazor;
 using NSubstitute;
@@ -19,7 +20,7 @@ namespace RolePath.Component.Tests.Components.Pages.JobApplications;
 public class JobApplicationDetailsTests
 {
     [Fact]
-    public async Task WhenLoading_ShowsProgressThenDetails()
+    public async Task Load_WhenPending_ShowsProgressThenDetails()
     {
         await using var context = new ComponentTestContext();
 
@@ -42,33 +43,13 @@ public class JobApplicationDetailsTests
         page.WaitForAssertion(() =>
         {
             page.FindComponents<MudProgressCircular>().Should().BeEmpty();
-            page.Markup.Should().Contain("Platform Engineer");
-        });
-    }
-
-    [Fact]
-    public async Task WhenLoading_ShowsDetails()
-    {
-        await using var context = new ComponentTestContext();
-        
-        var application = JobApplicationResponses.Create(jobTitle: "Platform Engineer");
-        
-        context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(application));
-        
-        var page =  context.Render<JobApplicationDetails>(parameters => parameters.Add(p => p.Id, application.Id));
-
-        page.WaitForAssertion(() =>
-        {
-            page.FindComponents<MudProgressCircular>().Should().BeEmpty();
             page.FindComponents<MudAlert>().Should().BeEmpty();
-            
             page.Markup.Should().Contain("Platform Engineer");
         });
     }
 
     [Fact]
-    public async Task WhenInErrorState_CanTryAgainAndDataReturns()
+    public async Task Load_WhenConnectionFails_RetryShowsDetails()
     {
         await using var context = new ComponentTestContext();
         
@@ -104,7 +85,7 @@ public class JobApplicationDetailsTests
     }
 
     [Fact]
-    public async Task WhenNotFound_NotFoundPageIsRequested()
+    public async Task Load_WhenNotFound_RequestsNotFoundPage()
     {
         await using var context = new ComponentTestContext();
 
@@ -128,7 +109,7 @@ public class JobApplicationDetailsTests
     }
 
     [Fact]
-    public async Task WhenUnexpectedErrorWithTraceId_AlertShowsTraceId()
+    public async Task Load_WhenUnexpectedErrorHasTraceId_ShowsReference()
     {
         var traceId = "abc";
         
@@ -149,5 +130,134 @@ public class JobApplicationDetailsTests
             
             page.FindComponents<MudProgressCircular>().Should().BeEmpty();
         });
+    }
+
+    [Fact]
+    public async Task Archive_WhenSucceeds_ShowsArchivedAndConfirms()
+    {
+        await using var context = new ComponentTestContext();
+        
+        var application = JobApplicationResponses.Create();
+        var archived = application with {IsArchived = true};
+        
+        context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
+            .Returns(application);
+        context .JobApplicationApiClient.ArchiveAsync(application.Id, Arg.Any<CancellationToken>())
+            .Returns(archived);
+        
+        var popoverProvider = context.Render<MudPopoverProvider>();
+        var page = context.Render<JobApplicationDetails>(parameters => 
+            parameters.Add(p => p.Id, application.Id));
+
+        await ChooseActionAsync(page, popoverProvider, "Archive");
+        
+        page.WaitForAssertion(() => page.FindAll(".mud-chip").Should().ContainSingle(c => c.TextContent.Trim() == "Archived"));
+
+        context.Services.GetRequiredService<ISnackbar>().ShownSnackbars.Should().ContainSingle(s =>
+            s.Message == "Application archived" && s.Severity == Severity.Success);
+        
+        await context.JobApplicationApiClient.Received(1).ArchiveAsync(application.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Archive_WhenApiFails_ShowsErrorAndKeepsDetails()
+    {
+        await using var context = new ComponentTestContext();
+        
+        var application = JobApplicationResponses.Create();
+        
+        context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
+            .Returns(application);
+        context .JobApplicationApiClient.ArchiveAsync(application.Id, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new HttpRequestException("Connection refused"));
+        
+        var popoverProvider = context.Render<MudPopoverProvider>();
+        var page = context.Render<JobApplicationDetails>(parameters => 
+            parameters.Add(p => p.Id, application.Id));
+
+        await ChooseActionAsync(page, popoverProvider, "Archive");
+
+        var snackbars = context.Services.GetRequiredService<ISnackbar>();
+        
+        page.WaitForAssertion(() =>
+        {
+            snackbars.ShownSnackbars.Should().ContainSingle(s =>
+                s.Message == ApiErrorMessages.ConnectionFailed && s.Severity == Severity.Error);
+        });
+
+        page.Markup.Should().Contain(application.JobTitle);
+        page.FindAll(".mud-chip").Should().NotContain(c => c.TextContent.Trim() == "Archived");
+        page.FindComponents<MudAlert>().Should().BeEmpty();
+        
+        await context.JobApplicationApiClient.Received(1).ArchiveAsync(application.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Restore_WhenSucceeds_ShowsActiveAndConfirms()
+    {
+        await using var context = new ComponentTestContext();
+        
+        var application = JobApplicationResponses.Create() with {IsArchived = true};
+        var restored = application with {IsArchived = false};
+        
+        context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
+            .Returns(application);
+        context .JobApplicationApiClient.RestoreAsync(application.Id, Arg.Any<CancellationToken>())
+            .Returns(restored);
+        
+        var popoverProvider = context.Render<MudPopoverProvider>();
+        var page = context.Render<JobApplicationDetails>(parameters => 
+            parameters.Add(p => p.Id, application.Id));
+
+        await ChooseActionAsync(page, popoverProvider, "Restore");
+        
+        context.Services.GetRequiredService<ISnackbar>().ShownSnackbars.Should().ContainSingle(s =>
+            s.Message == "Application restored" && s.Severity == Severity.Success);
+        
+        await context.JobApplicationApiClient.Received(1).RestoreAsync(application.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Restore_WhenApiFails_ShowsErrorAndKeepsDetails()
+    {
+        await using var context = new ComponentTestContext();
+        
+        var application = JobApplicationResponses.Create() with { IsArchived = true };
+        
+        context.JobApplicationApiClient.GetByIdAsync(application.Id, Arg.Any<CancellationToken>())
+            .Returns(application);
+        context .JobApplicationApiClient.RestoreAsync(application.Id, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new HttpRequestException("Connection refused"));
+        
+        var popoverProvider = context.Render<MudPopoverProvider>();
+        var page = context.Render<JobApplicationDetails>(parameters => 
+            parameters.Add(p => p.Id, application.Id));
+
+        await ChooseActionAsync(page, popoverProvider, "Restore");
+
+        var snackbars = context.Services.GetRequiredService<ISnackbar>();
+        
+        page.WaitForAssertion(() =>
+        {
+            snackbars.ShownSnackbars.Should().ContainSingle(s =>
+                s.Message == ApiErrorMessages.ConnectionFailed && s.Severity == Severity.Error);
+        });
+
+        page.Markup.Should().Contain(application.JobTitle);
+        page.FindAll(".mud-chip").Should().Contain(c => c.TextContent.Trim() == "Archived");
+        page.FindComponents<MudAlert>().Should().BeEmpty();
+        
+        await context.JobApplicationApiClient.Received(1).RestoreAsync(application.Id, Arg.Any<CancellationToken>());
+    }
+    
+    private async Task ChooseActionAsync(IRenderedComponent<JobApplicationDetails> page, 
+        IRenderedComponent<MudPopoverProvider> popoverProvider, string action)
+    {
+        await page.WaitForElement("button[aria-label='Application actions']").ClickAsync();
+        
+        var item = popoverProvider.WaitForElements(".mud-menu-item")
+            .Single(e => e.TextContent.Contains(action));
+        
+        await item.ClickAsync();
     }
 }

@@ -13,7 +13,6 @@ using RolePath.Application.Companies.Responses;
 using RolePath.Component.Tests.Infrastructure;
 using RolePath.Component.Tests.TestData;
 using RolePath.Web.ApiClients;
-using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.Components.Companies;
 
 namespace RolePath.Component.Tests.Components.Pages.Companies;
@@ -31,7 +30,7 @@ public class CompaniesTests
         };
 
         context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>(companies));
+            .Returns(Task.FromResult<IReadOnlyList<CompanyResponse>>(companies));
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -48,7 +47,7 @@ public class CompaniesTests
         await using var context = new ComponentTestContext();
 
         context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([]));
+            .Returns(Task.FromResult<IReadOnlyList<CompanyResponse>>([]));
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -86,9 +85,9 @@ public class CompaniesTests
         await using var context = new ComponentTestContext();
 
         context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>()).Returns(
-            _ => Task.FromException<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>(
+            _ => Task.FromException<IReadOnlyList<CompanyResponse>>(
                 new HttpRequestException("Connection refused")),
-            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>(companies));
+            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>(companies));
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -115,7 +114,7 @@ public class CompaniesTests
     {
         await using var context = new ComponentTestContext();
 
-        var pendingRequest = new TaskCompletionSource<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>(
+        var pendingRequest = new TaskCompletionSource<IReadOnlyList<CompanyResponse>>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
         context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>()).Returns(pendingRequest.Task);
@@ -150,8 +149,8 @@ public class CompaniesTests
         };
 
         context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>()).Returns(
-            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([company]),
-            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([company, otherCompany])
+            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company]),
+            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company, otherCompany])
         );
 
         var dialogService = context.StubDialogResult<AddEditCompanyDialog>(DialogResult.Ok(true));
@@ -186,8 +185,8 @@ public class CompaniesTests
         var company = CompanyResponses.Create();
 
         context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>()).Returns(
-            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([company]),
-            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([company])
+            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company]),
+            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([company])
         );
 
         context.StubDialogResult<AddEditCompanyDialog>(DialogResult.Cancel());
@@ -225,8 +224,8 @@ public class CompaniesTests
         var updated = original with { Name = "Lego Australia" };
 
         context.CompanyApiClient.GetAllAsync(CompanyQueries.Default(), Arg.Any<CancellationToken>()).Returns(
-            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([original]),
-            _ => Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([updated]));
+            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([original]),
+            _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([updated]));
 
         var popoverProvider = context.Render<MudPopoverProvider>();
         var dialogProvider = context.Render<MudDialogProvider>();
@@ -279,13 +278,13 @@ public class CompaniesTests
     {
         await using var context = new ComponentTestContext();
 
-        var company = CompanyResponses.Create("Lego");
+        var company = CompanyResponses.Create();
 
         var otherCompany = CompanyResponses.Create("Nike");
 
         context.CompanyApiClient.GetAllAsync(Arg.Any<CompanyQuery>(), Arg.Any<CancellationToken>()).Returns(
-            Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([company, otherCompany]),
-            Task.FromResult<IReadOnlyList<Application.Companies.Responses.CompanyResponse>>([otherCompany]));
+            Task.FromResult<IReadOnlyList<CompanyResponse>>([company, otherCompany]),
+            Task.FromResult<IReadOnlyList<CompanyResponse>>([otherCompany]));
 
         context.CompanyApiClient.DeleteAsync(
                 company.Id,
