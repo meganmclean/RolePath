@@ -1,7 +1,8 @@
-﻿
-<browser-time-zone input-name="@InputName"></browser-time-zone>
+﻿<browser-time-zone input-name="@InputName"></browser-time-zone>
 
 @code {
+
     [Parameter, EditorRequired]
-    public string InputName { get; set; }
+    public string InputName { get; set; } = default!;
+
 }

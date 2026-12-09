@@ -6,7 +6,7 @@ using RolePath.Infrastructure.Identity;
 
 namespace RolePath.Web.Authentication;
 
-public class RolePathUserClaimsPrincipalFactory : UserClaimsPrincipalFactory<ApplicationUser>
+public sealed class RolePathUserClaimsPrincipalFactory : UserClaimsPrincipalFactory<ApplicationUser>
 {
     public RolePathUserClaimsPrincipalFactory(UserManager<ApplicationUser> userManager,
         IOptions<IdentityOptions> options) : base(userManager, options)
