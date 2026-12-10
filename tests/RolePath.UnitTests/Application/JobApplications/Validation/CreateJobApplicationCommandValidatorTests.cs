@@ -2,6 +2,7 @@
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Validation;
 using RolePath.Domain.Enums;
+using RolePath.Tests.Shared.Infrastructure;
 using RolePath.Tests.Shared.TestData;
 using RolePath.UnitTests.Infrastructure;
 
@@ -9,7 +10,15 @@ namespace RolePath.UnitTests.Application.JobApplications.Validation;
 
 public class CreateJobApplicationCommandValidatorTests
 {
-    private readonly CreateJobApplicationCommandValidator _validator = new();
+    private static readonly DateOnly Today = new(2026, 12, 9);
+
+    private readonly FixedUserClock _clock = new(Today);
+    private readonly CreateJobApplicationCommandValidator _validator;
+
+    public CreateJobApplicationCommandValidatorTests()
+    {
+        _validator = new CreateJobApplicationCommandValidator(_clock);
+    }
 
     [Fact]
     public void Command_WhenValid_Passes()
@@ -34,7 +43,7 @@ public class CreateJobApplicationCommandValidatorTests
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.JobTitle);
     }
-    
+
     [Theory]
     [InlineData("")]
     [InlineData("a")]
@@ -75,10 +84,13 @@ public class CreateJobApplicationCommandValidatorTests
     [InlineData(2085, false)]
     public void JobUrl_AtMaximumLength_PassesUpTo2048(int length, bool expectedValid)
     {
-        var command = JobApplicationCommands.ValidCreate() with { JobUrl = "https://example.com/".PadRight(length, 'a') };
+        var command = JobApplicationCommands.ValidCreate() with
+        {
+            JobUrl = "https://example.com/".PadRight(length, 'a')
+        };
         var result = _validator.TestValidate(command);
-        
-        ValidationAssert.AssertResult(result, nameof(CreateJobApplicationCommand.JobUrl),  expectedValid);
+
+        ValidationAssert.AssertResult(result, nameof(CreateJobApplicationCommand.JobUrl), expectedValid);
     }
 
     [Fact]
@@ -116,7 +128,7 @@ public class CreateJobApplicationCommandValidatorTests
     [Fact]
     public void SalaryMin_WhenNegative_Fails()
     {
-        var command =  JobApplicationCommands.ValidCreate() with { SalaryMin = -120 };
+        var command = JobApplicationCommands.ValidCreate() with { SalaryMin = -120 };
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.SalaryMin);
     }
@@ -124,11 +136,11 @@ public class CreateJobApplicationCommandValidatorTests
     [Fact]
     public void SalaryMax_WhenNegative_Fails()
     {
-        var command =  JobApplicationCommands.ValidCreate() with { SalaryMax = -120 };
+        var command = JobApplicationCommands.ValidCreate() with { SalaryMax = -120 };
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.SalaryMax);
     }
-    
+
     [Fact]
     public void SalaryMax_WhenLessThanSalaryMin_Fails()
     {
@@ -136,7 +148,7 @@ public class CreateJobApplicationCommandValidatorTests
         {
             SalaryMin = 120_000, SalaryMax = 100_000, SalaryCurrency = "AUD", SalaryPeriod = SalaryPeriod.Annual
         };
-        
+
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.SalaryMax);
     }
@@ -144,10 +156,39 @@ public class CreateJobApplicationCommandValidatorTests
     [Fact]
     public void SalaryCurrencyAndPeriod_WhenSalaryProvidedWithoutCurrencyOrPeriod_Fail()
     {
-        var command = JobApplicationCommands.ValidCreate() 
-            with { SalaryMin = 100_000, SalaryMax = 120_000, SalaryCurrency = null, SalaryPeriod = null };
+        var command = JobApplicationCommands.ValidCreate()
+            with
+            {
+                SalaryMin = 100_000, SalaryMax = 120_000, SalaryCurrency = null, SalaryPeriod = null
+            };
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.SalaryCurrency);
         result.ShouldHaveValidationErrorFor(x => x.SalaryPeriod);
+    }
+
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public void AppliedOn_AroundToday_PassesUpToToday(int daysFromToday, bool expectedValid)
+    {
+        var command = JobApplicationCommands.ValidCreate() with { AppliedOn = Today.AddDays(daysFromToday) };
+
+        var result = _validator.TestValidate(command);
+
+        if (expectedValid)
+            result.ShouldNotHaveValidationErrorFor(x => x.AppliedOn);
+        else
+            result.ShouldHaveValidationErrorFor(x => x.AppliedOn);
+    }
+
+    [Fact]
+    public void AppliedOn_WhenClockMovesToNextDay_UsesNewDate()
+    {
+        var command = JobApplicationCommands.ValidCreate() with { AppliedOn = Today.AddDays(1) };
+
+        _clock.Today = Today.AddDays(1);
+
+        _validator.TestValidate(command).ShouldNotHaveValidationErrorFor(x => x.AppliedOn);
     }
 }

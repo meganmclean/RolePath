@@ -1,14 +1,17 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using FluentValidation;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging.Abstractions;
 using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
+using RolePath.Application.Common.Time;
 using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Validation;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Validation;
+using RolePath.Tests.Shared.Infrastructure;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
 using RolePath.Web.ApiClients.JobApplications;
@@ -21,8 +24,9 @@ internal sealed class ComponentTestContext : BunitContext
     public IJobApplicationApiClient JobApplicationApiClient { get; } = Substitute.For<IJobApplicationApiClient>();
 
     public IRenderedComponent<MudDialogProvider> RenderDialogProvider() => Render<MudDialogProvider>();
-    
-    
+
+    public FixedUserClock Clock { get; } = new(new DateOnly(2026, 12, 9));
+
     public ComponentTestContext()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
@@ -30,13 +34,13 @@ internal sealed class ComponentTestContext : BunitContext
         Services.AddSingleton(CompanyApiClient);
         Services.AddSingleton(JobApplicationApiClient);
         Services.AddSingleton<IApiCallRunner>(new ApiCallRunner(NullLoggerFactory.Instance));
-        
+        Services.AddSingleton<IUserClock>(Clock);
         Services.AddSingleton<IValidator<CreateCompanyCommand>, CreateCompanyCommandValidator>();
         Services.AddSingleton<IValidator<UpdateCompanyCommand>, UpdateCompanyCommandValidator>();
         Services.AddSingleton<IValidator<CreateJobApplicationCommand>, CreateJobApplicationCommandValidator>();
         Services.AddSingleton<IValidator<UpdateJobApplicationCommand>, UpdateJobApplicationCommandValidator>();
     }
-    
+
     public IDialogService StubDialogResult<TDialog>(DialogResult result) where TDialog : IComponent
     {
         var reference = Substitute.For<IDialogReference>();

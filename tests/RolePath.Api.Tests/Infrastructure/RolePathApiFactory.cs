@@ -18,9 +18,12 @@ internal sealed class RolePathApiFactory : WebApplicationFactory<Program>
     private readonly RSA _rsa = RSA.Create(2048);
     private readonly string _publicKeyPath;
     private readonly SqliteTestDatabase _database = new();
-
-    private RolePathApiFactory()
+    private readonly TimeProvider? _timeProvider;
+    
+    private RolePathApiFactory(TimeProvider? timeProvider)
     {
+        _timeProvider = timeProvider;
+        
         _publicKeyPath = Path.GetTempFileName();
 
         File.WriteAllText(
@@ -28,9 +31,9 @@ internal sealed class RolePathApiFactory : WebApplicationFactory<Program>
             _rsa.ExportRSAPublicKeyPem());
     }
 
-    public static async Task<RolePathApiFactory> CreateAsync()
+    public static async Task<RolePathApiFactory> CreateAsync(TimeProvider? timeProvider = null)
     {
-        var factory = new RolePathApiFactory();
+        var factory = new RolePathApiFactory(timeProvider);
         await factory.InitialiseDatabaseAsync();
         
         return factory;
@@ -46,11 +49,11 @@ internal sealed class RolePathApiFactory : WebApplicationFactory<Program>
         await context.Database.MigrateAsync();
     }
 
-    public HttpClient CreateAuthenticatedClient(string userId)
+    public HttpClient CreateAuthenticatedClient(string userId, string? timeZoneId = null)
     {
         var client = CreateClient();
 
-        var token = TestTokenGenerator.Generate(CreateSigningCredentials(), userId);
+        var token = TestTokenGenerator.Generate(CreateSigningCredentials(), userId, timeZoneId: timeZoneId);
 
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -88,7 +91,8 @@ internal sealed class RolePathApiFactory : WebApplicationFactory<Program>
                 {
                     ["Jwt:Issuer"] = "RolePath.Web",
                     ["Jwt:Audience"] = "RolePath.Api",
-                    ["Jwt:PublicKeyPath"] = _publicKeyPath
+                    ["Jwt:PublicKeyPath"] = _publicKeyPath,
+                    ["UserClock:DefaultTimeZoneId"] = "Europe/London"
                 });
         });
 
@@ -101,6 +105,12 @@ internal sealed class RolePathApiFactory : WebApplicationFactory<Program>
 
             services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlite(_database.Connection));
+
+            if (_timeProvider is not null)
+            {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton(_timeProvider);
+            }
         });
     }
 

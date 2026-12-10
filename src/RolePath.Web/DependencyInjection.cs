@@ -1,5 +1,6 @@
 ﻿using System.Security.Cryptography;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -14,6 +15,7 @@ using RolePath.Web.ApiClients.JobApplications;
 using RolePath.Web.Authentication;
 using RolePath.Web.Components.Account;
 using RolePath.Web.Configuration;
+using RolePath.Web.Time;
 
 namespace RolePath.Web;
 
@@ -27,6 +29,9 @@ public static class DependencyInjection
         services.AddMudServices();
 
         services.AddApplication();
+        services.AddUserClock<CircuitUserTimeZoneSource>();
+        services.AddScoped<CircuitHandler, UserTimeZoneCircuitHandler>();
+        
         services.AddPersistence(configuration, environment.ContentRootPath);
         
         services.AddCascadingAuthenticationState();

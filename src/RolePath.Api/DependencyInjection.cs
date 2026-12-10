@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using RolePath.Api.Configuration;
 using RolePath.Api.ExceptionHandling;
+using RolePath.Api.Time;
 using RolePath.Application;
 using RolePath.Application.Common;
 using RolePath.Infrastructure;
@@ -24,6 +25,9 @@ public static class DependencyInjection
         services.AddBusinessServices();
         services.AddApplication();
 
+        services.AddHttpContextAccessor();
+        services.AddUserClock<HttpContextUserTimeZoneSource>();
+        
         services.AddOpenApi();
 
         services.ConfigureHttpJsonOptions(options =>

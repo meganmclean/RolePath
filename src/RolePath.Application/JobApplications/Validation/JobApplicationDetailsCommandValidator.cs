@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using RolePath.Application.Common.Time;
 using RolePath.Application.Common.Validation;
 using RolePath.Application.JobApplications.Commands;
 
@@ -7,7 +8,7 @@ namespace RolePath.Application.JobApplications.Validation;
 public abstract class JobApplicationDetailsCommandValidator<T> : AbstractValidator<T>
     where T : IJobApplicationDetailsCommand
 {
-    protected JobApplicationDetailsCommandValidator()
+    protected JobApplicationDetailsCommandValidator(IUserClock clock)
     {
         RuleFor(x => x.CompanyId)
             .NotEmpty()
@@ -37,7 +38,7 @@ public abstract class JobApplicationDetailsCommandValidator<T> : AbstractValidat
             .IsInEnum();
 
         RuleFor(x => x.AppliedOn)
-            .LessThanOrEqualTo(_ => DateOnly.FromDateTime(DateTime.Today))
+            .LessThanOrEqualTo(_ => clock.Today)
             .When(x => x.AppliedOn.HasValue)
             .WithMessage("Applied On cannot be in the future.");
 
