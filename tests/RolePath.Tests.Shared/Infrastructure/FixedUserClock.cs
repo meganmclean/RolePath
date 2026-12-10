@@ -9,7 +9,7 @@ public sealed class FixedUserClock : IUserClock
         Today = today;
         TimeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
     }
-    
+
     public TimeZoneInfo TimeZone { get; }
     public DateOnly Today { get; set; }
 }

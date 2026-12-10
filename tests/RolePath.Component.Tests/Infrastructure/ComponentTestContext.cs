@@ -24,9 +24,9 @@ internal sealed class ComponentTestContext : BunitContext
     public IJobApplicationApiClient JobApplicationApiClient { get; } = Substitute.For<IJobApplicationApiClient>();
 
     public IRenderedComponent<MudDialogProvider> RenderDialogProvider() => Render<MudDialogProvider>();
-    
+
     public FixedUserClock Clock { get; } = new(new DateOnly(2026, 12, 9));
-    
+
     public ComponentTestContext()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
@@ -40,7 +40,7 @@ internal sealed class ComponentTestContext : BunitContext
         Services.AddSingleton<IValidator<CreateJobApplicationCommand>, CreateJobApplicationCommandValidator>();
         Services.AddSingleton<IValidator<UpdateJobApplicationCommand>, UpdateJobApplicationCommandValidator>();
     }
-    
+
     public IDialogService StubDialogResult<TDialog>(DialogResult result) where TDialog : IComponent
     {
         var reference = Substitute.For<IDialogReference>();
