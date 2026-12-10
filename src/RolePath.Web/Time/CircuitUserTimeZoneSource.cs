@@ -3,7 +3,7 @@ using RolePath.Application.Common.Time;
 
 namespace RolePath.Web.Time;
 
-public class CircuitUserTimeZoneSource : IUserTimeZoneSource
+public sealed class CircuitUserTimeZoneSource : IUserTimeZoneSource
 {
     public string? TimeZoneId { get; private set; }
 

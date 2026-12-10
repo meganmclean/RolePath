@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components.Server.Circuits;
 
 namespace RolePath.Web.Time;
 
-public class UserTimeZoneCircuitHandler : CircuitHandler
+public sealed class UserTimeZoneCircuitHandler : CircuitHandler
 {
     private readonly AuthenticationStateProvider _authStateProvider;
     private readonly CircuitUserTimeZoneSource _source;
