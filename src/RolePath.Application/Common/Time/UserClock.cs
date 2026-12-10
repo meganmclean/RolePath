@@ -2,7 +2,7 @@
 
 namespace RolePath.Application.Common.Time;
 
-public class UserClock : IUserClock
+public sealed class UserClock : IUserClock
 {
     private readonly TimeProvider _timeProvider;
     private readonly IUserTimeZoneSource _source;

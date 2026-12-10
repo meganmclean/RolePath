@@ -18,7 +18,7 @@ public static class DependencyInjection
     public static IServiceCollection AddUserClock<TSource>(this IServiceCollection services)
         where TSource : class, IUserTimeZoneSource
     {
-        services.AddSingleton(TimeProvider.System);
+        services.TryAddSingleton(TimeProvider.System);
         
         services.TryAddScoped<TSource>();
         services.TryAddScoped<IUserTimeZoneSource>(sp => sp.GetRequiredService<TSource>());

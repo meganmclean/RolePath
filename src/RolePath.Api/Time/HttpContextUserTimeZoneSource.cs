@@ -2,7 +2,7 @@
 
 namespace RolePath.Api.Time;
 
-public class HttpContextUserTimeZoneSource : IUserTimeZoneSource
+public sealed class HttpContextUserTimeZoneSource : IUserTimeZoneSource
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
 
@@ -11,5 +11,5 @@ public class HttpContextUserTimeZoneSource : IUserTimeZoneSource
         _httpContextAccessor = httpContextAccessor;
     }
 
-    public string? TimeZoneId => _httpContextAccessor.HttpContext?.User.FindFirst(UserTimeZones.ClaimType).Value;
+    public string? TimeZoneId => _httpContextAccessor.HttpContext?.User.FindFirst(UserTimeZones.ClaimType)?.Value;
 }

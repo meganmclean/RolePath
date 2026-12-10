@@ -33,6 +33,7 @@ public class UserClockTests
     public void TimeZone_WithUnknownZone_UsesFallback()
     {
         _source.TimeZoneId.Returns("Mars/Olympus_Mons");
+        
         CreateClock().TimeZone.Id.Should().Be(FallbackZoneId);
     }
 
@@ -46,10 +47,9 @@ public class UserClockTests
         
         clock.Today.Should().Be(new DateOnly(2026, 12, 9));
     }
-    
 
     private UserClock CreateClock() => new(
         new FakeTimeProvider(LateEveningUtc), 
         _source,
-        Options.Create(new UserClockOptions() { DefaultTimeZoneId = FallbackZoneId }));
+        Options.Create(new UserClockOptions { DefaultTimeZoneId = FallbackZoneId }));
 }
