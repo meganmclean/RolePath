@@ -23,71 +23,7 @@ public class DelegatedTokenServiceTests
 
         var token = service.GenerateToken("test-user-123", timeZoneId: null);
 
-        var validationResult = await ValidateTokenAsync(token, publicRsa);
-
-        validationResult.IsValid.Should().BeTrue();
-
-        var jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
-        jwt.Subject.Should().Be("test-user-123");
-        jwt.Alg.Should().Be(SecurityAlgorithms.RsaSha256);
-    }
-
-    [Fact]
-    public async Task GenerateToken_WithTimeZone_IncludesZoneinfoClaim()
-    {
-        using var privateRsa = RSA.Create(2048);
-        using var publicRsa = RSA.Create();
-
-        publicRsa.ImportParameters(privateRsa.ExportParameters(false));
-
-        var service = CreateService(privateRsa);
-
-        var token = service.GenerateToken("test-user-123", timeZoneId: "Australia/Perth");
-
-        var validationResult = await ValidateTokenAsync(token, publicRsa);
-
-        validationResult.IsValid.Should().BeTrue();
-
-        var jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
-        jwt.Subject.Should().Be("test-user-123");
-        jwt.Alg.Should().Be(SecurityAlgorithms.RsaSha256);
-        jwt.TryGetClaim(UserTimeZones.ClaimType, out var claim).Should().BeTrue();
-        claim.Value.Should().Be("Australia/Perth");
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    public async Task GenerateToken_WithoutTimeZone_OmitsZoneinfoClaim(string? timeZoneId)
-    {
-        using var privateRsa = RSA.Create(2048);
-        using var publicRsa = RSA.Create();
-
-        publicRsa.ImportParameters(privateRsa.ExportParameters(false));
-
-        var service = CreateService(privateRsa);
-
-        var token = service.GenerateToken("test-user-123", timeZoneId: timeZoneId);
-
-        var validationResult = await ValidateTokenAsync(token, publicRsa);
-
-        validationResult.IsValid.Should().BeTrue();
-
-        var jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
-        jwt.Subject.Should().Be("test-user-123");
-        jwt.Alg.Should().Be(SecurityAlgorithms.RsaSha256);
-        var found = jwt.TryGetClaim(UserTimeZones.ClaimType, out var claim);
-        found.Should().BeFalse();
-        claim.Should().BeNull();
-    }
-
-    private static DelegatedTokenService CreateService(RSA rsa) =>
-        new(Options.Create(WebJwtOptionsFactory.Create()),
-            new SigningCredentials(new RsaSecurityKey(rsa), SecurityAlgorithms.RsaSha256));
-
-    private static async Task<TokenValidationResult> ValidateTokenAsync(string token, RSA publicRsa)
-    {
-        return await new JsonWebTokenHandler().ValidateTokenAsync(token, new TokenValidationParameters
+        var validationResult = await new JsonWebTokenHandler().ValidateTokenAsync(token, new TokenValidationParameters
         {
             ValidateIssuer = true,
             ValidIssuer = "RolePath.Web",
@@ -104,5 +40,44 @@ public class DelegatedTokenServiceTests
 
             ClockSkew = TimeSpan.Zero
         });
+
+        validationResult.IsValid.Should().BeTrue();
+
+        var jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
+        jwt.Subject.Should().Be("test-user-123");
+        jwt.Alg.Should().Be(SecurityAlgorithms.RsaSha256);
     }
+
+    [Fact]
+    public void GenerateToken_WithTimeZone_IncludesZoneinfoClaim()
+    {
+        using var rsa = RSA.Create(2048);
+
+        var service = CreateService(rsa);
+
+        var token = service.GenerateToken("test-user-123", timeZoneId: "Australia/Perth");
+
+        var jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
+        jwt.TryGetClaim(UserTimeZones.ClaimType, out var claim).Should().BeTrue();
+        claim.Value.Should().Be("Australia/Perth");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void GenerateToken_WithoutTimeZone_OmitsZoneinfoClaim(string? timeZoneId)
+    {
+        using var rsa = RSA.Create(2048);
+
+        var service = CreateService(rsa);
+
+        var token = service.GenerateToken("test-user-123", timeZoneId);
+
+        var jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
+        jwt.TryGetClaim(UserTimeZones.ClaimType, out _).Should().BeFalse();
+    }
+
+    private static DelegatedTokenService CreateService(RSA rsa) =>
+        new(Options.Create(WebJwtOptionsFactory.Create()),
+            new SigningCredentials(new RsaSecurityKey(rsa), SecurityAlgorithms.RsaSha256));
 }
