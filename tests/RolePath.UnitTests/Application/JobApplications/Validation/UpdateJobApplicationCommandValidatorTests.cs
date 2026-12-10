@@ -2,13 +2,22 @@
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Validation;
 using RolePath.Domain.Enums;
+using RolePath.Tests.Shared.Infrastructure;
 using RolePath.Tests.Shared.TestData;
 
 namespace RolePath.UnitTests.Application.JobApplications.Validation;
 
 public class UpdateJobApplicationCommandValidatorTests
 {
-    private readonly UpdateJobApplicationCommandValidator _validator = new();
+    private static readonly DateOnly Today = new(2026, 12, 9);
+
+    private readonly FixedUserClock _clock = new(Today);
+    private readonly UpdateJobApplicationCommandValidator _validator;
+
+    public UpdateJobApplicationCommandValidatorTests()
+    {
+        _validator = new UpdateJobApplicationCommandValidator(_clock); 
+    }
 
     [Fact]
     public void Command_WhenValid_Passes()

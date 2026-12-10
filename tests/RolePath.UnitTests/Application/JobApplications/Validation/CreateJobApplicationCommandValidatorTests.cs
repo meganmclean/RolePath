@@ -2,6 +2,7 @@
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Validation;
 using RolePath.Domain.Enums;
+using RolePath.Tests.Shared.Infrastructure;
 using RolePath.Tests.Shared.TestData;
 using RolePath.UnitTests.Infrastructure;
 
@@ -9,8 +10,16 @@ namespace RolePath.UnitTests.Application.JobApplications.Validation;
 
 public class CreateJobApplicationCommandValidatorTests
 {
-    private readonly CreateJobApplicationCommandValidator _validator = new();
+    private static readonly DateOnly Today = new(2026, 12, 9);
 
+    private readonly FixedUserClock _clock = new(Today);
+    private readonly CreateJobApplicationCommandValidator _validator;
+
+    public CreateJobApplicationCommandValidatorTests()
+    {
+        _validator = new CreateJobApplicationCommandValidator(_clock); 
+    }
+    
     [Fact]
     public void Command_WhenValid_Passes()
     {
@@ -149,5 +158,31 @@ public class CreateJobApplicationCommandValidatorTests
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.SalaryCurrency);
         result.ShouldHaveValidationErrorFor(x => x.SalaryPeriod);
+    }
+    
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public void AppliedOn_AroundToday_PassesUpToToday(int daysFromToday, bool expectedValid)
+    {
+        var command = JobApplicationCommands.ValidCreate() with { AppliedOn = Today.AddDays(daysFromToday) };
+
+        var result = _validator.TestValidate(command);
+
+        if (expectedValid)
+            result.ShouldNotHaveValidationErrorFor(x => x.AppliedOn);
+        else
+            result.ShouldHaveValidationErrorFor(x => x.AppliedOn);
+    }
+
+    [Fact]
+    public void AppliedOn_WhenClockMovesToNextDay_UsesNewDate()
+    {
+        var command = JobApplicationCommands.ValidCreate() with { AppliedOn = Today.AddDays(1) };
+
+        _clock.Today = Today.AddDays(1);
+
+        _validator.TestValidate(command).ShouldNotHaveValidationErrorFor(x => x.AppliedOn);
     }
 }

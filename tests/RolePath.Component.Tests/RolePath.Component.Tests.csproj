@@ -34,6 +34,7 @@
 
 	<ItemGroup>
 	  <ProjectReference Include="..\..\src\RolePath.Web\RolePath.Web.csproj" />
+	  <ProjectReference Include="..\RolePath.Tests.Shared\RolePath.Tests.Shared.csproj" />
 	</ItemGroup>
 
 

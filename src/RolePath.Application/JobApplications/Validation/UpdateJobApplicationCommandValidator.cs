@@ -1,11 +1,12 @@
 ﻿using FluentValidation;
+using RolePath.Application.Common.Time;
 using RolePath.Application.JobApplications.Commands;
 
 namespace RolePath.Application.JobApplications.Validation;
 
-public class UpdateJobApplicationCommandValidator : JobApplicationDetailsCommandValidator<UpdateJobApplicationCommand>
+public sealed class UpdateJobApplicationCommandValidator : JobApplicationDetailsCommandValidator<UpdateJobApplicationCommand>
 {
-    public UpdateJobApplicationCommandValidator()
+    public UpdateJobApplicationCommandValidator(IUserClock clock) : base(clock)
     {
         RuleFor(x => x.Version)
             .NotEmpty()
