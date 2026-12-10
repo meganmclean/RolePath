@@ -1,6 +1,7 @@
 ﻿using System.Net.Http.Headers;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components.Authorization;
+using RolePath.Application.Common.Time;
 using RolePath.Web.Authentication;
 
 namespace RolePath.Web.ApiClients;
@@ -35,7 +36,8 @@ public sealed class AuthenticatedApiRequestFactory
         if (string.IsNullOrWhiteSpace(userId))
             throw new UnauthorizedAccessException("The authenticated user has no identifier.");
 
-        var token = _tokenService.GenerateToken(userId);
+        var timeZoneId = user.FindFirstValue(UserTimeZones.ClaimType);
+        var token = _tokenService.GenerateToken(userId, timeZoneId);
 
         var request = new HttpRequestMessage(method, url);
 

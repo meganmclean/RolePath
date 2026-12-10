@@ -2,5 +2,5 @@
 
 public interface IDelegatedTokenService
 {
-    string GenerateToken(string userId);
+    string GenerateToken(string userId, string? timeZoneId);
 }
