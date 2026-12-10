@@ -4,6 +4,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
 using RolePath.Api.Tests.Infrastructure;
 using RolePath.Application.Common;
 using RolePath.Application.Common.Pagination;
@@ -17,6 +18,9 @@ namespace RolePath.Api.Tests.Endpoints;
 
 public class JobApplicationEndpointTests
 {
+    private static readonly DateTimeOffset LateEveningUtc = new(2026, 12, 8, 23, 30, 0, TimeSpan.Zero);
+    private static readonly DateOnly PerthToday = new(2026, 12, 9);
+    
     [Theory]
     [InlineData("GET", "/api/v1/applications")]
     [InlineData("GET", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
@@ -657,5 +661,48 @@ public class JobApplicationEndpointTests
         result.IsArchived.Should().BeTrue();
         result.UpdatedAtUtc.Should().BeAfter(originalUpdatedAt);
         result.Version.Should().NotBe(originalVersion);
+    }
+    
+    [Fact]
+    public async Task Create_WithAppliedOnTodayInUsersZone_ReturnsCreated()
+    {
+        await using var factory = await RolePathApiFactory.CreateAsync(new FakeTimeProvider(LateEveningUtc));
+
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+
+        await factory.SeedAsync(user, company);
+
+        var command = JobApplicationCommands.ValidCreate(company.Id) with { AppliedOn = PerthToday };
+
+        using var client = factory.CreateAuthenticatedClient(user.Id, timeZoneId: "Australia/Perth");
+
+        using var response =
+            await client.PostAsJsonAsync(TestRoutes.JobApplications, command, options: TestJsonOptions.Default);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task Create_WithoutTimeZone_ValidatesAppliedOnInFallbackZone()
+    {
+        await using var factory = await RolePathApiFactory.CreateAsync(new FakeTimeProvider(LateEveningUtc));
+
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+
+        await factory.SeedAsync(user, company);
+
+        var command = JobApplicationCommands.ValidCreate(company.Id) with { AppliedOn = PerthToday };
+
+        using var client = factory.CreateAuthenticatedClient(user.Id);
+
+        using var response =
+            await client.PostAsJsonAsync(TestRoutes.JobApplications, command, options: TestJsonOptions.Default);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var problem = await response.ReadValidationProblemAsync();
+        problem!.Errors.Should().ContainKey(nameof(CreateJobApplicationCommand.AppliedOn));
     }
 }
