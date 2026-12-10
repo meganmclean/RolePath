@@ -41,7 +41,7 @@ internal static class ApiClientTestFactory
             .Returns(Task.FromResult(new AuthenticationState(principal)));
 
         var tokenService = Substitute.For<IDelegatedTokenService>();
-        tokenService.GenerateToken(userId).Returns(TestToken);
+        tokenService.GenerateToken(userId, Arg.Any<string?>()).Returns(TestToken);
 
         return new AuthenticatedApiRequestFactory(authStateProvider, tokenService);
     }

@@ -8,6 +8,14 @@ public static class TimeZoneOptions
 {
     public static IReadOnlyList<TimeZoneOption> All { get; } = Build();
 
+    public static IReadOnlyList<TimeZoneOption> ForUser(string? storedId)
+    {
+        if (!UserTimeZones.TryResolve(storedId, out var zone) || All.Any(option => option.Id == zone.Id))
+            return All;
+
+        return [new TimeZoneOption(zone.Id, zone.DisplayName), .. All];
+    }
+    
     private static TimeZoneOption[] Build()
     {
         var options = new List<TimeZoneOption>();
@@ -31,13 +39,5 @@ public static class TimeZoneOptions
         return TimeZoneInfo.TryConvertWindowsIdToIanaId(systemZone.Id, out var ianaId)
             ? ianaId
             : null;
-    }
-
-    public static IReadOnlyList<TimeZoneOption> ForUser(string? storedId)
-    {
-        if (!UserTimeZones.TryResolve(storedId, out var zone) || All.Any(option => option.Id == zone.Id))
-            return All;
-
-        return [new TimeZoneOption(zone.Id, zone.DisplayName), .. All];
     }
 }

@@ -2,8 +2,8 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Components.Authorization;
 using NSubstitute;
+using RolePath.Application.Common.Time;
 using RolePath.Tests.Shared.Infrastructure;
-using RolePath.UnitTests.Infrastructure;
 using RolePath.Web.ApiClients;
 using RolePath.Web.Authentication;
 
@@ -11,23 +11,18 @@ namespace RolePath.UnitTests.Web.ApiClients;
 
 public class AuthenticatedApiRequestFactoryTests
 {
+    private const string UserId = "test-user-id";
+
+    private readonly AuthenticationStateProvider _authStateProvider = Substitute.For<AuthenticationStateProvider>();
+    private readonly IDelegatedTokenService _tokenService = Substitute.For<IDelegatedTokenService>();
+
     [Fact]
     public async Task CreateAsync_WhenUserIsAuthenticated_AttachesBearerToken()
     {
-        const string userId = "test-user-id";
         const string token = "test-jwt-token";
-        
-        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId)], authenticationType: "TestUser");
+        _tokenService.GenerateToken(UserId, Arg.Any<string?>()).Returns(token);
 
-        var authStateProvider = Substitute.For<AuthenticationStateProvider>();
-        
-        authStateProvider.GetAuthenticationStateAsync().Returns(new AuthenticationState(new ClaimsPrincipal(identity)));
-
-        var tokenService = Substitute.For<IDelegatedTokenService>();
-        
-        tokenService.GenerateToken(userId).Returns(token);
-        
-        var factory = new AuthenticatedApiRequestFactory(authStateProvider, tokenService);
+        var factory = CreateFactoryFor(new Claim(ClaimTypes.NameIdentifier, UserId));
 
         using var request = await factory.CreateAsync(HttpMethod.Get, TestRoutes.Companies);
 
@@ -36,43 +31,61 @@ public class AuthenticatedApiRequestFactoryTests
         request.Headers.Authorization!.Scheme.Should().Be("Bearer");
         request.Headers.Authorization.Parameter.Should().Be(token);
 
-        tokenService.Received(1).GenerateToken(userId);
+        _tokenService.Received(1).GenerateToken(UserId, Arg.Any<string?>());
     }
 
     [Fact]
     public async Task CreateAsync_WhenUserIsUnauthenticated_ThrowsUnauthorizedAccessException()
     {
-        var authStateProvider = Substitute.For<AuthenticationStateProvider>();
-        authStateProvider.GetAuthenticationStateAsync()
-            .Returns(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
-        
-        var tokenService = Substitute.For<IDelegatedTokenService>();
+        var factory = CreateFactory(new ClaimsIdentity());
 
-        var factory = new AuthenticatedApiRequestFactory(authStateProvider, tokenService);
-        
-        Func<Task> act = async () => await factory.CreateAsync(HttpMethod.Get, TestRoutes.Companies);
-        
+        var act = () => factory.CreateAsync(HttpMethod.Get, TestRoutes.Companies);
+
         await act.Should().ThrowAsync<UnauthorizedAccessException>();
-        
-        tokenService.DidNotReceiveWithAnyArgs().GenerateToken(default!);
+        _tokenService.DidNotReceiveWithAnyArgs().GenerateToken(default!, default);
     }
 
     [Fact]
     public async Task CreateAsync_WhenUserIdIsMissing_ThrowsUnauthorizedAccessException()
     {
-        var identity = new ClaimsIdentity(authenticationType: "Test");
-        
-        var authStateProvider = Substitute.For<AuthenticationStateProvider>();
-        authStateProvider.GetAuthenticationStateAsync().Returns(new AuthenticationState(new ClaimsPrincipal(identity)));
-        
-        var tokenService = Substitute.For<IDelegatedTokenService>();
-        
-        var factory = new AuthenticatedApiRequestFactory(authStateProvider, tokenService);
-        
-        Func<Task> act = async () => await factory.CreateAsync(HttpMethod.Get, TestRoutes.Companies);
-        
-        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+        var factory = CreateFactoryFor();
 
-        tokenService.DidNotReceiveWithAnyArgs().GenerateToken(default!);
+        var act = () => factory.CreateAsync(HttpMethod.Get, TestRoutes.Companies);
+
+        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+        _tokenService.DidNotReceiveWithAnyArgs().GenerateToken(default!, default);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenUserHasTimeZone_PassesItToTokenService()
+    {
+        var factory = CreateFactoryFor(
+            new Claim(ClaimTypes.NameIdentifier, UserId),
+            new Claim(UserTimeZones.ClaimType, "Australia/Perth"));
+        
+        using var request = await factory.CreateAsync(HttpMethod.Get, TestRoutes.Companies);
+        
+        _tokenService.Received(1).GenerateToken(UserId, "Australia/Perth");
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenUserHasNoTimeZone_PassesNull()
+    {
+        var factory = CreateFactoryFor(new Claim(ClaimTypes.NameIdentifier, UserId));
+
+        using var request = await factory.CreateAsync(HttpMethod.Get, TestRoutes.Companies);
+
+        _tokenService.Received(1).GenerateToken(UserId, null);
+    }
+    
+    private AuthenticatedApiRequestFactory CreateFactoryFor(params Claim[] claims) =>
+        CreateFactory(new ClaimsIdentity(claims, authenticationType: "TestUser"));
+
+    private AuthenticatedApiRequestFactory CreateFactory(ClaimsIdentity identity)
+    {
+        _authStateProvider.GetAuthenticationStateAsync()
+            .Returns(new AuthenticationState(new ClaimsPrincipal(identity)));
+
+        return new AuthenticatedApiRequestFactory(_authStateProvider, _tokenService);
     }
 }
