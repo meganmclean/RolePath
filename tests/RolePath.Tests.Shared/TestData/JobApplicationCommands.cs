@@ -65,7 +65,7 @@ public static class JobApplicationCommands
             Version: Guid.NewGuid()
         );
     }
-    
+
     public static UpdateJobApplicationCommand UpdateFor(JobApplication application)
     {
         return new UpdateJobApplicationCommand(
@@ -83,4 +83,8 @@ public static class JobApplicationCommands
             Notes: application.Notes,
             Version: application.Version);
     }
+
+    /// <summary>For validator tests only.</summary>
+    public static ChangeJobApplicationStatusCommand ValidChangeStatus() =>
+        new(Status: ApplicationStatus.Applied, Version: Guid.NewGuid(), AppliedOn: null, Note: null);
 }
