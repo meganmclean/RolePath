@@ -101,7 +101,7 @@ public class JobApplicationService : IJobApplicationService
 
         application.StatusHistory.Add(new ApplicationStatusHistory
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
             JobApplicationId = application.Id,
             FromStatus = null,
             ToStatus = ApplicationStatus.Interested,
@@ -120,8 +120,7 @@ public class JobApplicationService : IJobApplicationService
     {
         var application = await GetOwnedApplicationOrThrowAsync(id, userId, ct);
 
-        if (application.Version != command.Version)
-            throw new ConcurrencyConflictException();
+        EnsureVersion(application, command.Version);
 
         if (JobApplicationDateRules.RequiresAppliedOn(application.ApplicationStatus) && command.AppliedOn is null)
             throw new AppliedOnRequiredException();
@@ -130,7 +129,7 @@ public class JobApplicationService : IJobApplicationService
             && application.AppliedOn.HasValue
             && command.AppliedOn is null)
             throw new AppliedOnCannotBeRemovedException();
-        
+
         var company = await GetOwnedCompanyOrThrowAsync(command.CompanyId, userId, ct);
 
         JobApplicationMapper.ApplyUpdate(command, application);
@@ -185,12 +184,50 @@ public class JobApplicationService : IJobApplicationService
 
         return JobApplicationMapper.ToResponse(application);
     }
-    
+
     public async Task<JobApplicationResponse> ChangeStatusAsync(Guid id, ChangeJobApplicationStatusCommand command,
-        string userId,
-        CancellationToken ct = default)
+        string userId, CancellationToken ct = default)
     {
-        throw new NotImplementedException();
+        var application = await GetOwnedApplicationOrThrowAsync(id, userId, ct);
+
+        EnsureVersion(application, command.Version);
+
+        var fromStatus = application.ApplicationStatus;
+
+        if (fromStatus == application.ApplicationStatus)
+            return JobApplicationMapper.ToResponse(application);
+
+        if (!ApplicationStatusTransitions.CanTransition(application.ApplicationStatus, command.Status))
+            throw new InvalidStatusTransitionException(application.ApplicationStatus, command.Status);
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
+        if (JobApplicationDateRules.RequiresAppliedOn(command.Status))
+            application.AppliedOn = command.AppliedOn ?? application.AppliedOn ?? _clock.Today;
+
+        application.ApplicationStatus = command.Status;
+        application.Version = Guid.NewGuid();
+        application.UpdatedAtUtc = now;
+
+        _dbContext.ApplicationStatusHistories.Add(new ApplicationStatusHistory
+        {
+            Id = Guid.CreateVersion7(),
+            JobApplicationId = application.Id,
+            FromStatus = fromStatus,
+            ToStatus = command.Status,
+            ChangedAtUtc = now,
+            Note = command.Note
+        });
+
+        await SaveChangesOrThrowConflictAsync(ct);
+
+        return JobApplicationMapper.ToResponse(application);
+    }
+
+    private static void EnsureVersion(JobApplication application, Guid expectedVersion)
+    {
+        if (application.Version != expectedVersion)
+            throw new ConcurrencyConflictException();
     }
 
     private async Task SaveChangesOrThrowConflictAsync(CancellationToken ct)
