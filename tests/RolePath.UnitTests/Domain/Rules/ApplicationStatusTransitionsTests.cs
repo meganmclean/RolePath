@@ -5,7 +5,7 @@ using static RolePath.Domain.Enums.ApplicationStatus;
     
 namespace RolePath.UnitTests.Domain.Rules;
 
-public class ApplicationStatusTransitionTests
+public class ApplicationStatusTransitionsTests
 {
     private static readonly HashSet<(ApplicationStatus From, ApplicationStatus To)> AllowedPairs =
     [
@@ -44,11 +44,10 @@ public class ApplicationStatusTransitionTests
 
     [Theory]
     [MemberData(nameof(AllPairs))]
-    public void CanTransition_ForEveryPair_MatchedSpecification(ApplicationStatus from, ApplicationStatus to,
+    public void CanTransition_ForEveryPair_MatchesSpecification(ApplicationStatus from, ApplicationStatus to,
         bool expected)
     {
         ApplicationStatusTransitions.CanTransition(from, to).Should().Be(expected);
-            
     }
 
     [Theory]
@@ -65,9 +64,11 @@ public class ApplicationStatusTransitionTests
     }
 
     [Fact]
-    public void Allowed_Next_WithUndefinedStatus_Throws()
+    public void AllowedNext_WithUndefinedStatus_Throws()
     {
-        ((Action)(() => ApplicationStatusTransitions.AllowedNext((ApplicationStatus)99))).Should().Throw<ArgumentOutOfRangeException>();
+        var act = () => ApplicationStatusTransitions.AllowedNext((ApplicationStatus)99);
+
+        act.Should().Throw<ArgumentOutOfRangeException>();
     }
 
     [Fact]
