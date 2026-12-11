@@ -27,5 +27,6 @@ public interface IJobApplicationService
     Task<JobApplicationResponse> ChangeStatusAsync(Guid id, ChangeJobApplicationStatusCommand command, string userId,
         CancellationToken ct = default);
 
-    // Task<IReadOnlyList<JobApplicationStatusHistoryResponse>> GetStatusHistoryAsync(Guid id, string userId, CancellationToken ct = default);
+    Task<IReadOnlyList<StatusHistoryEntryResponse>?> GetStatusHistoryAsync(Guid id, string userId,
+        CancellationToken ct = default);
 }

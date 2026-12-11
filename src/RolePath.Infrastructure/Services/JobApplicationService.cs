@@ -194,11 +194,11 @@ public class JobApplicationService : IJobApplicationService
 
         var fromStatus = application.ApplicationStatus;
 
-        if (fromStatus == application.ApplicationStatus)
+        if (fromStatus == command.Status)
             return JobApplicationMapper.ToResponse(application);
 
-        if (!ApplicationStatusTransitions.CanTransition(application.ApplicationStatus, command.Status))
-            throw new InvalidStatusTransitionException(application.ApplicationStatus, command.Status);
+        if (!ApplicationStatusTransitions.CanTransition(fromStatus, command.Status))
+            throw new InvalidStatusTransitionException(fromStatus, command.Status);
 
         var now = _timeProvider.GetUtcNow().UtcDateTime;
 
@@ -222,6 +222,25 @@ public class JobApplicationService : IJobApplicationService
         await SaveChangesOrThrowConflictAsync(ct);
 
         return JobApplicationMapper.ToResponse(application);
+    }
+
+    public async Task<IReadOnlyList<StatusHistoryEntryResponse>?> GetStatusHistoryAsync(Guid id, string userId,
+        CancellationToken ct = default)
+    {
+        var isOwned = await _dbContext.JobApplications
+            .AnyAsync(a => a.Id == id && a.UserId == userId, ct);
+
+        if (!isOwned)
+
+            return null;
+
+        return await _dbContext.ApplicationStatusHistories
+            .AsNoTracking()
+            .Where(h => h.JobApplicationId == id)
+            .OrderBy(h => h.ChangedAtUtc)
+            .ThenBy(h => h.Id)
+            .Select(h => new StatusHistoryEntryResponse(h.Id, h.FromStatus, h.ToStatus, h.ChangedAtUtc, h.Note))
+            .ToListAsync(ct);
     }
 
     private static void EnsureVersion(JobApplication application, Guid expectedVersion)
