@@ -2,4 +2,8 @@
 
 namespace RolePath.Application.JobApplications.Commands;
 
-public record ChangeJobApplicationStatusCommand(ApplicationStatus Status, Guid Version, string? Note);
+public record ChangeJobApplicationStatusCommand(
+    ApplicationStatus Status,
+    DateOnly? AppliedOn,
+    Guid Version,
+    string? Note);
