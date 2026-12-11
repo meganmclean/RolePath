@@ -16,7 +16,7 @@ public class CompanyServiceTests
 
     private CompanyService CreateService(ApplicationDbContext context) =>
         new(context, _time.Provider);
-    
+
     [Fact]
     public async Task GetAllAsync_ShouldReturnOnlyOwnedCompanies()
     {
@@ -28,7 +28,7 @@ public class CompanyServiceTests
         var otherUser = TestUser.Create("other@example.com");
         var company = TestCompany.Create(user.Id);
         var otherusersCompany = TestCompany.Create(otherUser.Id);
-        
+
         await context.SeedAsync(user, otherUser, company, otherusersCompany);
 
         var service = CreateService(context);
@@ -236,7 +236,7 @@ public class CompanyServiceTests
         var user = TestUser.Create();
 
         await context.SeedAsync(user);
-        
+
         var service = CreateService(context);
         var command = CompanyCommands.ValidUpdate();
 
@@ -431,11 +431,11 @@ public class CompanyServiceTests
         // Another request commits "Nike" after our pre-check passed,
         // but before our insert reaches the database.
         await using var race = database.CreateRace(
-            _ => CreateService(context),
+            CreateService,
             async _ => await context.SeedAsync(TestCompany.Create(user.Id, "Nike")));
 
         var exception = await race.ActAsync(service => service.CreateAsync(
-            CompanyCommands.ValidCreate() with {Name = "Nike"},
+            CompanyCommands.ValidCreate() with { Name = "Nike" },
             user.Id));
 
         exception.Should().BeOfType<DuplicateCompanyNameException>();
@@ -458,7 +458,7 @@ public class CompanyServiceTests
         // Another request creates "Nike" after our pre-check passed,
         // but before our rename reaches the database.
         await using var race = database.CreateRace(
-            _ => CreateService(context),
+            CreateService,
             async _ => await context.SeedAsync(TestCompany.Create(user.Id, "Nike")));
 
         var exception = await race.ActAsync(service =>
@@ -488,7 +488,7 @@ public class CompanyServiceTests
         await context.SeedAsync(user, nike);
 
         await using var race = database.CreateRace(
-            _ => CreateService(context),
+            CreateService,
             async _ => await context.SeedAsync(TestJobApplication.Create(user.Id, nike.Id)));
 
         var exception = await race.ActAsync(service => service.DeleteAsync(nike.Id, user.Id));
