@@ -2,9 +2,34 @@
 
 ## Software Requirements and Technical Specification
 
-**Version:** 1.3
-**Status:** Proposed implementation baseline
+**Version:** 1.4
+**Status:** Implementation baseline (scope revised 10 Dec 2026)
 **Target:** Single-user experience per account, supporting multiple independent user accounts
+
+---
+
+## Change log
+
+### Version 1.4 (10 Dec 2026): scope revision
+
+The scope was reduced so the first release can be finished to a professional standard in the time available. Breadth was cut; engineering standards (boundaries, validation, error handling, security, focused tests) were kept. Deferred items are listed in §14.
+
+| Area | Change | Section |
+| --- | --- | --- |
+| User time zone | Added `ApplicationUser.TimeZoneId` (IANA) and the user's-local-date rule. This was already built (roadmap 3.1) but missing from v1.3. | §4.2, §4.8 |
+| Reopen | **Removed as a separate action.** Terminal → Applied or Interviewing is now an ordinary transition. No `reopen` endpoint, command or required reason. | §5.2, §5.3, §6.1, §7 |
+| `AppliedOn` on status change | When a change needs `AppliedOn` and none is stored, the server sets it to the user's local today (the request may supply a date instead). No validation-problem prompt. | §4.4, §5.3 |
+| Status-change note | An optional note (≤ 1,000 characters) may accompany any status change. | §5.3 |
+| Archived applications | May change status. The UI hides status controls for archived applications; the board excludes them. The `application_archived` error is not used. | §4.4, §5.3 |
+| Error codes | Status changes use two distinct `409` codes: `invalid_status_transition` and `concurrency_conflict`. No formal precedence rules beyond ownership → validation → version → transition. | §5.3, §6.1 |
+| Kanban | New `GET /applications/board` endpoint (flat list of slim cards, non-archived only, no column cap). A dialog opens only for moves into a terminal status. | FR-05, §6.1 |
+| Interviews | Status is set on the edit form. The interview status endpoint and interview transition rules are removed. | §4.6, FR-06, §6.1, §7 |
+| Follow-ups | Follow-ups page kept: Overdue, Due today and Upcoming (next 14 days). | FR-07 |
+| Dashboard | Metric definitions fixed. Follow-ups appear as counts linking to the Follow-ups page. | FR-08 |
+| Concurrency | Optimistic concurrency applies to job applications only. Interviews and follow-ups are last-write-wins. | §8.5 |
+| Testing | Each behaviour is tested once, at the lowest layer that can prove it. The host-level Web→API test (§11.5 in v1.3) is deferred. | §11 |
+| Security hardening | Signing-key rotation with multiple keys, revalidation tuning, rate limiting and request limits are deferred. | §9, §14 |
+| Delivery | Added GitHub Actions build and test, and development seed data. Deployment is deferred. | §12, §13, §14 |
 
 ---
 
@@ -40,6 +65,7 @@ The first release will not include:
 - File attachments and CV version management.
 - Multiple users collaborating on the same job search.
 - Complex analytics or third-party reporting services.
+- Public deployment (see §14).
 
 These can be considered after the core application is complete.
 
@@ -49,7 +75,7 @@ These can be considered after the core application is complete.
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | Blazor Web App with Interactive Server rendering (`RolePath.Web`) |
+| Frontend | Blazor Web App with Interactive Server rendering (`RolePath.Web`), MudBlazor |
 | Web API | ASP.NET Core Minimal APIs (`RolePath.Api`) |
 | Language | C# |
 | ORM | Entity Framework Core |
@@ -57,12 +83,13 @@ These can be considered after the core application is complete.
 | Authentication | ASP.NET Core Identity for web sign-in; short-lived server-side delegated bearer tokens for Web-to-API requests |
 | Authorisation | ASP.NET Core policy-based authorisation and per-user ownership checks |
 | Validation | FluentValidation |
+| Mapping | Mapperly |
 | API documentation | ASP.NET Core OpenAPI |
 | Logging | `ILogger<T>` |
 | Unit testing | xUnit and FluentAssertions |
 | Integration testing | xUnit, `WebApplicationFactory`, EF Core with SQLite in-memory |
-| UI testing | bUnit |
-| Source control | Git / GitHub |
+| UI testing | bUnit, NSubstitute |
+| Source control and CI | Git / GitHub, GitHub Actions |
 
 ### Architecture decisions
 
@@ -76,7 +103,7 @@ These can be considered after the core application is complete.
 
 ### Hosting and configuration
 
-- `RolePath.Web` and `RolePath.Api` each have independent startup configuration, HTTPS endpoints, health checks and logging.
+- `RolePath.Web` and `RolePath.Api` each have independent startup configuration, HTTPS endpoints and logging.
 - `RolePath.Web` has a configured `RolePathApi:BaseUrl` and calls the API over HTTPS.
 - `RolePath.Api` owns the EF Core business-data access path. The Web host also accesses the Identity store for login/registration only, **not** for job-tracking data. Both use the same SQLite database during local development; concurrent multi-process SQLite access requires normal busy-timeout/retry consideration. A server database such as PostgreSQL is a deployment option if the workload grows.
 - Secret signing keys, database credentials if any, and production secrets must be externalised from source control.
@@ -167,8 +194,8 @@ RolePath/
 
 ### 3.4 API-only data access contract
 
-- All operations for companies, applications, status history, interviews, follow-ups and dashboard use `RolePath.Api` HTTP endpoints, including SSR initial loads and Interactive Server event handlers.
-- Use typed clients such as `IApplicationsApiClient` and `ICompaniesApiClient` in Web. These clients handle serialisation, HTTP errors and cancellation; they contain no business rules.
+- All operations for companies, applications, status history, interviews, follow-ups, the board and the dashboard use `RolePath.Api` HTTP endpoints, including SSR initial loads and Interactive Server event handlers.
+- Use typed clients such as `IJobApplicationsApiClient` and `ICompaniesApiClient` in Web. These clients handle serialisation, HTTP errors and cancellation; they contain no business rules.
 - API endpoints call application services, which enforce business rules regardless of which API client invokes them.
 - No alternative direct-to-DbContext data path may exist in Web for job-tracking data.
 
@@ -176,15 +203,15 @@ RolePath/
 
 1. The user authenticates to `RolePath.Web` using ASP.NET Core Identity. The Web host issues a secure, HttpOnly, SameSite-protected authentication cookie to the browser.
 2. During an authenticated server-side API call, Web resolves the **current circuit/user identity** through a circuit-appropriate authenticated-user service, not by assuming `HttpContext` is available during an Interactive Server event.
-3. The trusted Web host produces a **short-lived signed delegated access token** containing the user's Identity ID (`sub`), `iss`, `aud`, `iat`, `nbf`, `exp` and a unique `jti`. Recommended lifetime: up to five minutes; mint per call or cache only in strictly user-scoped server memory until near expiry. Tokens and signing credentials never enter browser storage or client-side JavaScript.
+3. The trusted Web host produces a **short-lived signed delegated access token** containing the user's Identity ID (`sub`), the user's time zone (`zoneinfo`, see §4.8), `iss`, `aud`, `iat`, `nbf`, `exp` and a unique `jti`. Lifetime: up to five minutes; mint per call or cache only in strictly user-scoped server memory until near expiry. Tokens and signing credentials never enter browser storage or client-side JavaScript.
 4. A named/typed `HttpClient` attaches `Authorization: Bearer <token>` for that user's outgoing request to the API. Never use singleton mutable default headers for per-user credentials, and prevent cached tokens from being shared across circuits or users.
 5. The API verifies issuer, audience, signature, expiry, signing algorithm and authenticated subject; it reads the user ID from the **validated principal**, not from a client-supplied user ID.
-6. The API checks record ownership on **every** business query and mutation. Missing/invalid tokens result in `401`; authenticated callers without permission receive `403` where appropriate; other users' record IDs may return `404` to avoid disclosure.
-7. Sign-out invalidates the Web cookie/session and stops new delegated API calls. A token already issued may remain valid until its short expiry; avoid long-lived credentials and rotate signing keys using deployment-managed secrets.
+6. The API checks record ownership on **every** business query and mutation. Missing/invalid tokens result in `401`; authenticated callers without permission receive `403` where appropriate; other users' record IDs return `404` to avoid disclosure.
+7. Sign-out invalidates the Web cookie/session and stops new delegated API calls. A token already issued may remain valid until its short expiry; avoid long-lived credentials. Other open circuits stay authenticated until the next Identity revalidation (a known limitation, see §14).
 
-**Implementation choice:** Use an asymmetric signing key pair (for example RS256): the private key is available only to the trusted Web host, and the API validates with the public key. The API accepts only this configured issuer/audience. Do not reuse Identity cookie values as bearer tokens or put a signing secret in the browser. Protect Web login/account endpoints against CSRF, and apply HTTPS to both hops.
+**Implementation choice:** Use an asymmetric signing key pair (RS256): the private key is available only to the trusted Web host, and the API validates with the public key. The API accepts only this configured issuer/audience. Do not reuse Identity cookie values as bearer tokens or put a signing secret in the browser. Protect Web login/account endpoints against CSRF, and apply HTTPS to both hops.
 
-The Web host is a trusted token issuer for its own authenticated users; this is **not a general OAuth/OIDC provider**. If third-party/mobile clients or independently managed authorization services are required later, revisit this with a standard OIDC/OAuth architecture.
+The Web host is a trusted token issuer for its own authenticated users; this is **not a general OAuth/OIDC provider**. If third-party/mobile clients or independently managed authorisation services are required later, revisit this with a standard OIDC/OAuth architecture.
 
 ---
 
@@ -221,6 +248,7 @@ Use ASP.NET Core Identity rather than creating a custom authentication system.
 | Id           | string   | Identity-managed primary key |
 | Email        | string   | Unique account email         |
 | DisplayName  | string?  | Optional                     |
+| TimeZoneId   | string?  | IANA time zone id (e.g. `Australia/Perth`), maximum 100 characters. Pre-filled from the browser at registration; editable on the Account page. |
 | CreatedAtUtc | DateTime | Account creation timestamp   |
 
 Passwords and authentication credentials are managed by Identity.
@@ -276,7 +304,7 @@ The central entity of the system.
 | WorkArrangement | WorkArrangement   | Yes      | Defaults to Unspecified                           |
 | EmploymentType  | EmploymentType    | Yes      | Defaults to Unspecified                           |
 | Status          | ApplicationStatus | Yes      | Defaults to Interested                            |
-| AppliedOn       | DateOnly?         | No       | Required after the application reaches Applied    |
+| AppliedOn       | DateOnly?         | No       | Set when the application reaches Applied (see §5.3) |
 | SalaryMin       | decimal?          | No       | Non-negative                                      |
 | SalaryMax       | decimal?          | No       | Must be at least SalaryMin                        |
 | SalaryCurrency  | string?           | No       | Three-letter currency code                        |
@@ -327,9 +355,9 @@ Use `= null!;` for the required `Company` reference when using EF Core materiali
 - The same job title may appear more than once, since users may reapply.
 - If either salary amount is provided, currency and period must also be provided.
 - If both salary values are provided, minimum cannot exceed maximum.
-- `AppliedOn` cannot be later than the current date when entering an applied or later status.
+- `AppliedOn` cannot be later than the user's local today (§4.8).
 - Archiving does not change the application's recruitment status.
-- Archived applications remain available in history and can be restored.
+- Archived applications remain available in history and can be restored. Their status may still be changed through the API; the UI hides status controls for archived applications.
 - Deleting an application requires confirmation and deletes its associated interviews, follow-ups and status history.
 
 ### 4.5 Entity: ApplicationStatusHistory
@@ -338,7 +366,7 @@ Preserves the history of recruitment status changes.
 
 | Property         | Type               | Required | Rules                    |
 | ---------------- | ------------------ | -------- | ------------------------ |
-| Id               | Guid               | Yes      | Primary key              |
+| Id               | Guid               | Yes      | Primary key; time-ordered (`Guid.CreateVersion7()`) |
 | JobApplicationId | Guid               | Yes      | Parent application       |
 | FromStatus       | ApplicationStatus? | No       | Null for initial entry   |
 | ToStatus         | ApplicationStatus  | Yes      | New status               |
@@ -360,7 +388,7 @@ Use `= null!;` for the required reference when using EF Core materialisation.
 - Updating unrelated fields does not create a history record.
 - Setting a status to its existing value does not create a new record.
 - Existing history records are immutable through the application.
-- History is returned chronologically, with a consistent tie-breaker when timestamps are equal.
+- History is returned chronologically by `ChangedAtUtc`, then `Id`.
 - Status updates and history insertion occur in the same database transaction.
 
 ### 4.6 Entity: Interview
@@ -375,7 +403,7 @@ Represents a scheduled or completed recruitment interview.
 | ScheduledStartUtc    | DateTime        | Yes      | UTC                                      |
 | DurationMinutes      | int?            | No       | 1–480                                    |
 | Interviewer          | string?         | No       | Maximum 200 characters                   |
-| LocationOrMeetingUrl | string?         | No       | Maximum 2,048 characters                 |
+| LocationOrMeetingUrl | string?         | No       | Free text, maximum 2,048 characters      |
 | Status               | InterviewStatus | Yes      | Scheduled, Completed, Cancelled          |
 | Notes                | string?         | No       | Maximum 5,000 characters                 |
 | CreatedAtUtc         | DateTime        | Yes      | UTC                                      |
@@ -394,10 +422,11 @@ Use `= null!;` for the required reference when using EF Core materialisation.
 - An application may have multiple interviews.
 - Scheduling an interview does not automatically change the application's status.
 - An interview must belong to an application accessible by the current user.
-- A completed interview cannot be marked Scheduled without an explicit edit.
-- Cancelled interviews remain in history.
+- A new interview is created as Scheduled. Its status is changed on the edit form; any status may be set. There is no separate interview status action.
+- Cancelled interviews remain in the list.
 - Scheduling past interviews is permitted to support historical data entry.
-- Interview dates should be displayed in the user's local time zone, not as raw UTC values.
+- Web converts the user's local date and time to UTC using the user's time zone (§4.8) before sending it, and converts back for display. The API accepts UTC only. Times that fall in a daylight-saving gap or overlap are not specially handled (known limitation).
+- `LocationOrMeetingUrl` is rendered as a link only when it parses as an absolute HTTP/HTTPS URL; otherwise it is shown as text.
 
 ### 4.7 Entity: FollowUp
 
@@ -426,14 +455,23 @@ Use `= null!;` for the required reference when using EF Core materialisation.
 
 - An application may have multiple follow-ups.
 - A follow-up is completed when `CompletedAtUtc` has a value.
-- Completing an already completed follow-up is idempotent.
+- Completing an already completed follow-up is idempotent: the original `CompletedAtUtc` is kept.
 - Reopening a follow-up clears `CompletedAtUtc`.
-- Overdue means incomplete and `DueOn` is earlier than the user's current local date.
-- Due today means incomplete and `DueOn` equals the user's local date.
+- Overdue means incomplete and `DueOn` is earlier than the user's local today.
+- Due today means incomplete and `DueOn` equals the user's local today.
+- Upcoming means incomplete and `DueOn` is within the next 14 days after the user's local today.
 - Follow-ups are shown in order of due date, then creation date.
 - A follow-up may be created with a past due date.
+- Follow-ups on terminal applications still count as outstanding. Follow-ups on archived applications are excluded from cross-application views (Follow-ups page, dashboard).
 
 For the first release, reminders are visible inside the application only. No email or background scheduling system is required.
+
+### 4.8 User's local date and time
+
+- "Today" always means the **user's** local date, derived from `TimeProvider` and the user's `TimeZoneId` through `IUserClock`, in both hosts.
+- The zone travels as a `zoneinfo` claim: from `ApplicationUser.TimeZoneId` to the Identity cookie, and from Web into the delegated token. The API reads it from the validated principal.
+- Missing or unknown zone ids fall back to the configured `UserClock:DefaultTimeZoneId`. Invalid configuration fails at startup.
+- Only IANA zone ids are stored and transmitted.
 
 ---
 
@@ -461,24 +499,28 @@ For the first release, reminders are visible inside the application only. No ema
 | Applied        | Interviewing, Offered, Rejected, Withdrawn  |
 | Interviewing   | Applied, Offered, Rejected, Withdrawn       |
 | Offered        | Interviewing, Accepted, Rejected, Withdrawn |
-| Accepted       | Reopen only                                 |
-| Rejected       | Reopen only                                 |
-| Withdrawn      | Reopen only                                 |
+| Accepted       | Applied, Interviewing                       |
+| Rejected       | Applied, Interviewing                       |
+| Withdrawn      | Applied, Interviewing                       |
 
 Returning from Interviewing to Applied, or Offered to Interviewing, is permitted to support legitimate corrections and unusual recruitment processes.
 
-A dedicated **Reopen** action moves a terminal application to Applied or Interviewing. It requires a reason and creates a new status history record.
+Moving a terminal application back to Applied or Interviewing **reopens** it. Reopening is an ordinary transition: it uses the same action and rules as any other status change. An application cannot return to Interested.
+
+The transition table is defined once, in `RolePath.Domain`, and is the single source of truth for the API, the details page and the Kanban board.
 
 ### 5.3 Transition rules
 
 1. All status changes must occur through `JobApplicationService.ChangeStatusAsync`.
-2. The service validates the transition before updating the entity.
-3. Transitioning to Applied or a later non-terminal stage requires `AppliedOn`.
-4. A status change updates `UpdatedAtUtc` and regenerates `Version`.
-5. The status history entry must be persisted atomically with the new status.
-6. Invalid transitions return a business-rule validation result.
-7. A stale version produces a concurrency conflict rather than silently overwriting another change.
-8. Status changes made through the Kanban board follow exactly the same rules as changes made through the application details page.
+2. The service checks, in order: ownership (`404`), request validation (`400`), version (`409 concurrency_conflict`), then the transition (`409 invalid_status_transition`).
+3. Requesting the application's current status is a no-op: `200` with the unchanged application, no history record and no version change.
+4. Moving to Applied or a later status requires `AppliedOn`. If the request supplies `AppliedOn`, it is used (and must not be later than the user's local today). If the request does not supply it and none is stored, the server sets it to the user's local today. A stored value is otherwise left unchanged.
+5. The request may include an optional note (maximum 1,000 characters), stored on the history record.
+6. A status change updates `UpdatedAtUtc` and regenerates `Version`, using one timestamp for both `UpdatedAtUtc` and the history `ChangedAtUtc`.
+7. The status history entry must be persisted atomically with the new status (a single `SaveChangesAsync`).
+8. A stale version produces a concurrency conflict rather than silently overwriting another change.
+9. Application responses include `allowedNextStatuses`, computed from the domain transition table. The UI displays these and does not duplicate the rules.
+10. Status changes made through the Kanban board follow exactly the same rules as changes made through the application details page.
 
 ---
 
@@ -486,7 +528,7 @@ A dedicated **Reopen** action moves a terminal application to Applied or Intervi
 
 ### FR-01 Authentication
 
-Users must be able to register, sign in, sign out and access only their own information. Protected Blazor pages require authentication. Identity's built-in password and account-management capabilities must be used instead of custom credential storage. The Web host issues browser cookies; the API accepts only validated delegated bearer credentials on business endpoints.
+Users must be able to register, sign in, sign out and access only their own information. Protected Blazor pages require authentication. Identity's built-in password and account-management capabilities must be used instead of custom credential storage. The user's time zone is captured at registration and editable on the Account page. The Web host issues browser cookies; the API accepts only validated delegated bearer credentials on business endpoints.
 
 ### FR-02 Company management
 
@@ -494,7 +536,7 @@ Users must be able to create companies, edit company details, view companies and
 
 ### FR-03 Job application management
 
-Users must be able to create, edit, view and delete applications; select or create a company; record job title, URL, location, employment details, salary and notes; archive and restore applications; and view status history.
+Users must be able to create, edit, view and delete applications; select or create a company; record job title, URL, location, employment details, salary and notes; archive and restore applications; change status from the details page; and view status history as a timeline in local time.
 
 ### FR-04 Application list
 
@@ -502,36 +544,47 @@ Support search by job title or company name; status and archived-state filtering
 
 ### FR-05 Kanban board
 
-Display active applications grouped by recruitment status. Cards show company, title and a relevant date. Support drag-and-drop between valid status columns, validate before persisting, record history, restore previous UI state on failure, and allow opening application details. Terminal states may be separate columns or a collapsed Completed section. Provide an accessible non-drag-and-drop status control.
+- Display non-archived applications grouped by recruitment status, one column per status (seven columns).
+- Load cards from `GET /applications/board`: a flat list of slim cards (id, company, title, status, relevant date, version, allowed next statuses), grouped in Web. Cards within a column are ordered by `UpdatedAtUtc` descending. There is no column cap and no manual reordering.
+- The relevant date is the created date for Interested, `AppliedOn` for Applied/Interviewing/Offered and `UpdatedAtUtc` for terminal statuses.
+- Support drag-and-drop between allowed columns only. Moves are optimistic: the card moves at once, then the status API is called; on failure the card returns to its previous column with an error message.
+- A move into a terminal status opens a confirmation dialog with an optional note; cancelling it returns the card. Other moves open no dialog.
+- Provide an accessible, keyboard-operable "Move to…" menu on each card that uses the same move handler.
+- Cards link to the application details page.
 
 ### FR-06 Interview management
 
-Users can schedule and edit interviews, mark them completed, cancel them and view upcoming and historical interviews associated with an application.
+Users can schedule, edit and delete interviews, set their status (Scheduled, Completed, Cancelled) on the edit form, and view an application's interviews in date order on its details page.
 
 ### FR-07 Follow-up management
 
-Users can create follow-ups, assign due dates, complete and reopen them, and view outstanding, due-today and overdue activities.
+Users can create, edit and delete follow-ups, assign due dates, and complete and reopen them on an application's details page. A Follow-ups page (main navigation) lists outstanding follow-ups across all non-archived applications in three sections, Overdue, Due today and Upcoming (next 14 days), each with a complete action and a link to its application.
 
 ### FR-08 Dashboard
 
-Display total active applications, applications by status, applications submitted in the past 30 days, upcoming interviews, outstanding follow-ups and overdue follow-ups. Calculate results from persisted data, not separate counters.
+Display, for the current user, calculated from persisted data:
+
+- **In progress:** applications that are not archived and not terminal.
+- **Applications by status:** a count for every status, including zeros, excluding archived applications.
+- **Submitted in the last 30 days:** non-archived applications with `AppliedOn` from the user's local today minus 29 days to today, inclusive.
+- **Upcoming interviews:** a count and the next five Scheduled interviews starting from now within the next 14 days, excluding archived applications.
+- **Follow-ups:** counts of overdue and outstanding follow-ups, each linking to the Follow-ups page.
+- An empty account shows a first-run prompt ("Add your first company").
 
 ### FR-09 Validation and errors
 
-Validate requests on the server before persistence; return field-level validation errors; display user-friendly errors for invalid business operations; handle missing or inaccessible records safely; surface concurrency conflicts with reload/retry guidance; preserve form input after recoverable failures.
+Validate requests on the server before persistence; return field-level validation errors; display user-friendly errors for invalid business operations; handle missing or inaccessible records safely; surface concurrency conflicts with reload guidance; preserve form input after recoverable failures.
 
-### FR-10 Data export — Later enhancement
-
-Export the current user's applications as CSV. Authentication details are excluded.
+### FR-10 Data export — deferred (§14)
 
 ### FR-11 REST API (initial release)
 
 - Expose versioned, resource-oriented HTTP endpoints using ASP.NET Core Minimal APIs under `/api/v1`.
 - Define typed request/response DTOs independent of EF entities and include generated OpenAPI documentation.
 - Apply server-side FluentValidation and return standard Validation Problem Details for malformed or invalid inputs.
-- Use consistent HTTP semantics: `200` for successful reads/updates, `201` + `Location` for creations, `204` for successful deletes, `400` for invalid commands, `401` for unauthenticated calls, `403` when relevant, `404` for nonexistent or non-owned records, and `409` for conflicts (including stale concurrency versions and prohibited business transitions where applicable).
-- List endpoints accept search, sort, paging and filtering parameters; all results are scoped to the authenticated user.
-- Status changes, reopening, archiving, follow-up completion and interview state changes use explicit action endpoints rather than allowing unchecked generic entity mutation.
+- Use consistent HTTP semantics: `200` for successful reads/updates, `201` + `Location` for creations, `204` for successful deletes, `400` for invalid commands, `401` for unauthenticated calls, `404` for nonexistent or non-owned records, and `409` for conflicts (stale concurrency versions and prohibited transitions).
+- List endpoints accept search, sort, paging and filtering parameters where specified; all results are scoped to the authenticated user.
+- Application status changes, archiving and follow-up completion use explicit action endpoints rather than generic entity mutation.
 - API endpoints require authenticated bearer tokens except explicitly public operational endpoints (such as an intentionally anonymous liveness check).
 
 ### FR-12 Blazor-to-API integration (initial release)
@@ -553,56 +606,56 @@ Routes are relative to `/api/v1` and require a validated delegated bearer token 
 | Companies | `PUT /companies/{id}` | Update company |
 | Companies | `DELETE /companies/{id}` | Delete company if unreferenced |
 | Applications | `GET /applications` | Filter, sort and paginate |
+| Applications | `GET /applications/board` | Slim cards for all non-archived applications |
 | Applications | `POST /applications` | Create with initial status history |
 | Applications | `GET /applications/{id}` | Details |
 | Applications | `PUT /applications/{id}` | Update editable non-status fields; include version |
 | Applications | `DELETE /applications/{id}` | Delete with child records |
-| Applications | `POST /applications/{id}/status` | Validated status transition with version |
-| Applications | `POST /applications/{id}/reopen` | Reopen terminal application with reason and version |
+| Applications | `POST /applications/{id}/status` | Validated status transition (including reopening) with version |
 | Applications | `POST /applications/{id}/archive` | Archive |
 | Applications | `POST /applications/{id}/restore` | Restore |
 | Applications | `GET /applications/{id}/history` | Immutable status transition timeline |
 | Interviews | `GET /applications/{id}/interviews` | Interviews belonging to application |
 | Interviews | `POST /applications/{id}/interviews` | Schedule interview |
 | Interviews | `GET /applications/{id}/interviews/{interviewId}` | Read interview |
-| Interviews | `PUT /applications/{id}/interviews/{interviewId}` | Edit interview |
-| Interviews | `POST /applications/{id}/interviews/{interviewId}/status` | Complete/cancel/reopen by explicit edit rules |
+| Interviews | `PUT /applications/{id}/interviews/{interviewId}` | Edit interview, including status |
 | Interviews | `DELETE /applications/{id}/interviews/{interviewId}` | Delete interview |
 | Follow-ups | `GET /applications/{id}/follow-ups` | List follow-ups for application |
 | Follow-ups | `POST /applications/{id}/follow-ups` | Create follow-up |
 | Follow-ups | `GET /applications/{id}/follow-ups/{followUpId}` | Read follow-up |
 | Follow-ups | `PUT /applications/{id}/follow-ups/{followUpId}` | Edit follow-up |
-| Follow-ups | `POST /applications/{id}/follow-ups/{followUpId}/complete` | Mark completed |
+| Follow-ups | `POST /applications/{id}/follow-ups/{followUpId}/complete` | Mark completed (idempotent) |
 | Follow-ups | `POST /applications/{id}/follow-ups/{followUpId}/reopen` | Reopen follow-up |
 | Follow-ups | `DELETE /applications/{id}/follow-ups/{followUpId}` | Delete follow-up |
-| Follow-ups | `GET /follow-ups/outstanding` | Cross-application outstanding, due-today, overdue overview |
+| Follow-ups | `GET /follow-ups/outstanding` | Overdue, due-today and upcoming groups across applications |
 | Dashboard | `GET /dashboard/summary` | Aggregated current-user summary |
 
-**Contract rules:** JSON is camelCase; enums are represented consistently as strings; timestamps use UTC ISO 8601 and date-only fields use `YYYY-MM-DD`. Create commands never accept `UserId`, timestamps or DB-generated identifiers. Status change and reopen commands include the expected `Version` concurrency token; mutations return the new version so the UI can submit subsequent updates. Application update commands exclude `Status` to prevent bypassing the transition workflow. Lists use a common page envelope (`items`, `pageNumber`, `pageSize`, `totalCount`).
+**Contract rules:** JSON is camelCase; enums are represented as strings; timestamps use UTC ISO 8601 and date-only fields use `YYYY-MM-DD`. Create commands never accept `UserId`, timestamps or DB-generated identifiers. The status-change command contains the target status, the expected `Version`, an optional `note` and an optional `appliedOn`; it returns the updated application including the new version. Application update commands exclude `Status`. Lists use a common page envelope (`items`, `pageNumber`, `pageSize`, `totalCount`). A child id under the wrong parent application returns `404`.
 
-**Error contract:** Return RFC 9457 Problem Details for failures, with safe `title`, `status`, `detail` and machine-readable error codes where useful; validation failures include field errors. Do not return raw exception messages to callers. For status changes, distinguish an invalid transition (business-rule conflict) from stale data (concurrency conflict) with distinct error codes even if both use `409`.
+**Error contract:** Return RFC 9457 Problem Details for failures, with safe `title`, `status`, `detail` and machine-readable error codes where useful; validation failures include field errors. Do not return raw exception messages to callers. Status changes use distinct codes for an invalid transition (`invalid_status_transition`) and stale data (`concurrency_conflict`), both with `409`.
 
 ---
 
 ## 7. Application services and API clients
 
-Service interfaces below represent application use cases. They are implemented behind the API and are **not injected into Blazor components**.
+Service interfaces below represent application use cases. They are implemented behind the API and are **not injected into Blazor components**. Signatures are indicative; child-record methods take the parent `applicationId` from the route.
 
 ### IJobApplicationService
 
 - `GetPagedAsync(query, userId, ct)`
+- `GetBoardAsync(userId, ct)`
 - `GetByIdAsync(id, userId, ct)`
+- `GetStatusHistoryAsync(id, userId, ct)`
 - `CreateAsync(command, userId, ct)`
 - `UpdateAsync(id, command, userId, ct)`
 - `ChangeStatusAsync(id, command, userId, ct)`
-- `ReopenAsync(id, command, userId, ct)`
 - `ArchiveAsync(id, userId, ct)`
 - `RestoreAsync(id, userId, ct)`
 - `DeleteAsync(id, userId, ct)`
 
 ### ICompanyService
 
-- `GetAllAsync(userId, ct)`
+- `GetAllAsync(query, userId, ct)`
 - `GetByIdAsync(id, userId, ct)`
 - `CreateAsync(command, userId, ct)`
 - `UpdateAsync(id, command, userId, ct)`
@@ -611,20 +664,21 @@ Service interfaces below represent application use cases. They are implemented b
 ### IInterviewService
 
 - `GetForApplicationAsync(applicationId, userId, ct)`
-- `CreateAsync(command, userId, ct)`
-- `UpdateAsync(id, command, userId, ct)`
-- `ChangeStatusAsync(id, status, userId, ct)`
-- `DeleteAsync(id, userId, ct)`
+- `GetByIdAsync(applicationId, id, userId, ct)`
+- `CreateAsync(applicationId, command, userId, ct)`
+- `UpdateAsync(applicationId, id, command, userId, ct)`
+- `DeleteAsync(applicationId, id, userId, ct)`
 
 ### IFollowUpService
 
 - `GetForApplicationAsync(applicationId, userId, ct)`
+- `GetByIdAsync(applicationId, id, userId, ct)`
 - `GetOutstandingAsync(userId, ct)`
-- `CreateAsync(command, userId, ct)`
-- `UpdateAsync(id, command, userId, ct)`
-- `CompleteAsync(id, userId, ct)`
-- `ReopenAsync(id, userId, ct)`
-- `DeleteAsync(id, userId, ct)`
+- `CreateAsync(applicationId, command, userId, ct)`
+- `UpdateAsync(applicationId, id, command, userId, ct)`
+- `CompleteAsync(applicationId, id, userId, ct)`
+- `ReopenAsync(applicationId, id, userId, ct)`
+- `DeleteAsync(applicationId, id, userId, ct)`
 
 ### IDashboardService
 
@@ -632,13 +686,13 @@ Service interfaces below represent application use cases. They are implemented b
 
 ### Cross-cutting application rules
 
-The API obtains the user's Identity ID from its validated principal and passes it to application services through a trusted user-context abstraction. Neither Web forms nor API JSON requests may specify or override `UserId`. The services verify ownership on all affected records, including child records.
+The API obtains the user's Identity ID from its validated principal and passes it to application services. Neither Web forms nor API JSON requests may specify or override `UserId`. The services verify ownership on all affected records, including child records (through the parent application).
 
-Application command/query DTOs, validation and result types are independent of HTTP and Blazor. EF Core entities never appear in public API responses.
+Application command/query DTOs, validation and result types are independent of HTTP and Blazor. EF Core entities never appear in public API responses. Date rules use `IUserClock` (§4.8).
 
 ### Typed clients in RolePath.Web
 
-Provide small focused Web client interfaces (`IJobApplicationsApiClient`, `ICompaniesApiClient`, `IInterviewsApiClient`, `IFollowUpsApiClient`, `IDashboardApiClient`). Implement them using an `HttpClient` configured with `RolePathApi:BaseUrl` and a user-scoped token provider. Handle Problem Details, `401`/`403`, `404`, validation and `409` explicitly. Do not duplicate server-side business rules in clients; client-side form validation is for usability only.
+Provide small focused Web client interfaces (`IJobApplicationsApiClient`, `ICompaniesApiClient`, `IInterviewsApiClient`, `IFollowUpsApiClient`, `IDashboardApiClient`). Implement them using an `HttpClient` configured with `RolePathApi:BaseUrl` and a user-scoped token provider. Handle Problem Details, `401`, `404`, validation and `409` explicitly. Do not duplicate server-side business rules in clients; client-side form validation is for usability only.
 
 ---
 
@@ -655,7 +709,9 @@ Each entity should define:
 - Maximum string lengths.
 - Relationships and delete behaviour.
 - Relevant database indexes.
-- Concurrency configuration.
+- Concurrency configuration (job applications only).
+
+`DateTime` values are stored and read as UTC through a model-wide convention.
 
 ### 8.2 Navigation-property and relationship mappings
 
@@ -723,19 +779,19 @@ Navigation properties must not be returned directly from API endpoints. Project 
 - JobApplication to Interview: Cascade.
 - JobApplication to FollowUp: Cascade.
 
-The application must never delete another user's records.
+The application must never delete another user's records. Self-service account deletion is not offered in the first release.
 
 ### 8.5 Concurrency
 
-Use an application-managed `Guid Version` configured as an EF Core concurrency token.
+Job applications use an application-managed `Guid Version` configured as an EF Core concurrency token.
 
-Each successful update regenerates the value.
+Each successful update, status change, archive and restore regenerates the value.
 
-Update commands should include the version last read by the UI.
-
-If another operation has already changed the record, return a conflict and prompt the user to reload instead of overwriting data.
+Commands that modify an application include the version last read by the UI. If another operation has already changed the record, the API returns a `409 concurrency_conflict` and the UI asks the user to reload instead of overwriting data. Services also translate `DbUpdateConcurrencyException` into the same conflict.
 
 This is suitable for SQLite, which does not provide SQL Server-style automatic `rowversion` behaviour.
+
+Interviews and follow-ups have no concurrency token: last write wins (known limitation). Changes to them do not change the parent application's `Version` or `UpdatedAtUtc`.
 
 ### 8.6 Database migrations
 
@@ -743,7 +799,7 @@ This is suitable for SQLite, which does not provide SQL Server-style automatic `
 - Use migrations to create and evolve the database.
 - Do not use `EnsureCreated()` for normal application startup.
 - Use SQLite in-memory databases for relational integration tests.
-- Keep development seed data separate from production data.
+- Keep development seed data (a demo account with sample companies, applications, interviews and follow-ups) separate from production data, and run it in Development only.
 - API host owns business-data access and migrations; the Web host only accesses Identity persistence for authentication/account management.
 - Both hosts require a consistent Identity user store; local SQLite file locking should be handled through normal EF Core transaction and connection settings.
 
@@ -753,38 +809,38 @@ This is suitable for SQLite, which does not provide SQL Server-style automatic `
 
 ### SEC-01 Browser authentication
 
-`RolePath.Web` uses ASP.NET Core Identity for registration, sign-in, sign-out and account handling, and issues secure HttpOnly authentication cookies. Account and sign-in flows use normal HTTP response endpoints/static SSR where required by Blazor Interactive Server. Protect cookie-authenticated state-changing HTTP requests against CSRF and use HTTPS in deployed environments.
+`RolePath.Web` uses ASP.NET Core Identity for registration, sign-in, sign-out and account handling, and issues secure HttpOnly authentication cookies. Account and sign-in flows use normal HTTP response endpoints/static SSR where required by Blazor Interactive Server. Protect cookie-authenticated state-changing HTTP requests against CSRF and use HTTPS in deployed environments. Unused template features (personal-data deletion, passkeys) are removed or hidden.
 
 ### SEC-02 Web-to-API authentication
 
 The Web host must issue short-lived, signed per-user delegation tokens **only after validating the current authenticated Identity session**. The private signing key remains on the Web server; the API holds only verification material. Set strict issuer/audience/signature/lifetime checks, disable unexpected signing algorithms, and reject missing/expired/invalid tokens with `401`. The API must never accept an untrusted `X-User-Id` header or an unsigned user identifier as authorisation. Browser JavaScript never receives API tokens.
 
-Keep bearer credentials in per-call headers only, not a singleton HTTP client header shared across users. Avoid persisting tokens in browser storage or logging them. Ensure interactive circuits use a supported authentication-state abstraction and react appropriately to sign-out/revalidation. Short token expiry bounds post-sign-out validity.
+Keep bearer credentials in per-call headers only, not a singleton HTTP client header shared across users. Avoid persisting tokens in browser storage or logging them. Ensure interactive circuits use a supported authentication-state abstraction. Short token expiry bounds post-sign-out validity.
 
 ### SEC-03 User ownership
 
-Every business query and mutation must enforce ownership. Users cannot access others' companies, applications or children by changing URL IDs. Return not-found behaviour for non-owned resource IDs when appropriate, to reduce disclosure. On company reassignment, verify that the target company belongs to the caller.
+Every business query and mutation must enforce ownership. Users cannot access others' companies, applications or children by changing URL IDs. Return not-found behaviour for non-owned resource IDs, to reduce disclosure. On company reassignment, verify that the target company belongs to the caller.
 
 ### SEC-04 Input handling
 
 - Validate all submitted data server-side with FluentValidation and domain invariants.
-- Do not render stored notes as untrusted raw HTML.
+- Do not render stored notes as raw HTML.
 - Validate external URLs before presenting them as links.
 - Use EF Core parameterised queries.
 - Avoid logging passwords, tokens, sensitive notes or user credentials.
-- Do not trust `UserId`, timestamps, status history or concurrency values that should be system-controlled.
+- Do not trust `UserId`, timestamps, status history, time zone values or concurrency values that should be system-controlled.
 
 ### SEC-05 Transport and API exposure
 
-Both Web and API run over HTTPS. Restrict API network exposure to the Web host where possible; network isolation is defence in depth, **not** a substitute for API authentication. CORS is unnecessary for server-side Blazor calls and should not be broadly enabled. Use sensible request-body limits and rate limiting for login/public endpoints if deployed publicly.
+Both Web and API run over HTTPS, with HSTS outside Development. Restrict API network exposure to the Web host where possible; network isolation is defence in depth, **not** a substitute for API authentication. CORS is unnecessary for server-side Blazor calls and should not be enabled. Rate limiting and request-size limits are deferred until public deployment (§14).
 
 ### SEC-06 Error handling
 
-Return consistent, safe Problem Details from the API, log unexpected errors server-side, and display user-friendly errors in Web. Do not expose SQL, signing keys, stack traces or internal connection information. Capture correlation/trace identifiers across Web-to-API requests for troubleshooting.
+Return consistent, safe Problem Details from the API, log unexpected errors server-side, and display user-friendly errors in Web. Do not expose SQL, signing keys, stack traces or internal connection information.
 
 ### SEC-07 Secret management
 
-Keep private signing keys and production secrets outside repository/configuration files committed to Git. Supply the API with public verification material. Support planned key rotation (with overlapping valid verification keys as necessary) and document how to provision development credentials and keys without checking them into source control.
+Keep private signing keys and production secrets outside repository/configuration files committed to Git. Supply the API with public verification material. Document how to provision development keys (user secrets) without checking them into source control, and document the manual key-rotation procedure. Automated rotation with overlapping keys is deferred (§14).
 
 ---
 
@@ -804,13 +860,11 @@ Account
 
 ### 10.2 Application details page
 
-Recommended sections:
-
 **Overview**
 
 - Company
 - Job title
-- Status
+- Status, with a status menu showing the allowed next statuses (hidden when archived)
 - Employment details
 - Salary
 - Job advertisement link
@@ -819,175 +873,111 @@ Recommended sections:
 **Status history**
 
 - Chronological timeline of status transitions
-- Date and time
-- Previous and new status
+- Date and time in the user's time zone
+- Previous and new status ("Created" for the initial entry)
 - Optional note
 
 **Interviews**
 
-- Scheduled and previous interviews
-- Create/edit interview actions
+- Interviews in date order with type, local start time, status and location
+- Add, edit and delete actions
 
 **Follow-ups**
 
 - Pending and completed activities
 - Due dates
-- Completion actions
+- Complete, reopen, edit and delete actions
 
 ### 10.3 UX requirements
 
 - Responsive layouts for desktop and mobile.
 - Consistent loading and empty states.
 - Accessible labels and validation feedback.
-- Keyboard-accessible controls.
-- Confirmation before destructive actions.
+- Keyboard-accessible controls, including a non-drag alternative on the board.
+- Confirmation before destructive actions and before moves into terminal statuses.
 - Clear feedback for save and status-change operations.
+- UI text uses sentence case.
 - All business-data interactions use typed API clients; forms map server validation and Problem Details to user-facing feedback.
 
 ---
 
 ## 11. Testing strategy
 
+**Principle:** test each behaviour once, at the lowest layer that can prove it. API tests cover what is specific to HTTP (status codes, routing, `Location`, ownership through routes); component tests cover components with their own logic. Every test must be able to fail for the reason its name gives. Conventions for new tests are in `claude/RolePath-test-infrastructure-review.md` (Part 5) and the working notes.
+
 ### 11.1 Unit tests
 
-Test application and domain logic without a database where practical:
-
-- Valid and invalid status transitions.
-- Creation of status history entries.
-- Reopening terminal applications.
-- Salary range validation.
-- Company name normalisation.
-- Follow-up completion and reopening.
-- Overdue follow-up date rules.
+- The status transition table (every pair, as a truth table).
+- Follow-up due rules (overdue, due today, upcoming) at date boundaries, including a time-zone boundary.
+- `UserClock` and time-zone resolution.
+- Validators: one focused test set per command covering its key rules.
+- Salary range validation and company name normalisation.
 
 ### 11.2 Persistence and application integration tests
 
-Use SQLite in-memory databases (not EF Core's InMemory provider) to verify relational behaviour:
+Use SQLite in-memory databases (not EF Core's InMemory provider):
 
 - Creating an application persists its initial history.
-- Changing status persists the new status and history atomically.
-- Invalid transitions do not modify the database.
+- A status change persists the new status, exactly one history row and a new version; `AppliedOn` is defaulted when required.
+- Invalid transitions and stale versions leave the database unchanged.
+- A same-status request saves nothing.
+- History is returned in chronological order.
 - Deleting an application removes associated child records.
-- Deleting a company with applications is rejected.
-- Duplicate company names are rejected for the same user.
-- Different users can have companies with the same name.
-- Queries return only the current user's records.
-- A user cannot update another user's application.
-- Concurrent updates are detected.
-- Filtering, sorting and pagination return expected results.
+- Deleting a company with applications is rejected; duplicate company names are rejected per user.
+- Queries return only the current user's records; filtering, sorting and pagination return expected results.
+- Completing a follow-up twice keeps the original timestamp.
+- The board excludes archived applications.
+- Dashboard figures, with seeded edge data (30-day boundary, archived and terminal applications, another user's data).
 
 ### 11.3 API endpoint integration tests
 
-Use `WebApplicationFactory<RolePath.Api.Program>` (or equivalent public entry point), an isolated SQLite database and deterministic authenticated test principals / test token issuer to exercise the real HTTP pipeline. Cover:
+Use `WebApplicationFactory<RolePath.Api.Program>`, an isolated SQLite database and a test token issuer:
 
-- Anonymous requests return `401`.
-- Invalid, expired, wrong-audience and incorrectly signed delegated bearer tokens return `401`.
-- Valid authenticated requests reach the expected use case.
-- Users cannot read or modify other users' records (including nested routes and cross-user company IDs).
-- Creating a resource returns `201` with `Location`; reads, updates and deletes return the agreed status codes.
+- Anonymous requests and invalid, expired, wrong-audience or incorrectly signed tokens return `401`.
+- For each resource: one creation returns `201` with `Location`; another user's id returns `404`; for child resources, a child under the wrong parent returns `404`.
 - Invalid input returns validation Problem Details without database writes.
-- Missing records return `404`; invalid transitions and concurrency conflicts return `409` with distinct error codes.
-- Filter/sort/pagination results are user-scoped.
-- Status changes create exactly one history entry through the API.
+- Invalid transitions and concurrency conflicts return `409` with their distinct codes.
 - No status or ownership field can be changed through generic application updates.
+- Outstanding follow-ups and the dashboard are scoped to the user.
 
 ### 11.4 Blazor component tests
 
-Use bUnit with a fake typed API client (not direct application services):
+Use bUnit with fake typed API clients:
 
-- Application form validation.
-- Application list loading and empty state.
-- Status badges and displayed values.
-- Kanban status-change interaction and failure rollback.
+- Application form validation and API validation errors mapped to fields without losing input.
+- Status change from the details page, including the conflict message.
+- Kanban: a move succeeds; a failed move rolls back; cancelling the terminal confirmation rolls back (driven through the "Move to…" menu).
 - Follow-up completion feedback.
-- Handling of API validation failures and conflicts without losing edits.
-- Unauthorised/error states where practical.
 
-### 11.5 Web-to-API integration and authentication checks
+### 11.5 Manual smoke tests
 
-Add at least one end-to-end host-level check verifying that authenticated Blazor operations call the real API and that the API receives the correct user's delegated identity. Verify that one user's token is never reused for another user, and that sign-out prevents further authorised Web API calls. Use controlled test key material; do not require production credentials. Validate actual configured typed-client registration, not just hand-built HTTP clients.
-
-### 11.6 Manual smoke tests
-
-1. Start both hosts, register and sign in through Web.
-2. Create a company and an Interested application through Blazor.
-3. Move it to Applied; verify status history.
-4. Schedule an interview and move to Interviewing.
-5. Create and complete a follow-up.
-6. Move to Offered and then Accepted; check history and dashboard.
+1. Start both hosts, register and sign in through Web (or sign in as the demo user).
+2. Create a company and an Interested application.
+3. Move it to Applied; check `AppliedOn` was set and the timeline shows the change.
+4. Schedule an interview and move the application to Interviewing on the board.
+5. Create a follow-up due today; check it appears on the Follow-ups page and dashboard; complete it.
+6. Move to Offered and then Accepted (confirm dialog); reopen it to Interviewing; check history and dashboard.
 7. Sign in with a different account and verify cross-user isolation.
-8. Verify API calls return `401` without credentials and reject invalid tokens.
-9. Verify validation messages and a deliberately stale update result in appropriate user-facing errors.
-10. Confirm the same business data is accessed through Web's API clients, not a Web-side database query.
+8. Verify API calls return `401` without credentials.
+9. Open the same application in two tabs, change status in one, then in the other; check the reload message.
 
 ---
 
 ## 12. Implementation plan
 
-### Milestone 1 — Solution foundation and host configuration
+The step-by-step plan with estimates and status is in `claude/RolePath-roadmap.md`.
 
-- Create the solution and modular project structure, including **both** `RolePath.Web` and `RolePath.Api`.
-- Configure Blazor Interactive Server, Minimal APIs, OpenAPI, HTTPS and typed Web API clients.
-- Configure EF Core and SQLite, ASP.NET Core Identity, shared Identity persistence and development configuration.
-- Implement domain entities, Fluent API configurations and the initial database migration.
-- Establish secure cookie sign-in on Web and signed delegated-token verification on API, including key configuration and first authenticated API smoke test.
+| Milestone | Status | Scope |
+| --- | --- | --- |
+| 1 — Foundation and hosts | ✅ Complete | Solution, both hosts, Identity, delegated tokens, EF Core, migrations |
+| 2 — Companies and applications | ✅ Complete | CRUD, search, filtering, paging, archive/restore, error handling, test infrastructure |
+| 3 — Recruitment workflow | In progress (time zone done) | Transition table, status changes, history, details page status menu and timeline |
+| 4 — Kanban board | Not started | Board endpoint, drag-and-drop with rollback, accessible menu |
+| 5 — Interviews and follow-ups | Not started | Both resources, details page sections, Follow-ups page |
+| 6 — Dashboard | Not started | Summary endpoint and page |
+| 7 — Finalisation | Not started | README, keys/secrets setup, seed data, CI, screenshots, UX pass |
 
-**Exit criterion:** Both hosts start; users can authenticate on Web; an authenticated server-side Web request reaches a protected API endpoint; unauthenticated API requests are denied; migrations create the database.
-
-### Milestone 2 — Companies and applications API + Blazor features
-
-- Implement company management and application CRUD through application services.
-- Implement and document versioned Minimal API endpoints and DTOs.
-- Add FluentValidation, Problem Details and user-ownership checks.
-- Add Blazor pages wired only to typed API clients.
-- Add search, filtering, sorting and server-side pagination.
-- Add unit, SQLite integration and API endpoint tests.
-
-**Exit criterion:** An authenticated user can manage only their own applications and companies through Blazor using the API.
-
-### Milestone 3 — Recruitment workflow
-
-- Implement application statuses, valid transitions, reopening and immutable status history.
-- Implement status and history endpoints with optimistic concurrency handling.
-- Add status timeline to Blazor details page.
-- Test transition rules, transaction atomicity, API error responses and concurrency.
-
-**Exit criterion:** Status changes through the API are validated, persisted and auditable.
-
-### Milestone 4 — Kanban board
-
-- Build Kanban status columns and drag-and-drop.
-- Use the same status API as application detail controls.
-- Implement an accessible alternative to drag-and-drop.
-- Surface API errors and roll back optimistic UI changes after rejected transitions.
-
-**Exit criterion:** Status changes work consistently through the API from board and detail views.
-
-### Milestone 5 — Interviews and follow-ups
-
-- Implement interview and follow-up services and API endpoints.
-- Add corresponding Blazor components, upcoming/due-today/overdue views.
-- Complete integration, API endpoint and component tests.
-
-**Exit criterion:** Authenticated users can manage recruitment activities through the API.
-
-### Milestone 6 — Dashboard
-
-- Implement current-user aggregate queries and dashboard summary API endpoint.
-- Display application totals, recently submitted applications, interviews and follow-ups.
-- Test calculations and user isolation.
-
-**Exit criterion:** Dashboard figures accurately reflect the authenticated user's persisted information.
-
-### Milestone 7 — Finalisation
-
-- Complete UX, accessibility, validation and error-handling review.
-- Run all unit, integration, API and bUnit suites.
-- Verify server-side delegation security and cross-user isolation.
-- Write README/setup documentation covering both hosts, database migrations, keys/secrets and OpenAPI usage.
-- Add screenshots and prepare deployment or demonstration environment.
-
-**Exit criterion:** A developer can clone, configure, run **both hosts**, authenticate, use RolePath through its API-backed Blazor UI and run the full test suite using the README.
+**Final exit criterion:** a developer can clone the repository, configure keys and the database, run both hosts, sign in, use RolePath through its API-backed Blazor UI and run the full test suite, using the README.
 
 ---
 
@@ -995,23 +985,36 @@ Add at least one end-to-end host-level check verifying that authenticated Blazor
 
 The first release is complete when:
 
-- Users can register and authenticate through the Blazor Web host.
-- Both `RolePath.Web` and `RolePath.Api` run as separate ASP.NET Core hosts.
-- All business-data operations initiated by Blazor use the API over HTTPS and no business-data access bypasses it.
-- The API validates short-lived delegated user credentials and enforces data isolation between users.
-- Companies and applications can be managed through the REST API.
-- Applications move through valid recruitment statuses and every change is recorded in history.
-- The Kanban board supports status changes through the API.
-- Interviews and follow-ups are functional.
-- The dashboard displays correct current-user statistics.
-- API errors, validation results and concurrency conflicts are handled consistently and presented clearly in Blazor.
-- Relevant business rules, persistence, HTTP endpoints, authentication integration and Blazor components have automated tests.
-- Database migrations are included in source control.
-- Documentation explains how to configure and run both hosts, authenticate, call the API and execute the tests.
+- Both hosts run from the README on a fresh clone, with development keys and migrations set up, in about ten minutes.
+- Users can register and sign in through the Web host; a demo account with sample data is seeded in Development.
+- All business-data operations initiated by Blazor use the API, which validates delegated user tokens and enforces data isolation; cross-user access is tested at the API for every resource.
+- Companies and applications can be managed as in Milestone 2.
+- Applications move through valid statuses from the details page and the Kanban board (drag-and-drop and the accessible menu), using one transition table; every change is recorded once in history and shown on the timeline; stale versions produce a clear reload message.
+- Interviews and follow-ups can be managed on the details page; follow-ups can be completed and reopened; the Follow-ups page shows overdue, due-today and upcoming items.
+- The dashboard shows correct current-user figures as defined in FR-08.
+- All automated tests pass in GitHub Actions, and there are no open essential audit findings.
+- The README covers the architecture, setup, running, testing, OpenAPI usage, key decisions, known limitations and the future work in §14.
 
 ### Success criterion
 
-The finished application demonstrates maintainable .NET business software with meaningful relational data, workflow rules, secure authentication and authorisation, a real API-driven Blazor frontend, automated testing and a professional user interface.
+The finished application demonstrates maintainable .NET business software with meaningful relational data, workflow rules, secure authentication and authorisation, a real API-driven Blazor frontend, focused automated testing and a professional user interface.
 
 ---
 
+## 14. Future work (deferred from the first release)
+
+Listed in the README as next steps.
+
+| Item | Notes |
+| --- | --- |
+| Public deployment | Hosting for both hosts, production database, secrets and key provisioning. |
+| Signing-key rotation | `kid` in tokens and multiple verification keys on the API. Manual procedure documented in v1. |
+| Sign-out across circuits | Shorter Identity revalidation interval; other open circuits currently stay signed in until revalidation. |
+| Host-level Web→API test | Two `WebApplicationFactory` instances verifying the delegated identity end to end. |
+| Rate limiting and request-size limits | Needed once publicly deployed. |
+| Health checks on both hosts; trace id shown in Web error messages | Operational polish. |
+| Concurrency on interviews and follow-ups | Currently last-write-wins. |
+| Daylight-saving edge cases for interview times | Gap/overlap times are not specially handled. |
+| Board accessibility polish | Live-region announcements and focus return after moves. |
+| CSV export (FR-10 in v1.3) | Export the current user's applications. |
+| Self-service account deletion | Requires an API use case that deletes the user's business data. |

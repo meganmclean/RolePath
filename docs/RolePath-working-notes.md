@@ -1,6 +1,6 @@
 ﻿# RolePath — Working Notes and Handover
 
-**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 9 Dec 2026 (`main` @ `80ca285`, PR #26; 3.1 decisions D1–D3).
+**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 10 Dec 2026 (3.1 complete; scope revised to spec v1.4).
 **Purpose:** decisions and working agreements from chat that aren't recorded elsewhere. Read with the roadmap and the two review docs.
 
 ---
@@ -8,50 +8,70 @@
 ## 1. Where things are
 
 | Doc | Use it for |
-|---|---|
-| `RolePath-specification.md` | Requirements (the source of truth for behaviour). |
-| `claude/RolePath-roadmap.md` | Plan of record: audit findings (A/B), spec gap decisions (G1–G30), step-by-step roadmap with status. |
+| --- | --- |
+| `RolePath-specification.md` | Requirements (the source of truth for behaviour). **v1.4** (10 Dec 2026) has a change log at the top and the deferred items in §14. |
+| `claude/RolePath-roadmap.md` | Plan of record: scope revision decisions (S1–S11), audit findings (A/B), spec gap decisions (G1–G30) with their v1.4 outcome, step-by-step roadmap with estimates and status. |
 | `claude/RolePath-error-handling-review.md` | Exception hierarchy, error codes, Web error mapping (complete). |
 | `claude/RolePath-test-infrastructure-review.md` | Test helpers; **Part 5 lists the conventions every new test follows.** |
 | GitHub `meganmclean/rolepath` | The code. Reviews fetch the PR and compare it with `main`. The `docs/` copies in the repo can lag behind the project docs; the project docs are the plan of record. |
 
 ## 2. Current state
 
-- **Milestone 2 complete** (2.7–2.10, plus 2.9a error handling and 2.9b test infrastructure). The 2.10 carry-over (details page archive/restore tests, duplicate load test) merged in PR #26.
-- **Next step:** 3.1 user time zone and clock, as two PRs (3.1a zone captured and carried, 3.1b zone used). `AppliedOn ≤ today` still uses `DateTime.Today` in `JobApplicationDetailsCommandValidator`.
+- **Milestones 1–2 complete.**
+- **3.1 complete:** 3.1a (PRs #28–#30) captures and carries the zone; 3.1b (merged 10 Dec 2026) adds `UserClock` in both hosts and uses it for the `AppliedOn` rule.
+- **Scope revised (10 Dec 2026)** to fit about 40 focused hours: spec v1.4, roadmap decisions S1–S11. Plan about 35.5 h, buffer about 4.5 h.
+- **Next step:** 3.2 transition table.
 
 ## 3. Decisions made in chat
 
-- **UI text is sentence case** ("Add company", "Work arrangement"). Partly applied: three job application dialog labels changed in PR #25; dialog titles and buttons ("Add Job Application", "Add Company", "Save changes") are still Title Case. Finish as its own commit and update the tests that assert on that text.
+- **Scope revision (10 Dec 2026):** keep the two hosts and delegated tokens (removing the API project would cost 6–10 h and lose the Minimal API showcase; the per-feature API cost is 2–4 h in total). Keep all four remaining feature areas but thinner. Full list in the roadmap (S1–S11) and the spec change log.
+- **Timebox per step:** 1.5× the roadmap estimate. If a step overruns, stop and decide what to cut instead of pushing on. First to go: the Upcoming section of the Follow-ups page, then seed data.
+- **UI text is sentence case** ("Add company", "Work arrangement"). Partly applied: three job application dialog labels changed in PR #25; dialog titles and buttons ("Add Job Application", "Add Company", "Save changes") are still Title Case. Finish in 7.1 and update the tests that assert on that text.
 - **Test-only JSON options mirror the API** (`TestJsonOptions` in `Tests.Shared`, `allowIntegerValues: false`). The API's `ConfigureHttpJsonOptions` has a comment pointing to it; change both together.
 - **Unit wire-format tests** in `JobApplicationApiClientTests` use literal JSON (`HttpResponses.RawJson`) on purpose. Don't convert them to `Json<T>`.
-- **Test renames** (`Subject_Condition_Result`, no "Should") apply going forward; rename an existing class when editing it substantially. Validator results are `Passes`/`Fails`; boundary theories with `expectedValid` are named for the limit (`JobUrl_AtMaximumLength_PassesUpTo2048`).
+- **Test renames** (`Subject_Condition_Result`, no "Should") apply going forward; rename an existing class when editing it substantially. Don't retrofit otherwise. Validator results are `Passes`/`Fails`; boundary theories with `expectedValid` are named for the limit (`JobUrl_AtMaximumLength_PassesUpTo2048`).
 
 ### 3.1 time zone decisions (9 Dec 2026)
 
-- **D1 — Web has its own `IUserClock`.** The job application validators run in Web too (`AddEditJobApplicationDialog`), so both hosts need a clock. Web: a scoped `UserTimeZoneState`, filled by a `CircuitHandler` (`OnCircuitOpenedAsync`) from `AuthenticationStateProvider`; `CircuitUserClock` reads it and uses the fallback until it's set. API: `HttpUserClock` reads the `zoneinfo` claim from `HttpContext.User`. `IHttpContextAccessor` isn't used in Web because it isn't valid in interactive circuits (§3.5). The same Web zone state will serve display formatting in 3.10 and 5.7.
+- **D1 — Web has its own `IUserClock`.** The job application validators run in Web too (`AddEditJobApplicationDialog`), so both hosts need a clock. `IHttpContextAccessor` isn't used in Web because it isn't valid in interactive circuits (§3.5).
+- **D1 refined (10 Dec 2026) — one clock, a zone source per host.** `UserClock` (Application) implements `IUserClock` once, composed from `TimeProvider`, `IUserTimeZoneSource` and `IOptions<UserClockOptions>`; it resolves the zone with `UserTimeZones.ResolveOrDefault` and converts `GetUtcNow()` to the user's date. Only the source differs: API `HttpContextUserTimeZoneSource` (reads `zoneinfo` from `HttpContext.User`); Web `CircuitUserTimeZoneSource`, set once per circuit by `UserTimeZoneCircuitHandler` (`OnCircuitOpenedAsync`). Composition instead of a base class, tested once. Registered by `AddUserClock<TSource>()` in Application. The Web source also serves local-time display (3.6, 5.3).
 - **D2 — Configured fallback zone.** `UserClock:DefaultTimeZoneId`, checked with `ValidateOnStart` (appsettings: `Australia/Perth`). Bad *configuration* fails fast at startup; bad *user data* (missing, stale or unknown zone ids) falls back silently and never throws.
 - **D3 — IANA ids only** (`Australia/Perth`), for the stored `TimeZoneId`, the cookie claim and the token claim. The Account page converts Windows ids from `GetSystemTimeZones()` with `TryConvertWindowsIdToIanaId`.
 
+### Patterns settled in 3.1a (10 Dec 2026)
+
+- **Static SSR forms that pre-fill from the database:** capture `var isFirstLoad = Input is null;` *before* `Input ??= new InputModel();` and pre-fill only when it's true. `??=` alone breaks for a value the user clears (an empty select posts back as `null`, and `??=` restores the stored value).
+- **Scripts on static SSR pages:** use a custom element (`customElements.define`, `connectedCallback`) so the code runs after enhanced navigation too. Example: `Account/Shared/BrowserTimeZone.razor(.js)`.
+- **Hidden fields are user input:** validate on the server (`UserTimeZones.TryResolve`) and fall back silently when the user can't see the field (Register); show an error when they chose the value (Profile).
+- **Adding a parameter to an interface method:** prefer a required nullable parameter (`string? timeZoneId`) over an optional one, so the compiler finds every caller and each states its value.
+
 ## 4. Test lessons not in Part 5
 
+- **Test each behaviour once, at the lowest layer that proves it** (scope revision, 10 Dec 2026). About 4–8 tests per step; the roadmap's "Testing" table lists the must-haves and what to skip.
 - **Prove a test can fail.** Temporarily break the behaviour (remove a rule, change a base class) and check the test goes red. Several M2 tests passed for the wrong reason.
 - **Before asserting absence, assert presence.** `NotContain`/`BeEmpty`/`BeNull` also pass when the thing was never there, so first assert the starting state (e.g. the "Archived" chip is shown before restoring).
 - **Read the failure message.** `ContainSingle(predicate)` prints the collection it searched; check what was actually there (e.g. a snackbar with a different message) before concluding nothing was.
 - **Arrange and assert the same failure.** `HttpRequestException` → `ApiErrorMessages.ConnectionFailed`; an `ApiException` 500 without a trace id → the component's own failure message.
-- **Assert the problem `code`, not just the status**, when two failures share a status (`company_not_found` vs `job_application_not_found`).
+- **Assert the problem `code`, not just the status**, when two failures share a status (`company_not_found` vs `job_application_not_found`; `invalid_status_transition` vs `concurrency_conflict`).
 - **Don't seed states the system can't produce** (e.g. a user's application pointing at another user's company).
 - **Builders set timestamps to `UtcNow`.** When asserting a timestamp changed, set a past value before seeding and compare with that, not with a `now` captured in the test.
 - **`ValidCreate()`/`ValidUpdate()` with no arguments are validator-only** (random `CompanyId`/`Version`). Elsewhere use `ValidCreate(company.Id)` / `UpdateFor(entity)`.
 - **Use builder parameters, not `with`, for values the builder exposes** (`JobApplicationResponses.Create(isArchived: true)`), and pass values the test depends on even when they match the default (`CompanyResponses.Create(name: "Lego")`).
 - **Requests:** item routes are `{route}/{id}`; a wrong method or path gives 405, not 404.
+- **Assert values, not objects.** `TryGetClaim` gives a `Claim`; compare `claim.Value`, and assert the Try method's `bool` instead of a separate null check (`jwt.TryGetClaim(type, out var claim).Should().BeTrue()`). Use `out _` when only presence matters.
+- **One rule per test, even when copying a test.** Don't repeat another test's checks (signature, subject) in a new one; after removing code from a test, tidy what's left (`async` without `await`, names like `privateRsa` with no public key).
+- **"Every item" assertions need `NotBeEmpty()` first**; uniqueness checks project to the key first (`Select(o => o.Id).Should().OnlyHaveUniqueItems()`), because records compare all properties.
+- **Compare with computed expectations, not machine-specific numbers** (`HaveCount(TimeZoneOptions.All.Count)`); OS zone lists differ between Windows and Linux. Don't use `UTC`/`Etc/UTC` in tests or config: `Etc/UTC` doesn't resolve on Windows.
+- **`Arg.Any` means "not this test's concern".** Use exact values in the test that *is* about an argument, so dropping it is caught.
+- **Shared test setup:** xUnit creates a new class instance per test, so substitutes as instance fields plus small helpers (`CreateFactoryFor(params Claim[])` → `CreateFactory(identity)`) are safe and remove per-test boilerplate.
+- **Named arguments for bare literals** (`GenerateToken(userId, timeZoneId: null)`).
 - **bUnit / MudBlazor:**
   - Copy the component's `T` exactly from the markup for `Field<TComponent, TValue>` (`decimal?` ≠ `decimal`; enums here aren't nullable).
   - `GetState(x => x.…)` only works for `[Parameter]` properties (`Value`, `Label`); read component-set state from `Instance` (`ValidationErrors`, `Text`).
   - Form dialog save buttons are disabled until something changes, so a test must edit a field first, or a "nothing was sent" test passes trivially.
   - A click whose handler awaits a message box must not be awaited until the message box is answered.
   - Stub `CompanyApiClient.GetAllAsync` in job application dialog tests (`StubCompanies`).
-  - **Menus:** render `MudPopoverProvider` before the page; menu items appear in the provider, not the page (`.mud-menu-item`). `JobApplicationDetailsTests.ChooseActionAsync` is the pattern; extract it to `Infrastructure/` when a third class needs it (3.9's status menu is the second).
+  - **Menus:** render `MudPopoverProvider` before the page; menu items appear in the provider, not the page (`.mud-menu-item`). `JobApplicationDetailsTests.ChooseActionAsync` is the pattern; extract it to `Infrastructure/` in 3.6 (the status menu is the second user).
   - **Snackbars:** assert on `context.Services.GetRequiredService<ISnackbar>().ShownSnackbars` (`Message` and `Severity`); no `MudSnackbarProvider` needed.
 
 ## 5. Workflow
@@ -60,3 +80,5 @@
 - Run `git status` before pushing: untracked files (a new `.csproj`, a moved file) broke clean builds twice.
 - Mention production changes, and unrelated tidy-ups, in the PR description when they ride along in a test PR.
 - After each merged step, update the roadmap status.
+- **Migrations:** only migrations that exist solely on your branch may be removed and regenerated; merged ones are fixed forward with a new migration. Check with `git diff --name-status origin/main -- '*Migrations*'` (only `A` lines are yours) before and after. Rename a property *before* its migration is applied anywhere; regenerate generated files, never edit them. A mixed local database ("duplicate column") is fixed by deleting the dev database.
+- **Run your IDE's reformat before committing** (`if (` spacing came up three times in 3.1a).
