@@ -20,6 +20,7 @@ public static class ApiErrorMessages
         [ApiErrorCodes.Forbidden] = "You do not have permission to perform this action.",
         [ApiErrorCodes.NotFound] = "This item no longer exists.",
         [ApiErrorCodes.InvalidRequest] = "The request couldn't be processed. Please try again.",
+        [ApiErrorCodes.InvalidStatusTransition] = "That status change isn't allowed from the application's current status."
     };
     
     public static string? ForCode(string? code) =>
