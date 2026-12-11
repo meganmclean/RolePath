@@ -180,12 +180,6 @@ public class JobApplicationService : IJobApplicationService
 
         return JobApplicationMapper.ToResponse(application);
     }
-
-    public async Task<JobApplicationResponse> ReopenAsync(Guid id, ReopenApplicationCommand command, string userId,
-        CancellationToken ct = default)
-    {
-        throw new NotImplementedException();
-    }
     
     public async Task<JobApplicationResponse> ChangeStatusAsync(Guid id, ChangeJobApplicationStatusCommand command,
         string userId,

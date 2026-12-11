@@ -1,4 +1,5 @@
 ﻿using RolePath.Domain.Enums;
+using RolePath.Domain.Rules;
 
 namespace RolePath.Application.JobApplications.Responses;
 
@@ -21,4 +22,7 @@ public record JobApplicationResponse(
     bool IsArchived,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
-    Guid Version);
+    Guid Version)
+{
+    public IReadOnlyList<ApplicationStatus> AllowedNextStatuses => ApplicationStatusTransitions.AllowedNext(Status);
+}

@@ -38,9 +38,7 @@ public abstract class JobApplicationDetailsCommandValidator<T> : AbstractValidat
             .IsInEnum();
 
         RuleFor(x => x.AppliedOn)
-            .LessThanOrEqualTo(_ => clock.Today)
-            .When(x => x.AppliedOn.HasValue)
-            .WithMessage("Applied On cannot be in the future.");
+            .NotInTheFuture(clock);
 
         RuleFor(x => x.SalaryMin)
             .GreaterThanOrEqualTo(0)
