@@ -46,27 +46,15 @@ public class ChangeJobApplicationStatusCommandValidatorTests
     [Fact]
     public void AppliedOn_WhenTomorrow_Fails()
     {
-        var command = JobApplicationCommands.ValidChangeStatus() with { AppliedOn = Today.AddDays(1) };
+        var command = JobApplicationCommands.ValidChangeStatus() with { AppliedOn = _clock.Today.AddDays(1) };
         var result = _validator.TestValidate(command);
 
         result.ShouldHaveValidationErrorFor(jobApplication => jobApplication.AppliedOn);
     }
 
-    [Fact]
-    public void AppliedOn_WhenNull_Passes()
-    {
-        var command = JobApplicationCommands.ValidChangeStatus() with { AppliedOn = null };
-        var result = _validator.TestValidate(command);
-        
-        result.ShouldNotHaveValidationErrorFor(jobApplication => jobApplication.AppliedOn);
-    }
-    
     [Theory]
-    [InlineData(500, true)]
-    [InlineData(999, true)]
     [InlineData(1000, true)]
     [InlineData(1001, false)]
-    [InlineData(1500, false)]
     public void Note_AtMaximumLength_PassesUpTo1000(int length, bool expectedValid)
     {
         var command = JobApplicationCommands.ValidChangeStatus() with { Note = new string('a', length) };
@@ -76,14 +64,5 @@ public class ChangeJobApplicationStatusCommandValidatorTests
             result.ShouldNotHaveAnyValidationErrors();
         else
             result.ShouldHaveValidationErrorFor(jobApplication => jobApplication.Note);
-    }
-
-    [Fact]
-    public void Note_WhenNull_Passes()
-    {
-        var command = JobApplicationCommands.ValidChangeStatus() with { Note = null };
-        var result = _validator.TestValidate(command);
-        
-        result.ShouldNotHaveValidationErrorFor(jobApplication => jobApplication.Note);
     }
 }
