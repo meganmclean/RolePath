@@ -7,9 +7,9 @@ using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Exceptions;
 using RolePath.Application.JobApplications.Queries;
 using RolePath.Application.JobApplications.Responses;
-using RolePath.Application.JobApplications.Rules;
 using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
+using RolePath.Domain.Rules;
 using RolePath.Infrastructure.Mappings;
 using RolePath.Infrastructure.Persistence;
 

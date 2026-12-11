@@ -1,6 +1,6 @@
 ﻿using RolePath.Domain.Enums;
 
-namespace RolePath.Application.JobApplications.Rules;
+namespace RolePath.Domain.Rules;
 
 public static class JobApplicationDateRules
 {
