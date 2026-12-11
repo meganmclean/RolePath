@@ -16,7 +16,6 @@ public class CompanyService : ICompanyService
     private readonly ApplicationDbContext _dbContext;
     private readonly TimeProvider _timeProvider;
     
-    
     public CompanyService(ApplicationDbContext dbContext, TimeProvider timeProvider)
     {
         _dbContext = dbContext;

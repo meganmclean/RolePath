@@ -16,5 +16,4 @@ public static class ApiErrorCodes
     public const string Forbidden = "forbidden";
     public const string NotFound = "not_found";
     public const string UnexpectedError = "unexpected_error";
-    
 }
