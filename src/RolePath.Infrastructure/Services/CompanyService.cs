@@ -14,10 +14,13 @@ namespace RolePath.Infrastructure.Services;
 public class CompanyService : ICompanyService
 {
     private readonly ApplicationDbContext _dbContext;
-
-    public CompanyService(ApplicationDbContext dbContext)
+    private readonly TimeProvider _timeProvider;
+    
+    
+    public CompanyService(ApplicationDbContext dbContext, TimeProvider timeProvider)
     {
         _dbContext = dbContext;
+        _timeProvider = timeProvider;
     }
 
     public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(CompanyQuery query, string userId, CancellationToken ct = default)
@@ -55,7 +58,7 @@ public class CompanyService : ICompanyService
 
         await EnsureUniqueNameAsync(userId, normalisedName, null, ct);
 
-        var now = DateTime.UtcNow;
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
 
         var company = new Company
         {
@@ -92,7 +95,7 @@ public class CompanyService : ICompanyService
         company.WebsiteUrl = command.WebsiteUrl;
         company.Location = command.Location;
         company.Notes = command.Notes;
-        company.UpdatedAtUtc = DateTime.UtcNow;
+        company.UpdatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
 
         await SaveChangesOrThrowDuplicateCompanyNameAsync(ct);
 

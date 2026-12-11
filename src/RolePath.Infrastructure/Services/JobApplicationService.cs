@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Common.Pagination;
+using RolePath.Application.Common.Time;
 using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.JobApplications;
 using RolePath.Application.JobApplications.Commands;
@@ -18,10 +19,14 @@ namespace RolePath.Infrastructure.Services;
 public class JobApplicationService : IJobApplicationService
 {
     private readonly ApplicationDbContext _dbContext;
+    private readonly TimeProvider _timeProvider;
+    private readonly IUserClock _clock;
 
-    public JobApplicationService(ApplicationDbContext dbContext)
+    public JobApplicationService(ApplicationDbContext dbContext, TimeProvider timeProvider, IUserClock clock)
     {
         _dbContext = dbContext;
+        _timeProvider = timeProvider;
+        _clock = clock;
     }
 
     public async Task<PagedResult<JobApplicationResponse>> GetPagedAsync(JobApplicationQuery query, string userId,
@@ -82,7 +87,7 @@ public class JobApplicationService : IJobApplicationService
     {
         var company = await GetOwnedCompanyOrThrowAsync(command.CompanyId, userId, ct);
 
-        var now = DateTime.UtcNow;
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
 
         var application = JobApplicationMapper.CreateCommandToEntity(command);
 
@@ -131,7 +136,7 @@ public class JobApplicationService : IJobApplicationService
         JobApplicationMapper.ApplyUpdate(command, application);
 
         application.Company = company;
-        application.UpdatedAtUtc = DateTime.UtcNow;
+        application.UpdatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
         application.Version = Guid.NewGuid();
 
         await SaveChangesOrThrowConflictAsync(ct);
@@ -156,7 +161,7 @@ public class JobApplicationService : IJobApplicationService
             return JobApplicationMapper.ToResponse(application);
 
         application.IsArchived = true;
-        application.UpdatedAtUtc = DateTime.UtcNow;
+        application.UpdatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
         application.Version = Guid.NewGuid();
 
         await SaveChangesOrThrowConflictAsync(ct);
@@ -173,7 +178,7 @@ public class JobApplicationService : IJobApplicationService
             return JobApplicationMapper.ToResponse(application);
 
         application.IsArchived = false;
-        application.UpdatedAtUtc = DateTime.UtcNow;
+        application.UpdatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
         application.Version = Guid.NewGuid();
 
         await SaveChangesOrThrowConflictAsync(ct);
