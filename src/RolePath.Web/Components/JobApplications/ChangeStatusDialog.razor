@@ -1,0 +1,85 @@
+﻿@using RolePath.Web.Formatting
+<MudDialog Style="width: 100%; max-width: 600px;">
+    <TitleContent>
+        <MudStack Spacing="1">
+            <MudText Typo="Typo.h6">Change Status</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                Update the status of this application.
+            </MudText>
+        </MudStack>
+    </TitleContent>
+
+    <DialogContent>
+
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <MudAlert Severity="Severity.Error"
+                      Variant="Variant.Outlined"
+                      Class="mb-4">
+                @_errorMessage
+            </MudAlert>
+        }
+
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudStack Spacing="3">
+
+                <MudText Typo="Typo.body1">
+                    Change the application status to
+                    <MudText Inline="true" Typo="Typo.body1" Style="font-weight: bold">
+                        @TargetStatus
+                    </MudText>
+                    ?
+                </MudText>
+
+                <MudTextField T="string"
+                              Label="Note (optional)"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Lines="4"
+                              MaxLines="8"
+                              MaxLength="1000"
+                              Counter="1000"
+                              Immediate="true"
+                              @bind-Value="_note"
+                              Disabled="_isSaving"/>
+
+                @if (ShowAppliedOn)
+                {
+                    <MudDatePicker Label="Applied on"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   DateFormat="dd MMM yyyy"
+                                   Clearable="true"
+                                   Editable="true"
+                                   @bind-Date="_appliedOn"
+                                   Disabled="_isSaving"/>
+                }
+
+            </MudStack>
+        </MudPaper>
+
+    </DialogContent>
+
+    <DialogActions>
+        <MudStack Row="true"
+                  AlignItems="AlignItems.Center"
+                  Justify="Justify.FlexEnd"
+                  Spacing="2"
+                  Class="pa-2">
+
+            <MudButton Variant="Variant.Text"
+                       Color="Color.Secondary"
+                       OnClick="CancelAsync">
+                Cancel
+            </MudButton>
+
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Disabled="@(ShowAppliedOn && _appliedOn is null)"
+                       OnClick="ConfirmAsync">
+                Move to @Humanise(TargetStatus);
+            </MudButton>
+
+        </MudStack>
+    </DialogActions>
+</MudDialog>

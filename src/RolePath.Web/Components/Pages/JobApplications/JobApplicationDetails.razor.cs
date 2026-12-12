@@ -152,4 +152,18 @@ public partial class JobApplicationDetails : ComponentBase
         _state = PageState.Loading;
         await GetApplicationAsync();
     }
+
+    private async Task OpenChangeStatus()
+    {
+        var parameters = new DialogParameters<ChangeStatusDialog>
+        {
+            { x => x.TargetStatus, Application!.Status },
+            { x => x.CurrentAppliedOn, Application.AppliedOn }
+        };
+
+        var input = await DialogService.ShowForResultAsync<ChangeStatusDialog, ChangeStatusDialogResult>("Change Status", parameters);
+
+        if (input is null)
+            return;
+    }
 }

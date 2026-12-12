@@ -16,4 +16,14 @@ public static class DialogServiceExtensions
 
         return result is { Canceled: false };
     }
+
+    public static async Task<TResult?> ShowForResultAsync<TDialog, TResult>(this IDialogService dialogService,
+        string title, DialogParameters<TDialog> parameters) where TDialog : IComponent where TResult : class
+    {
+        var reference = await dialogService.ShowAsync<TDialog>(title, parameters);
+        
+        var result = await reference.Result;
+
+        return result is { Canceled: false, Data: TResult value } ? value : null;
+    }
 }
