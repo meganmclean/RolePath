@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using RolePath.Application.Common;
+using RolePath.Application.Common.Time;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.JobApplications;
@@ -29,6 +30,9 @@ public partial class JobApplicationDetails : ComponentBase
 
     [Inject]
     private ISnackbar Snackbar { get; set; } = default!;
+
+    [Inject]
+    private IUserClock Clock { get; set; } = default!;
     
     [Inject]
     private IJobApplicationApiClient ApiClient { get; set; } = default!;

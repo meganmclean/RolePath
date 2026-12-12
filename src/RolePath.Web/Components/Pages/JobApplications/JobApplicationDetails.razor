@@ -205,7 +205,7 @@
                                     Created
                                 </MudText>
                                 <MudText>
-                                    @Application!.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
+                                    @(Clock.ToUserTime(Application!.CreatedAtUtc).ToString("dd MMM yyyy", CultureInfo.InvariantCulture))
                                 </MudText>
                             </div>
 
@@ -215,7 +215,7 @@
                                     Last updated
                                 </MudText>
                                 <MudText>
-                                    @Application!.UpdatedAtUtc.ToLocalTime().ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
+                                    @(Clock.ToUserTime(Application!.UpdatedAtUtc).ToString("dd MMM yyyy", CultureInfo.InvariantCulture))
                                 </MudText>
                             </div>
 

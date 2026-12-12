@@ -21,4 +21,9 @@ public interface IJobApplicationApiClient
     Task<JobApplicationResponse> ArchiveAsync(Guid id, CancellationToken ct = default);
 
     Task<JobApplicationResponse> RestoreAsync(Guid id, CancellationToken ct = default);
+
+    Task<JobApplicationResponse> ChangeStatusAsync(Guid id, ChangeJobApplicationStatusCommand command,
+        CancellationToken ct = default);
+
+    Task<IReadOnlyList<StatusHistoryEntryResponse>> GetStatusHistoryAsync(Guid id, CancellationToken ct = default);
 }
