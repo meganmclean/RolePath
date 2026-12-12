@@ -6,6 +6,7 @@ using RolePath.Application.JobApplications.Exceptions;
 using RolePath.Application.JobApplications.Queries;
 using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
+using RolePath.Infrastructure.Persistence;
 using RolePath.Infrastructure.Services;
 using RolePath.Integration.Tests.Infrastructure;
 using RolePath.Tests.Shared.TestData;
@@ -14,6 +15,11 @@ namespace RolePath.Integration.Tests.JobApplications;
 
 public class JobApplicationServiceTests
 {
+    private readonly TestTime _time = new();
+
+    private JobApplicationService CreateService(ApplicationDbContext context) =>
+        new(context, _time.Provider, _time.Clock);
+
     [Fact]
     public async Task GetPagedAsync_AppliesFiltersAndPagination()
     {
@@ -32,8 +38,9 @@ public class JobApplicationServiceTests
 
         await context.SeedAsync([
             user, otherUser, company, otherCompany,
-            .. matching, .. differentTitle, .. archived, .. otherUsers]);
-        
+            .. matching, .. differentTitle, .. archived, .. otherUsers
+        ]);
+
         var query = new JobApplicationQuery
         {
             Search = "Software Developer",
@@ -42,7 +49,7 @@ public class JobApplicationServiceTests
             PageSize = 20
         };
 
-        var service = new JobApplicationService(context);
+        var service = CreateService(context);
 
         var firstPage = await service.GetPagedAsync(query, user.Id);
         var secondPage = await service.GetPagedAsync(query with { PageNumber = 2 }, user.Id);
@@ -61,7 +68,7 @@ public class JobApplicationServiceTests
             .Select(a => a.Id)
             .Should().BeEquivalentTo(matching.Select(a => a.Id));
     }
-    
+
     [Fact]
     public async Task GetByIdAsync_ReturnsApplicationForOwner()
     {
@@ -75,7 +82,7 @@ public class JobApplicationServiceTests
 
         await context.SeedAsync(user, company, application);
 
-        var service = new JobApplicationService(context);
+        var service = CreateService(context);
 
         var result = await service.GetByIdAsync(application.Id, user.Id);
 
@@ -101,7 +108,7 @@ public class JobApplicationServiceTests
 
         await context.SeedAsync(user, otherUser, company, application);
 
-        var service = new JobApplicationService(context);
+        var service = CreateService(context);
 
         var result = await service.GetByIdAsync(application.Id, user.Id);
 
@@ -118,10 +125,10 @@ public class JobApplicationServiceTests
         var company = TestCompany.Create(user.Id);
 
         await context.SeedAsync(user, company);
-        
+
         var command = JobApplicationCommands.ValidCreate(company.Id);
 
-        var service = new JobApplicationService(context);
+        var service = CreateService(context);
 
         var result = await service.CreateAsync(command, user.Id);
 
@@ -132,7 +139,7 @@ public class JobApplicationServiceTests
 
         history.FromStatus.Should().BeNull();
         history.ToStatus.Should().Be(ApplicationStatus.Interested);
-        history.ChangedAtUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
+        history.ChangedAtUtc.Should().Be(TestTime.NowUtc);
 
         var persistedApplication = await context.JobApplications
             .SingleAsync(a => a.Id == result.Id);
@@ -156,7 +163,7 @@ public class JobApplicationServiceTests
 
         var command = JobApplicationCommands.ValidCreate(company.Id);
 
-        var service = new JobApplicationService(context);
+        var service = CreateService(context);
 
         var act = () => service.CreateAsync(command, user.Id);
 
@@ -173,18 +180,15 @@ public class JobApplicationServiceTests
         var user = TestUser.Create();
         var company = TestCompany.Create(user.Id);
 
-        var now = DateTime.UtcNow;
-        
         var application = TestJobApplication.Create(user.Id, company.Id);
-        application.CreatedAtUtc = now.AddDays(-2);
-        application.UpdatedAtUtc = now.AddDays(-1);
-        
+        application.CreatedAtUtc = TestTime.NowUtc.AddDays(-2);
+        application.UpdatedAtUtc = TestTime.NowUtc.AddDays(-1);
+
         await context.SeedAsync(user, company, application);
-        
+
         var originalVersion = application.Version;
         var originalCreatedAt = application.CreatedAtUtc;
-        var originalUpdatedAt = application.UpdatedAtUtc;
-        
+
         var command = JobApplicationCommands.UpdateFor(application) with
         {
             JobTitle = "DevOps Engineer",
@@ -194,7 +198,7 @@ public class JobApplicationServiceTests
             EmploymentType = EmploymentType.Casual
         };
 
-        var service = new JobApplicationService(context);
+        var service = CreateService(context);
 
         var result = await service.UpdateAsync(application.Id, command, user.Id);
 
@@ -222,7 +226,7 @@ public class JobApplicationServiceTests
 
         // Update metadata changes
         persisted.Version.Should().NotBe(originalVersion);
-        persisted.UpdatedAtUtc.Should().BeAfter(originalUpdatedAt);
+        persisted.UpdatedAtUtc.Should().Be(TestTime.NowUtc);
     }
 
     [Fact]
@@ -233,7 +237,7 @@ public class JobApplicationServiceTests
 
         var user = TestUser.Create();
         var otherUser = TestUser.Create("other@example.com");
-        
+
         var usersCompany = TestCompany.Create(user.Id);
         var otherUsersCompany = TestCompany.Create(otherUser.Id, "Nike");
         var otherUsersApplication = TestJobApplication.Create(otherUser.Id, otherUsersCompany.Id);
@@ -242,7 +246,7 @@ public class JobApplicationServiceTests
 
         var command = JobApplicationCommands.UpdateFor(otherUsersApplication) with { CompanyId = usersCompany.Id };
 
-        var service = new JobApplicationService(context);
+        var service = CreateService(context);
 
         var act = () => service.UpdateAsync(otherUsersApplication.Id, command, user.Id);
 
@@ -261,7 +265,7 @@ public class JobApplicationServiceTests
 
         await context.SeedAsync(user, company, application);
 
-        var service = new JobApplicationService(context);
+        var service = CreateService(context);
 
         var originalVersion = application.Version;
 
@@ -307,7 +311,7 @@ public class JobApplicationServiceTests
 
         var command = JobApplicationCommands.ValidCreate(company.Id);
 
-        var service = new JobApplicationService(context);
+        var service = CreateService(context);
 
         var application = await service.CreateAsync(command, user.Id);
 
@@ -338,14 +342,13 @@ public class JobApplicationServiceTests
         var company = TestCompany.Create(user.Id);
 
         var application = TestJobApplication.Create(user.Id, company.Id, isArchived: initialState);
-        application.UpdatedAtUtc = DateTime.UtcNow.AddDays(-1);
-        
+        application.UpdatedAtUtc = TestTime.NowUtc.AddDays(-1);
+
         await context.SeedAsync(user, company, application);
-        
-        var originalUpdatedAt = application.UpdatedAtUtc;
+
         var originalVersion = application.Version;
 
-        var service = new JobApplicationService(context);
+        var service = CreateService(context);
 
         var result = initialState
             ? await service.RestoreAsync(application.Id, user.Id)
@@ -357,7 +360,7 @@ public class JobApplicationServiceTests
 
         persisted.IsArchived.Should().Be(expectedState);
         persisted.Version.Should().NotBe(originalVersion);
-        persisted.UpdatedAtUtc.Should().BeAfter(originalUpdatedAt);
+        persisted.UpdatedAtUtc.Should().Be(TestTime.NowUtc);
         persisted.ApplicationStatus.Should().Be(ApplicationStatus.Interested);
 
         result.IsArchived.Should().Be(expectedState);
@@ -374,11 +377,11 @@ public class JobApplicationServiceTests
         var company = TestCompany.Create(user.Id);
         var application = TestJobApplication.Create(user.Id, company.Id);
         var originalVersion = application.Version;
-        
+
         await context.SeedAsync(user, company, application);
-        
+
         await using var race = database.CreateRace(
-            ctx => new JobApplicationService(ctx),
+            CreateService,
             async ct =>
             {
                 var current = await context.JobApplications.SingleAsync(a => a.Id == application.Id, ct);

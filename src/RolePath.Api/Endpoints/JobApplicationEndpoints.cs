@@ -1,7 +1,6 @@
 ﻿using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 using RolePath.Api.Authentication;
 using RolePath.Api.Filters;
 using RolePath.Api.Requests;
@@ -11,7 +10,6 @@ using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Exceptions;
 using RolePath.Application.JobApplications.Queries;
 using RolePath.Application.JobApplications.Responses;
-using RolePath.Domain.Enums;
 
 namespace RolePath.Api.Endpoints;
 
@@ -31,7 +29,7 @@ public static class JobApplicationEndpoints
                     IJobApplicationService applicationService, ClaimsPrincipal user, CancellationToken ct) =>
                 {
                     var query = request.ToQuery();
-                    
+
                     var validation = await validator.ValidateAsync(query, ct);
 
                     if (!validation.IsValid)
@@ -57,6 +55,19 @@ public static class JobApplicationEndpoints
                     return TypedResults.Ok(response);
                 })
             .WithName("GetJobApplicationById")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        applications.MapGet("{id:guid}/history", async Task<Ok<IReadOnlyList<StatusHistoryEntryResponse>>> (
+                Guid id, IJobApplicationService service, ClaimsPrincipal user, CancellationToken ct) =>
+            {
+                var history = await service.GetStatusHistoryAsync(id, user.GetUserId(), ct);
+
+                if (history is null)
+                    throw new JobApplicationNotFoundException();
+
+                return TypedResults.Ok(history);
+            })
+            .WithName("GetJobApplicationStatusHistory")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         applications.MapPost("",
@@ -92,18 +103,32 @@ public static class JobApplicationEndpoints
                     CancellationToken ct) =>
                 {
                     await service.DeleteAsync(id, user.GetUserId(), ct);
-                    
+
                     return TypedResults.NoContent();
                 })
             .WithName("DeleteJobApplication")
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        applications.MapPost("{id:guid}/status", async Task<Ok<JobApplicationResponse>> (
+                Guid id, ChangeJobApplicationStatusCommand command, IJobApplicationService service,
+                ClaimsPrincipal user, CancellationToken ct) =>
+            {
+                var response = await service.ChangeStatusAsync(id, command, user.GetUserId(), ct);
+
+                return TypedResults.Ok(response);
+            })
+            .WithName("ChangeJobApplicationStatus")
+            .AddEndpointFilter<ValidationFilter<ChangeJobApplicationStatusCommand>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         applications.MapPost("{id:guid}/archive",
                 async Task<Ok<JobApplicationResponse>> (Guid id, IJobApplicationService service, ClaimsPrincipal user,
                     CancellationToken ct) =>
                 {
                     var response = await service.ArchiveAsync(id, user.GetUserId(), ct);
-                    
+
                     return TypedResults.Ok(response);
                 })
             .WithName("ArchiveJobApplication")
@@ -115,7 +140,7 @@ public static class JobApplicationEndpoints
                     CancellationToken ct) =>
                 {
                     var response = await service.RestoreAsync(id, user.GetUserId(), ct);
-                    
+
                     return TypedResults.Ok(response);
                 })
             .WithName("RestoreJobApplication")

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Exceptions;
 using RolePath.Application.Companies.Queries;
+using RolePath.Infrastructure.Persistence;
 using RolePath.Infrastructure.Services;
 using RolePath.Integration.Tests.Infrastructure;
 using RolePath.Tests.Shared.TestData;
@@ -11,6 +12,11 @@ namespace RolePath.Integration.Tests.Companies;
 
 public class CompanyServiceTests
 {
+    private readonly TestTime _time = new();
+
+    private CompanyService CreateService(ApplicationDbContext context) =>
+        new(context, _time.Provider);
+
     [Fact]
     public async Task GetAllAsync_ShouldReturnOnlyOwnedCompanies()
     {
@@ -22,10 +28,10 @@ public class CompanyServiceTests
         var otherUser = TestUser.Create("other@example.com");
         var company = TestCompany.Create(user.Id);
         var otherusersCompany = TestCompany.Create(otherUser.Id);
-        
+
         await context.SeedAsync(user, otherUser, company, otherusersCompany);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
 
         var result = await service.GetAllAsync(new CompanyQuery(), user.Id);
 
@@ -44,7 +50,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user, otherUser);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
         var result = await service.GetAllAsync(new CompanyQuery(), user.Id);
 
         result.Should().BeEmpty();
@@ -62,7 +68,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user, company);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
 
         var result = await service.GetByIdAsync(company.Id, user.Id);
 
@@ -82,7 +88,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
 
         var result = await service.GetByIdAsync(Guid.NewGuid(), user.Id);
 
@@ -102,7 +108,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user, otherUser, company);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
 
         var result = await service.GetByIdAsync(company.Id, otherUser.Id);
 
@@ -119,7 +125,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
 
         var command = CompanyCommands.ValidCreate() with { Name = "Nike" };
 
@@ -153,7 +159,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user, company);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
 
         var act = () => service.CreateAsync(
             CompanyCommands.ValidCreate() with { Name = name },
@@ -174,7 +180,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user, otherUser, company);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
         var command = CompanyCommands.ValidCreate() with { Name = "Nike" };
 
         var result = await service.CreateAsync(command, otherUser.Id);
@@ -200,10 +206,8 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user, company);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
         var command = CompanyCommands.ValidUpdate() with { Name = "Lego", Location = "Perth" };
-
-        var beforeUtc = DateTime.UtcNow;
 
         var result = await service.UpdateAsync(company.Id, command, user.Id);
 
@@ -220,7 +224,7 @@ public class CompanyServiceTests
         persistedCompany.Location.Should().Be("Perth");
         persistedCompany.Notes.Should().Be("Updated notes");
         persistedCompany.CreatedAtUtc.Should().Be(company.CreatedAtUtc);
-        persistedCompany.UpdatedAtUtc.Should().BeOnOrAfter(beforeUtc);
+        persistedCompany.UpdatedAtUtc.Should().Be(TestTime.NowUtc);
     }
 
     [Fact]
@@ -232,8 +236,8 @@ public class CompanyServiceTests
         var user = TestUser.Create();
 
         await context.SeedAsync(user);
-        
-        var service = new CompanyService(context);
+
+        var service = CreateService(context);
         var command = CompanyCommands.ValidUpdate();
 
         var act = () => service.UpdateAsync(Guid.NewGuid(), command, user.Id);
@@ -253,7 +257,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user, otherUser, company);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
         var command = CompanyCommands.ValidUpdate() with { Name = "Lego" };
 
         Func<Task> act = () => service.UpdateAsync(company.Id, command, otherUser.Id);
@@ -283,7 +287,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user, nikeCompany, legoCompany);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
         var command = CompanyCommands.ValidUpdate() with { Name = name };
 
         var act = () => service.UpdateAsync(legoCompany.Id, command, user.Id);
@@ -309,7 +313,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user, company);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
         var command = new UpdateCompanyCommand("Nike", "https://nike.com", "Sydney", "My notes");
 
         var result = await service.UpdateAsync(company.Id, command, user.Id);
@@ -337,7 +341,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user, company);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
 
         await service.DeleteAsync(company.Id, user.Id);
 
@@ -358,7 +362,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
 
         var act = () => service.DeleteAsync(Guid.NewGuid(), user.Id);
 
@@ -377,7 +381,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user, otherUser, company);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
 
         var act = () => service.DeleteAsync(company.Id, otherUser.Id);
 
@@ -402,7 +406,7 @@ public class CompanyServiceTests
 
         await context.SeedAsync(user, company, application);
 
-        var service = new CompanyService(context);
+        var service = CreateService(context);
 
         var act = () => service.DeleteAsync(company.Id, user.Id);
 
@@ -427,11 +431,11 @@ public class CompanyServiceTests
         // Another request commits "Nike" after our pre-check passed,
         // but before our insert reaches the database.
         await using var race = database.CreateRace(
-            ctx => new CompanyService(ctx),
+            CreateService,
             async _ => await context.SeedAsync(TestCompany.Create(user.Id, "Nike")));
 
         var exception = await race.ActAsync(service => service.CreateAsync(
-            CompanyCommands.ValidCreate() with {Name = "Nike"},
+            CompanyCommands.ValidCreate() with { Name = "Nike" },
             user.Id));
 
         exception.Should().BeOfType<DuplicateCompanyNameException>();
@@ -454,7 +458,7 @@ public class CompanyServiceTests
         // Another request creates "Nike" after our pre-check passed,
         // but before our rename reaches the database.
         await using var race = database.CreateRace(
-            ctx => new CompanyService(ctx),
+            CreateService,
             async _ => await context.SeedAsync(TestCompany.Create(user.Id, "Nike")));
 
         var exception = await race.ActAsync(service =>
@@ -484,7 +488,7 @@ public class CompanyServiceTests
         await context.SeedAsync(user, nike);
 
         await using var race = database.CreateRace(
-            ctx => new CompanyService(ctx),
+            CreateService,
             async _ => await context.SeedAsync(TestJobApplication.Create(user.Id, nike.Id)));
 
         var exception = await race.ActAsync(service => service.DeleteAsync(nike.Id, user.Id));
