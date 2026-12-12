@@ -2,7 +2,7 @@
 <MudDialog Style="width: 100%; max-width: 600px;">
     <TitleContent>
         <MudStack Spacing="1">
-            <MudText Typo="Typo.h6">Change Status</MudText>
+            <MudText Typo="Typo.h6">Change status</MudText>
             <MudText Typo="Typo.body2" Color="Color.Secondary">
                 Update the status of this application.
             </MudText>
@@ -10,23 +10,13 @@
     </TitleContent>
 
     <DialogContent>
-
-        @if (!string.IsNullOrWhiteSpace(_errorMessage))
-        {
-            <MudAlert Severity="Severity.Error"
-                      Variant="Variant.Outlined"
-                      Class="mb-4">
-                @_errorMessage
-            </MudAlert>
-        }
-
         <MudPaper Outlined="true" Class="pa-4">
             <MudStack Spacing="3">
 
                 <MudText Typo="Typo.body1">
                     Change the application status to
                     <MudText Inline="true" Typo="Typo.body1" Style="font-weight: bold">
-                        @TargetStatus
+                        @Humanise(@TargetStatus)
                     </MudText>
                     ?
                 </MudText>
@@ -40,8 +30,7 @@
                               MaxLength="1000"
                               Counter="1000"
                               Immediate="true"
-                              @bind-Value="_note"
-                              Disabled="_isSaving"/>
+                              @bind-Value="_note"/>
 
                 @if (ShowAppliedOn)
                 {
@@ -49,10 +38,10 @@
                                    Variant="Variant.Outlined"
                                    Margin="Margin.Dense"
                                    DateFormat="dd MMM yyyy"
+                                   MaxDate="@(Clock.Today.ToDateTime(TimeOnly.MinValue))"
                                    Clearable="true"
                                    Editable="true"
-                                   @bind-Date="_appliedOn"
-                                   Disabled="_isSaving"/>
+                                   @bind-Date="_appliedOn"/>
                 }
 
             </MudStack>
@@ -69,15 +58,15 @@
 
             <MudButton Variant="Variant.Text"
                        Color="Color.Secondary"
-                       OnClick="CancelAsync">
+                       OnClick="Cancel">
                 Cancel
             </MudButton>
 
             <MudButton Variant="Variant.Filled"
                        Color="Color.Primary"
                        Disabled="@(ShowAppliedOn && _appliedOn is null)"
-                       OnClick="ConfirmAsync">
-                Move to @Humanise(TargetStatus);
+                       OnClick="Confirm">
+                Move to @Humanise(TargetStatus)
             </MudButton>
 
         </MudStack>

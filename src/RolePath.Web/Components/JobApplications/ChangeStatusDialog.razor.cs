@@ -8,11 +8,8 @@ namespace RolePath.Web.Components.JobApplications;
 
 public partial class ChangeStatusDialog : ComponentBase
 {
-    private DateOnly? _previousDate;
-    private string _note;
+    private string? _note;
     private DateTime? _appliedOn;
-    public string? _errorMessage { get; set; }
-    public bool _isSaving { get; set; }
     
     [Inject]
     private IUserClock Clock { get; set; } = default!;
@@ -26,7 +23,7 @@ public partial class ChangeStatusDialog : ComponentBase
     [Parameter]
     public DateOnly? CurrentAppliedOn { get; set; }
 
-    private bool ShowAppliedOn => JobApplicationDateRules.RequiresAppliedOn(TargetStatus);
+    private bool ShowAppliedOn => JobApplicationDateRules.RequiresAppliedOn(TargetStatus) && CurrentAppliedOn is null;
 
     protected override void OnInitialized()
     {
@@ -34,7 +31,7 @@ public partial class ChangeStatusDialog : ComponentBase
             _appliedOn = Clock.Today.ToDateTime(TimeOnly.MinValue);
     }
 
-    private void ConfirmAsync()
+    private void Confirm()
     {
         var appliedOn = ShowAppliedOn && _appliedOn is { } date
             ? DateOnly.FromDateTime(date)
@@ -45,7 +42,7 @@ public partial class ChangeStatusDialog : ComponentBase
         Dialog.Close(DialogResult.Ok(new ChangeStatusDialogResult(note, appliedOn)));
     }
     
-    private void CancelAsync() => Dialog.Cancel();
+    private void Cancel() => Dialog.Cancel();
     
 
     
