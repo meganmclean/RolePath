@@ -25,43 +25,43 @@ public class JobApplicationApiClient : ApiClientBase, IJobApplicationApiClient
 
     public async Task<JobApplicationResponse> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
-        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Get, AppRoutes.Application(id), ct: ct);
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Get, $"{ApplicationsRoute}/{id}", ct: ct);
     }
 
     public async Task<JobApplicationResponse> CreateAsync(CreateJobApplicationCommand command,
         CancellationToken ct = default)
     {
-        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, AppRoutes.Applications, command, ct);
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, $"{ApplicationsRoute}", command, ct);
     }
 
     public async Task<JobApplicationResponse> UpdateAsync(Guid id, UpdateJobApplicationCommand command,
         CancellationToken ct = default)
     {
-        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Put, AppRoutes.Application(id), command,
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Put, $"{ApplicationsRoute}/{id}", command,
             ct);
     }
 
     public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {
-        await SendNoContentAsync(HttpMethod.Delete, AppRoutes.Application(id), ct: ct);
+        await SendNoContentAsync(HttpMethod.Delete, $"{ApplicationsRoute}/{id}", ct: ct);
     }
 
     public async Task<JobApplicationResponse> ArchiveAsync(Guid id, CancellationToken ct = default)
     {
-        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, AppRoutes.ArchiveApplication(id),
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, $"{ApplicationsRoute}/{id}/archive",
             ct: ct);
     }
 
     public async Task<JobApplicationResponse> RestoreAsync(Guid id, CancellationToken ct = default)
     {
-        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, AppRoutes.RestoreApplication(id),
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, $"{ApplicationsRoute}/{id}/restore",
             ct: ct);
     }
 
     public async Task<JobApplicationResponse> ChangeStatusAsync(Guid id, ChangeJobApplicationStatusCommand command,
         CancellationToken ct = default)
     {
-        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, AppRoutes.ChangeApplicationStatus(id),
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, $"{ApplicationsRoute}/{id}/status",
             command, ct);
     }
 
@@ -69,7 +69,7 @@ public class JobApplicationApiClient : ApiClientBase, IJobApplicationApiClient
         CancellationToken ct = default)
     {
         return await SendForJsonAsync<IReadOnlyList<StatusHistoryEntryResponse>>(HttpMethod.Get,
-            AppRoutes.GetApplicationStatusHistory(id), ct: ct);
+            $"{ApplicationsRoute}/{id}/history", ct: ct);
     }
 
     private static string BuildQueryUrl(JobApplicationQuery query)
