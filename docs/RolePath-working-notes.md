@@ -1,255 +1,117 @@
-﻿# RolePath — Audit, Spec Gap Check and Roadmap
+﻿# RolePath — Working Notes and Handover
 
-**Baseline:** spec v1.3 and `main` @ `9ccf0d9` ("Milestone 2.6 – Job Application UI"), reviewed 30 Nov 2026.
-**Revised:** 10 Dec 2026 for **spec v1.4** (scope revision). Part 2 shows the v1.4 outcome of each gap decision; Part 3 is the revised plan with estimates.
-**Legend:** 🔴 Essential (bug, spec violation or will hurt a later milestone) · 🟡 Should fix (spec gap, low effort) · ⚪ Optional / nit
+**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 12 Dec 2026 (3.5 complete).
+**Purpose:** decisions and working agreements from chat that aren't recorded elsewhere. Read with the roadmap and the two review docs.
 
 ---
 
-## Scope revision (10 Dec 2026)
+## 1. Where things are
 
-**Budget:** about 40 focused hours (4 h/day for 1.5 weeks). The plan in Part 3 is about **35.5 h**, leaving **about 4.5 h of buffer**.
-
-**Principles agreed:**
-
-- Keep the architecture (two hosts, delegated tokens, API-only data access) and all four remaining feature areas: workflow, Kanban, interviews and follow-ups, dashboard.
-- Make every remaining feature thinner; cut breadth, not quality.
-- Test each behaviour once, at the lowest layer that can prove it (Part 3, "Testing").
-- Stop security hardening at what's built; the rest is future work (spec §14).
-
-**Decisions (10 Dec 2026):**
-
-| # | Decision |
+| Doc | Use it for |
 | --- | --- |
-| S1 | Reopen is an ordinary transition (terminal → Applied or Interviewing). No reopen endpoint, command, validator, dialog or required reason. |
-| S2 | When a status change needs `AppliedOn` and none is stored, the server sets it to the user's today (the request may supply one). |
-| S3 | Archived applications may change status; the UI hides the status menu for them. No `application_archived` error. |
-| S4 | Two status `409` codes only: `invalid_status_transition`, `concurrency_conflict`. |
-| S5 | Optimistic concurrency stays on applications, including status changes. Interviews and follow-ups are last-write-wins. |
-| S6 | Interview status is set on the edit form; no interview status endpoint or transition rules. |
-| S7 | Follow-ups page kept (Overdue, Due today, Upcoming 14 days). The dashboard shows follow-up **counts** linking to it, not a second list. |
-| S8 | Kanban: dedicated board endpoint, no column cap, dialog only for moves into a terminal status. |
-| S9 | Deferred (spec §14): deployment, `kid` rotation, revalidation tuning, host-level Web→API test, rate/request limits, health checks, trace-id UI, board live region/focus return, CSV export. |
-| S10 | Added: GitHub Actions build and test; Development seed data (demo account). |
-| S11 | Timebox: each step gets 1.5× its estimate. If it overruns, stop and decide what to cut. First to go if the buffer runs out: the Upcoming section of the Follow-ups page, then seed data. |
+| `RolePath-specification.md` | Requirements (the source of truth for behaviour). **v1.4** (10 Dec 2026) has a change log at the top and the deferred items in §14. |
+| `claude/RolePath-roadmap.md` | Plan of record: scope revision decisions (S1–S11), audit findings (A/B), spec gap decisions (G1–G30) with their v1.4 outcome, step-by-step roadmap with estimates and status. |
+| `claude/RolePath-error-handling-review.md` | Exception hierarchy, error codes, Web error mapping (complete). |
+| `claude/RolePath-test-infrastructure-review.md` | Test helpers; **Part 5 lists the conventions every new test follows.** |
+| GitHub `meganmclean/rolepath` | The code. Reviews fetch the PR and compare it with `main`. The `docs/` copies in the repo can lag behind the project docs; the project docs are the plan of record. |
 
----
+## 2. Current state
 
-## Part 1 — Audit of Milestones 1 & 2
+- **Milestones 1–2 complete.**
+- **3.1 complete:** 3.1a (PRs #28–#30) captures and carries the zone; 3.1b (merged 10 Dec 2026) adds `UserClock` in both hosts and uses it for the `AppliedOn` rule.
+- **Scope revised (10 Dec 2026)** to fit about 40 focused hours: spec v1.4, roadmap decisions S1–S11. Plan about 35.5 h, buffer about 4.5 h.
+- **3.2 complete** (PR #32): transition table and `JobApplicationDateRules` in `Domain/Rules`.
+- **3.3 complete** (PR #33): status command with `AppliedOn`, its validator, shared `NotInTheFuture` rule, computed `AllowedNextStatuses`, `StatusHistoryEntryResponse`; Reopen removed.
+- **3.4 complete** (PR #34): status change and history in the service and API; `TimeProvider` injected into both services.
+- **3.5 complete** (PR #35): workflow integration and API tests.
+- **Next step:** 3.6 details page status menu and timeline.
 
-All 🔴 and 🟡 findings below were closed in steps 2.7–2.10 (Milestone 2 complete), except B12, which is deferred (spec §14). Kept for reference.
+### 3.6 decisions (12 Dec 2026)
 
-### 1.1 Correctness bugs
+- **D1 — `ChangeStatusDialog` is an input dialog.** It confirms the target status and collects the optional note (and date, D2), then returns a `ChangeStatusDialogResult(string? Note, DateOnly? AppliedOn)`. The caller makes the API call: `JobApplicationDetails` now, `ApplicationsBoard`'s single move method in 4.2. **Rule:** an *action dialog* calls the API and shows its own errors when it is the whole operation and has one caller (add/edit and delete dialogs); an *input dialog* returns data when the caller owns the state and more than one caller uses it (like `ShowMessageBox`). A callback parameter was rejected: the board would report failures twice.
+- **D2 — Ask for `AppliedOn` when it's first needed.** The dialog shows an "Applied on" picker (default and max: `Clock.Today`) only when `JobApplicationDateRules.RequiresAppliedOn(TargetStatus) && CurrentAppliedOn is null`. Otherwise it sends `null` and the stored date stays; S2 still defaults non-dialog board moves to today. Not shown on every change, so a stored date can't be overwritten by accident.
+- **Edit dialog has no Applied on field** (the model only round-trips it), so a date can't be corrected after it's set. Add a `MudDatePicker` there (optional commit in 3.6, otherwise 7.1).
 
-| # | Sev | Finding | Where | Why it matters |
-| --- | --- | --- | --- | --- |
-| A1 | 🔴 | `UpdateJobApplicationCommandValidator` inherits `AbstractValidator<T>` and only checks `Version`, not `JobApplicationDetailsCommandValidator<T>`. **PUT /applications/{id} has no field validation.** SQLite doesn't enforce `HasMaxLength`, so a 50,000-char note, a `SalaryMin > SalaryMax` or `JobUrl = "javascript:…"` will persist. | `Application/JobApplications/Validation/UpdateJobApplicationCommandValidator.cs` | FR-09, SEC-04. Your only unit test for it checks `Version`, so the gap is hidden. |
-| A2 | 🔴 | `CompanyService.UpdateAsync` **throws** `CompanyNotFoundException`, but the interface returns `CompanyResponse?`, the endpoint checks `is null`, and two integration tests assert `BeNull()`. Those tests should currently fail. The exception's message also says *"The job application cannot be created…"*, and that text goes back to the client as `detail` on a company update. | `Infrastructure/Services/CompanyService.cs`, `CompanyServiceTests.cs` | You have a broken contract and a misleading error. Pick **one** "not found" convention for all services (see A9). |
-| A3 | 🔴 | `IsDuplicateCompanyNameViolation` exists but is never called. Two concurrent creates (a double-click) both pass `EnsureUniqueNameAsync`, the unique index rejects the second, and the caller gets a **500**. | `CompanyService.CreateAsync/UpdateAsync` | You already wrote the guard; it needs wiring around `SaveChangesAsync`. |
-| A4 | 🔴 | `JobApplicationService.UpdateAsync` doesn't catch `DbUpdateConcurrencyException`. The manual `Version` comparison only catches *stale reads*. Two writers racing between load and save still produce a 500. | `JobApplicationService.UpdateAsync` | §5.3 rule 7 / §8.5. `ChangeStatusAsync` (Milestone 3) will hit the same issue. |
-| A5 | 🔴 | In Web `Program.cs`, `UseExceptionHandler("/Error")` and `UseHsts()` sit inside `if (IsDevelopment())`. The condition is **inverted**: production gets no friendly error page and no HSTS. | `src/RolePath.Web/Program.cs` | SEC-05, SEC-06. |
-| A6 | 🔴 | On `JobApplicationDetails`, `ArchiveAsync`/`RestoreAsync` call the API client directly instead of going through `ApiCallRunner`. Any 401, 404 or network error becomes an unhandled exception and **kills the circuit**. | `Pages/JobApplications/JobApplicationDetails.razor.cs` | FR-12. Milestone 3 status actions on this page will copy the pattern. |
-| A7 | 🟡 | `JobApplicationQueryValidator` caps `PageNumber` at 50, so a user with more than 1,000 applications at 20 per page can't reach later pages. `PageSize` allows 1–100, but the spec says sizes are **20 and 50**. | `JobApplicationQueryValidator.cs` | FR-04. |
-| A8 | 🟡 | `JobApplicationSortBy.Status` exists but silently falls through to `UpdatedAt`. If you implement it, remember that status is stored as a **string**, so `ORDER BY` would sort alphabetically, not in lifecycle order. | `JobApplicationService.ApplySorting` | Either remove the enum value or sort by lifecycle order deliberately. |
-| A9 | ⚪ | Mixed "not found" conventions: `Get` returns null, `Delete` returns a bool, `Update`/`Archive` throw. | Both services | **Decided (1 Dec 2026):** queries return null when absent; commands throw domain exceptions, which `GlobalExceptionHandler` translates centrally into Problem Details. |
-| A10 | ⚪ | `Console.WriteLine` validator dump left in API `Program.cs`. Catching `DbUpdateConcurrencyException` in `CreateAsync` has no effect. `ICompanyService` is registered twice (API and Infrastructure). | API `Program.cs`, DI | Housekeeping. |
+### 3.4 decisions (11–12 Dec 2026)
 
-### 1.2 Architecture and spec-conformance gaps
+- **Exception base class follows the client's recovery path**, not whether it "is a rule": `InvalidStatusTransitionException` is a `ConflictException` (409; the request is fine but clashes with stored state). Concrete exceptions own their code; their constructors take only what varies (`from`, `to`).
+- **`invalid_status_transition` Web message has no reload prompt;** the details page refetches instead (3.6).
+- **`TestTime`** (Integration.Tests/Infrastructure): static fixed `Now`/`NowUtc`/`Today`, instance `Provider`/`Clock`; composed as a field (`private readonly TestTime _time = new();`) with a one-line `CreateService` per test class, not a base class. Timestamp assertions are exact (`.Be(TestTime.NowUtc)`).
+- **No Swagger UI** (built-in `AddOpenApi` only) and no manual token route: the API only accepts Web-signed delegated tokens. End-to-end checks are API tests through `RolePathApiFactory`, not manual calls.
 
-| # | Sev | Finding | Spec ref |
-| --- | --- | --- | --- |
-| B1 | 🔴 | **Web calls `AddInfrastructure()`**, which registers `CompanyService` and the business `DbContext` path in the Web container. | §3.3, §3.4 |
-| B2 | 🔴 | **Enums serialise as numbers.** No `JsonStringEnumConverter` on the API or the Web client. | §6.1 Contract rules |
-| B3 | 🔴 | **UTC isn't preserved.** SQLite returns `DateTime` with `Kind = Unspecified`. Fix with a model-wide convention. | §6.1, §4.6 |
-| B4 | 🔴 | **"Today" means server local time.** Resolved by 3.1 (user time zone and `IUserClock`). | §4.4, §4.7, FR-08 |
-| B5 | 🟡 | Indexes don't match §8.3. | §8.3 |
-| B6 | 🟡 | **FR-02 company search is missing.** | FR-02, §6.1 |
-| B7 | 🟡 | `GlobalExceptionHandler` writes JSON directly instead of using `IProblemDetailsService`, so its responses carry no `traceId`. | SEC-06 |
-| B8 | 🟡 | `JwtOptions.LifetimeMinutes` (Web) isn't validated on start. | §3.5 step 3 |
-| B9 | 🟡 | Committed `appsettings.json` has an absolute `D:/dev/...` connection string and `Cache=Shared`. | §2 Hosting |
-| B10 | 🟡 | The scaffolded **Identity `DeletePersonalData` page** will fail against the `Restrict` FKs. Removed in 2.9a. | §8.4, §3.4 |
-| B11 | ⚪ | Swashbuckle instead of ASP.NET Core OpenAPI. `AddOpenApi` adopted in 2.9a. | §2, FR-11 |
-| B12 | ⚪ | Health checks on both hosts. **Deferred** (spec §14). | §2 Hosting |
-| B13 | ⚪ | Non-nullable `string`s without `required` or initialisers; `JobApplicationDetails` loads in `OnInitializedAsync` rather than `OnParametersSetAsync`. Fix if touched in 3.6. | — |
+## 3. Decisions made in chat
 
-### 1.3 Already good (no change needed)
+- **Scope revision (10 Dec 2026):** keep the two hosts and delegated tokens (removing the API project would cost 6–10 h and lose the Minimal API showcase; the per-feature API cost is 2–4 h in total). Keep all four remaining feature areas but thinner. Full list in the roadmap (S1–S11) and the spec change log.
+- **Timebox per step:** 1.5× the roadmap estimate. If a step overruns, stop and decide what to cut instead of pushing on. First to go: the Upcoming section of the Follow-ups page, then seed data.
+- **UI text is sentence case** ("Add company", "Work arrangement"). Partly applied: three job application dialog labels changed in PR #25; dialog titles and buttons ("Add Job Application", "Add Company", "Save changes") are still Title Case. Finish in 7.1 and update the tests that assert on that text.
+- **Test-only JSON options mirror the API** (`TestJsonOptions` in `Tests.Shared`, `allowIntegerValues: false`). The API's `ConfigureHttpJsonOptions` has a comment pointing to it; change both together.
+- **Unit wire-format tests** in `JobApplicationApiClientTests` use literal JSON (`HttpResponses.RawJson`) on purpose. Don't convert them to `Json<T>`.
+- **Test renames** (`Subject_Condition_Result`, no "Should") apply going forward; rename an existing class when editing it substantially. Don't retrofit otherwise. Validator results are `Passes`/`Fails`; boundary theories with `expectedValid` are named for the limit (`JobUrl_AtMaximumLength_PassesUpTo2048`).
 
-The token service, the `ValidAlgorithms` pin, `MapInboundClaims = false`, the `sub` check in `OnTokenValidated`, per-request bearer headers (no singleton header), `ApiCallRunner`/`ApiResponseHandler` error mapping, the Mapperly ignore lists, `AsNoTracking` projections and the deterministic `ThenBy(Id)` paging tie-breaker are all solid. Leave them alone.
+### 3.3 decisions (11 Dec 2026)
 
----
+- **`AllowedNextStatuses` is a computed property on the response** (`=> ApplicationStatusTransitions.AllowedNext(Status)` in the record body), not an `init` property filled after loading. One line covers every response (list, details, create, update, status change); Mapperly and the projections don't change; the JSON still carries `allowedNextStatuses`. Trade-off: Web ignores the JSON value on deserialisation and recomputes it from `Status` with the same Domain table, identical while both hosts are deployed from the same code. The board card (4.1) uses the same one-liner.
+- **Shared date rule:** `DateValidationRules.NotInTheFuture(clock)` (Application/Common/Validation) is the one place for "not later than the user's today" (lambda + `{PropertyName}` message); the details and status-change validators both use it.
+- **Reopen removed (S1):** `ReopenApplicationCommand` and `ReopenAsync` deleted.
 
-## Part 2 — Spec gap decisions (G1–G30) and their v1.4 outcome
+### 3.1 time zone decisions (9 Dec 2026)
 
-| # | Gap | Decision (v1.4) |
-| --- | --- | --- |
-| **Cross-cutting** | | |
-| G1 | How the API knows the user's local date | ✅ Built (3.1): `ApplicationUser.TimeZoneId` → `zoneinfo` claim → delegated token → `IUserClock` in both hosts, configured fallback zone. Spec §4.8. |
-| G2 | §7 signatures omit `applicationId`; no history method | Child methods take `applicationId` from the route; `GetStatusHistoryAsync` added. Spec §7. |
-| G3 | Do child changes touch the parent's `UpdatedAtUtc`/`Version`? | No. |
-| G4 | No concurrency token on interviews/follow-ups | Last-write-wins; known limitation (S5). |
-| G5 | What can be done to an archived application? | **Changed (S3):** status changes allowed through the API; UI hides the status menu. Archived apps excluded from the board, dashboard and Follow-ups page. |
-| **Milestone 3** | | |
-| G6 | Where `AppliedOn` comes from on a status change | **Changed (S2):** optional on the command; server defaults it to the user's today when required and missing. |
-| G7 | Same-status change | 200, unchanged, no history row, no version bump. |
-| G8 | Reopening an application that was never applied for | **Superseded (S1):** reopen is an ordinary transition; S2 supplies `AppliedOn`. |
-| G9 | Notes on status changes; reopen reason | **Changed (S1):** optional note (≤ 1,000) on every change; no required reason. |
-| G10 | History tie-breaker | `Guid.CreateVersion7()` ids; order by `ChangedAtUtc`, then `Id`. |
-| G11 | Client knowledge of allowed transitions | `allowedNextStatuses` on application responses and board cards (no `canReopen`). |
-| G12 | Status precedence | **Simplified (S4):** natural order ownership → validation → version → transition; no dedicated tests for precedence. |
-| **Milestone 4** | | |
-| G13 | No board endpoint | `GET /applications/board`, flat slim cards, non-archived. **Changed (S8):** no terminal-column cap. |
-| G14 | "Relevant date" on cards | Interested: created; Applied/Interviewing/Offered: `AppliedOn`; terminal: `UpdatedAtUtc`. |
-| G15 | Drops needing extra input | **Changed (S8):** dialog only for moves into a terminal status (confirm + optional note); cancel rolls back. |
-| G16 | Order within a column | `UpdatedAtUtc` descending, no manual reordering. |
-| **Milestone 5** | | |
-| G17 | Interview status rules | **Cut (S6):** status set on the edit form. |
-| G18 | Completed interview in the future | **Cut.** |
-| G19 | `LocationOrMeetingUrl` | Free text; a link only if absolute http/https. |
-| G20 | Interview time contract | Web converts local → UTC with the user's zone; API accepts UTC only. **Simplified:** DST gaps/overlaps not handled (known limitation). |
-| G21 | Outstanding follow-ups shape | Three groups (`overdue`, `dueToday`, `upcoming` 14 days) with application id, job title, company name; not paged; archived excluded. Used by the Follow-ups page (S7). |
-| G22 | Completing a completed follow-up | Idempotent; original `CompletedAtUtc` kept; 200. |
-| G23 | Follow-ups on terminal applications | Count as outstanding. |
-| **Milestone 6** | | |
-| G24 | "Total active applications" | Not archived and non-terminal; labelled "In progress". |
-| G25 | "Submitted in past 30 days" | `AppliedOn` in `[today − 29, today]`, user's zone, archived excluded. |
-| G26 | "Upcoming interviews" | Count plus the next 5 Scheduled, from now, next 14 days. |
-| G27 | Zero counts by status | Included; zero-fill in memory after one `GroupBy`. |
-| **Milestone 7** | | |
-| G28 | Sign-out and other open circuits | **Deferred (S9):** documented as a known limitation. |
-| G29 | Key rotation | **Deferred (S9):** manual procedure documented; no `kid`/multi-key. |
-| G30 | Correlation ids | **Deferred (S9)** beyond what's already in Problem Details. |
+- **D1 — Web has its own `IUserClock`.** The job application validators run in Web too (`AddEditJobApplicationDialog`), so both hosts need a clock. `IHttpContextAccessor` isn't used in Web because it isn't valid in interactive circuits (§3.5).
+- **D1 refined (10 Dec 2026) — one clock, a zone source per host.** `UserClock` (Application) implements `IUserClock` once, composed from `TimeProvider`, `IUserTimeZoneSource` and `IOptions<UserClockOptions>`; it resolves the zone with `UserTimeZones.ResolveOrDefault` and converts `GetUtcNow()` to the user's date. Only the source differs: API `HttpContextUserTimeZoneSource` (reads `zoneinfo` from `HttpContext.User`); Web `CircuitUserTimeZoneSource`, set once per circuit by `UserTimeZoneCircuitHandler` (`OnCircuitOpenedAsync`). Composition instead of a base class, tested once. Registered by `AddUserClock<TSource>()` in Application. The Web source also serves local-time display (3.6, 5.3).
+- **D2 — Configured fallback zone.** `UserClock:DefaultTimeZoneId`, checked with `ValidateOnStart` (appsettings: `Australia/Perth`). Bad *configuration* fails fast at startup; bad *user data* (missing, stale or unknown zone ids) falls back silently and never throws.
+- **D3 — IANA ids only** (`Australia/Perth`), for the stored `TimeZoneId`, the cookie claim and the token claim. The Account page converts Windows ids from `GetSystemTimeZones()` with `TryConvertWindowsIdToIanaId`.
 
----
+### Patterns settled in 3.1a (10 Dec 2026)
 
-## Part 3 — Revised roadmap
+- **Static SSR forms that pre-fill from the database:** capture `var isFirstLoad = Input is null;` *before* `Input ??= new InputModel();` and pre-fill only when it's true. `??=` alone breaks for a value the user clears (an empty select posts back as `null`, and `??=` restores the stored value).
+- **Scripts on static SSR pages:** use a custom element (`customElements.define`, `connectedCallback`) so the code runs after enhanced navigation too. Example: `Account/Shared/BrowserTimeZone.razor(.js)`.
+- **Hidden fields are user input:** validate on the server (`UserTimeZones.TryResolve`) and fall back silently when the user can't see the field (Register); show an error when they chose the value (Profile).
+- **Adding a parameter to an interface method:** prefer a required nullable parameter (`string? timeZoneId`) over an optional one, so the compiler finds every caller and each states its value.
 
-Build order runs top to bottom; each step leaves the solution green. Estimates are focused hours. **Files:** C = create, T = touch.
+## 4. Test lessons not in Part 5
 
-### Milestones 1–2 ✅ Complete
+- **Test each behaviour once, at the lowest layer that proves it** (scope revision, 10 Dec 2026). About 4–8 tests per step; the roadmap's "Testing" table lists the must-haves and what to skip.
+- **Prove a test can fail.** Temporarily break the behaviour (remove a rule, change a base class) and check the test goes red. Several M2 tests passed for the wrong reason.
+- **Before asserting absence, assert presence.** `NotContain`/`BeEmpty`/`BeNull` also pass when the thing was never there, so first assert the starting state (e.g. the "Archived" chip is shown before restoring).
+- **Read the failure message.** `ContainSingle(predicate)` prints the collection it searched; check what was actually there (e.g. a snackbar with a different message) before concluding nothing was.
+- **Arrange and assert the same failure.** `HttpRequestException` → `ApiErrorMessages.ConnectionFailed`; an `ApiException` 500 without a trace id → the component's own failure message.
+- **Assert the problem `code`, not just the status**, when two failures share a status (`company_not_found` vs `job_application_not_found`; `invalid_status_transition` vs `concurrency_conflict`).
+- **Don't seed states the system can't produce** (e.g. a user's application pointing at another user's company).
+- **Builders set timestamps to `UtcNow`.** When asserting a timestamp changed, set a past value before seeding and compare with that, not with a `now` captured in the test.
+- **`ValidCreate()`/`ValidUpdate()` with no arguments are validator-only** (random `CompanyId`/`Version`). Elsewhere use `ValidCreate(company.Id)` / `UpdateFor(entity)`.
+- **Use builder parameters, not `with`, for values the builder exposes** (`JobApplicationResponses.Create(isArchived: true)`), and pass values the test depends on even when they match the default (`CompanyResponses.Create(name: "Lego")`).
+- **Requests:** item routes are `{route}/{id}`; a wrong method or path gives 405, not 404.
+- **Assert values, not objects.** `TryGetClaim` gives a `Claim`; compare `claim.Value`, and assert the Try method's `bool` instead of a separate null check (`jwt.TryGetClaim(type, out var claim).Should().BeTrue()`). Use `out _` when only presence matters.
+- **One rule per test, even when copying a test.** Don't repeat another test's checks (signature, subject) in a new one; after removing code from a test, tidy what's left (`async` without `await`, names like `privateRsa` with no public key).
+- **"Every item" assertions need `NotBeEmpty()` first**; uniqueness checks project to the key first (`Select(o => o.Id).Should().OnlyHaveUniqueItems()`), because records compare all properties.
+- **Compare with computed expectations, not machine-specific numbers** (`HaveCount(TimeZoneOptions.All.Count)`); OS zone lists differ between Windows and Linux. Don't use `UTC`/`Etc/UTC` in tests or config: `Etc/UTC` doesn't resolve on Windows.
+- **`Arg.Any` means "not this test's concern".** Use exact values in the test that *is* about an argument, so dropping it is caught.
+- **Shared test setup:** xUnit creates a new class instance per test, so substitutes as instance fields plus small helpers (`CreateFactoryFor(params Claim[])` → `CreateFactory(identity)`) are safe and remove per-test boilerplate.
+- **A test whose arrange matches the baseline builder adds nothing.** `ValidChangeStatus()` already has `AppliedOn`/`Note` null, so "when null, passes" tests only repeat `Command_WhenValid_Passes` (3.3). Boundary theories need only the limit and limit + 1.
+- **Relative dates come from the clock under test** (`_clock.Today.AddDays(1)`), not a separate static field or the real clock.
+- **Race scenarios must build the service on the context they're given** (`CreateService` method group or `ctx => CreateService(ctx)`); `_ => CreateService(context)` skips the interceptor, and `ActAsync`'s `HasRun` check fails.
+- **Integration tests share one `DbContext` with the service:** read results back with `AsNoTracking()` (or clear the tracker), or a tracked query returns the object the service modified and "persisted" assertions pass without a save.
+- **API tests' fallback zone is `Europe/London`** (`RolePathApiFactory`), not Perth: a client without `timeZoneId` gets London's today. Keep tests that aren't about dates free of dates (`ChangeStatusFor` leaves `AppliedOn` null).
+- **A computed response property can't be asserted on a deserialised result** (`AllowedNextStatuses` is recomputed from `Status`); proving it is in the JSON needs the raw body.
+- **When a status code surprises you, read the problem body** (`ReadValidationProblemAsync()` → `Errors`) before guessing.
+- **Named arguments for bare literals** (`GenerateToken(userId, timeZoneId: null)`).
+- **bUnit / MudBlazor:**
+  - Copy the component's `T` exactly from the markup for `Field<TComponent, TValue>` (`decimal?` ≠ `decimal`; enums here aren't nullable).
+  - `GetState(x => x.…)` only works for `[Parameter]` properties (`Value`, `Label`); read component-set state from `Instance` (`ValidationErrors`, `Text`).
+  - Form dialog save buttons are disabled until something changes, so a test must edit a field first, or a "nothing was sent" test passes trivially.
+  - A click whose handler awaits a message box must not be awaited until the message box is answered.
+  - Stub `CompanyApiClient.GetAllAsync` in job application dialog tests (`StubCompanies`).
+  - **Menus:** render `MudPopoverProvider` before the page; menu items appear in the provider, not the page (`.mud-menu-item`). `JobApplicationDetailsTests.ChooseActionAsync` is the pattern; extract it to `Infrastructure/` in 3.6 (the status menu is the second user).
+  - **Snackbars:** assert on `context.Services.GetRequiredService<ISnackbar>().ShownSnackbars` (`Message` and `Severity`); no `MudSnackbarProvider` needed.
 
-2.7 correctness fixes, 2.8 contract and persistence hardening, 2.9 company search, 2.9a error-handling refactor (PRs #11–#18), 2.9b test infrastructure (PRs #19–#24), 2.10 missing tests (PRs #25–#26).
+## 5. Workflow
 
-### Milestone 3 — Recruitment workflow (about 9 h)
-
-**3.1 User time zone and clock ✅ Complete**
-3.1a (PRs #28–#30): zone captured at registration, editable on the Profile page, `zoneinfo` on the cookie and in the delegated token. 3.1b (merged 10 Dec 2026): `UserClock` with a zone source per host, `AppliedOn` rule uses the clock, end-to-end API test. Decisions D1–D3 are in the working notes.
-
-- Still deferred from 3.1: ~~`DateTime.UtcNow` → `TimeProvider` in services~~ (done in 3.4); the two `.ToLocalTime()` calls in `JobApplicationDetails.razor` (do them in 3.6).
-
-**3.2 Transition table — 1 h ✅ Complete** (PR #32, 11 Dec 2026): `ApplicationStatusTransitions` (`AllowedNext`, `CanTransition`, `IsTerminal`) in `Domain/Rules`; `JobApplicationDateRules` moved there too; truth-table, terminal, order, unknown-status and `RequiresAppliedOn` tests.
-
-- **Goal:** §5.2 in Domain as the single source of truth: `CanTransition(from, to)`, `IsTerminal(status)`, `AllowedNext(status)`. Terminal → Applied/Interviewing are ordinary entries (S1).
-- **Files:** C `Domain/Rules/ApplicationStatusTransitions` (static, pure), C `UnitTests/Domain/ApplicationStatusTransitionsTests`.
-- **Watch out:** One `[Theory]` truth table over all 7×7 pairs, generated from an explicit expected table (not from the code under test). Same status is not a transition (handled as a no-op in the service).
-
-**3.3 Command and responses — 1.5 h ✅ Complete** (PR #33, 11 Dec 2026): `AppliedOn` on the status command, `ChangeJobApplicationStatusCommandValidator`, shared `DateValidationRules.NotInTheFuture`, computed `AllowedNextStatuses`, `StatusHistoryEntryResponse`; Reopen command and `ReopenAsync` removed; validator tests.
-
-- **Goal:** `ChangeJobApplicationStatusCommand(Status, Version, Note?, AppliedOn?)` + validator (`IsInEnum`, note ≤ 1,000, `AppliedOn ≤ clock.Today`); `StatusHistoryEntryResponse`; `AllowedNextStatuses` on `JobApplicationResponse`.
-- **Files:** T command record (+ `AppliedOn`), D `ReopenApplicationCommand` and `ReopenAsync` (S1), C `Common/Validation/DateValidationRules` (`NotInTheFuture(clock)`, also used by the details validator), C `ChangeJobApplicationStatusCommandValidator`, C `Responses/StatusHistoryEntryResponse`, T `JobApplicationResponse`, T `Tests.Shared` `JobApplicationCommands.ValidChangeStatus()`.
-- **Watch out:** `AllowedNextStatuses` is a computed property on the response record (`=> ApplicationStatusTransitions.AllowedNext(Status)`; decided 11 Dec 2026, working notes), so no mapper or projection change. No transition check in the validator: that needs the stored status (service, 3.4).
-
-**3.4 Service and endpoints — 2.5 h ✅ Complete** (PR #34, 12 Dec 2026): `ChangeStatusAsync` (shared `EnsureVersion`, no-op, transition check, `AppliedOn` default, v7 history id, one save), `GetStatusHistoryAsync` (null when not owned), `POST {id}/status`, `GET {id}/history`, `InvalidStatusTransitionException` + Web message; `TimeProvider` in both services; `TestTime` helper in integration tests; template `.http` file removed.
-
-- **Goal:** `ChangeStatusAsync`: load owned application → version check → same-status no-op → `CanTransition` → default `AppliedOn` (S2) → update status, `UpdatedAtUtc`, `Version` → add one history row → one `SaveChangesAsync`. `GetStatusHistoryAsync` (owned parent, chronological). Endpoints `POST {id}/status` and `GET {id}/history`.
-- **Files:** C `InvalidStatusTransitionException`, T `ApiErrorCodes`, T `GlobalExceptionHandler` (if needed), T `IJobApplicationService`/`JobApplicationService`, T `JobApplicationEndpoints`.
-- **Watch out:** Extract the existing version-check + `DbUpdateConcurrencyException` handling into one private helper shared with Update/Archive/Restore. One `TimeProvider` timestamp for `UpdatedAtUtc` and `ChangedAtUtc`. v7 Guid for history ids. The no-op path must not save. History for a non-owned parent → 404, not an empty list. Declare `.ProducesProblem(409)`.
-
-**3.5 Workflow tests — 1.5 h ✅ Complete** (PR #35, 12 Dec 2026): `ChangeStatusFor` builder; 7 integration tests (persistence and one history row, `AppliedOn` supplied/stored/today and Withdrawn, invalid/stale/no-op unchanged, history order); API: 200 with new version, distinct 409 codes, history cross-user 404, unauthenticated rows.
-
-- **Integration:** status, exactly one history row and a new version persisted; `AppliedOn` defaulted only when missing; invalid transition and stale version leave the row unchanged; no-op saves nothing; history order.
-- **API:** 200 on a valid change; the two 409 codes are distinct; history cross-user 404.
-
-**3.6 Details page: status menu and timeline — 2.5 h**
-
-- **Goal:** Client methods; a status menu driven by `AllowedNextStatuses` (hidden when archived, S3); a reusable `ChangeStatusDialog` (target status, optional note; reused by the board for terminal moves); `StatusTimeline` (MudTimeline) in the user's local time.
-- **Files:** T `IJobApplicationApiClient`/`JobApplicationApiClient`, C `Components/JobApplications/ChangeStatusDialog.razor(.cs)`, C `Components/JobApplications/StatusTimeline.razor(.cs)`, C a local-time display helper using the user's zone, T `JobApplicationDetails.razor(.cs)`.
-- **Watch out:** Replace the whole response after success so the new `Version` is used next. A 409 `concurrency_conflict` shows the reload message; a 409 `invalid_status_transition` refetches the application so the menu corrects itself (its `ApiErrorMessages` text has no reload prompt, decided 11 Dec 2026). Everything through `ApiCallRunner`. Null `FromStatus` shows "Created". Notes as text, never `MarkupString`. Extract `ChooseActionAsync` to test `Infrastructure/` (second menu user).
-- **Tests (bUnit, 2–3):** status change success refreshes status and timeline; conflict message shown.
-
-### Milestone 4 — Kanban board (about 6 h)
-
-**4.1 Board endpoint — 1 h**
-
-- **Goal:** `GET /applications/board` → `IReadOnlyList<BoardCardResponse>` (id, company name, job title, status, relevant date (G14), version, allowed next statuses) for non-archived applications.
-- **Files:** C `Responses/BoardCardResponse`, T service and endpoints.
-- **Watch out:** One projected query, no `Include`; `AllowedNextStatuses` as a computed property, as on `JobApplicationResponse`. Archived excluded server-side.
-- **Tests:** integration: archived excluded, user-scoped.
-
-**4.2 Board page — 3.5 h**
-
-- **Goal:** `/applications/board` with seven `MudDropZone` columns, `CanDrop` from `AllowedNextStatuses`, optimistic move with rollback, `ChangeStatusDialog` only for terminal targets (cancel rolls back), and a per-card "Move to…" `MudMenu` calling the **same** move handler. Nav entry under Applications.
-- **Files:** C `Pages/JobApplications/ApplicationsBoard.razor(.cs)`, C `Components/JobApplications/BoardCard.razor(.cs)`, T nav and routes.
-- **Watch out:** Snapshot the card's status before mutating; disable a card while its request is in flight; a drop on the same column is a no-op; update the card's `Version` from the response. Keep the drop handler a one-line call into the shared move method. Cancel loading on dispose.
-
-**4.3 Board tests — 1.5 h**
-
-- **bUnit (via the menu path):** a move succeeds and the card changes column; a failed move rolls back with an error; cancelling the terminal confirmation rolls back.
-
-### Milestone 5 — Interviews and follow-ups (about 11.5 h)
-
-**5.1 Interviews API — 2.5 h**
-
-- **Goal:** Create/Update commands (Update includes `Status`; Create starts as Scheduled), validators (duration 1–480, lengths, `ScheduledStartUtc` must be UTC), `InterviewResponse`, `InterviewService`, five nested endpoints under `/applications/{id:guid}/interviews`.
-- **Files:** C `Application/Interviews/*`, C `Infrastructure/Services/InterviewService`, C Mapperly mapper, C `Api/Endpoints/InterviewEndpoints`, T DI.
-- **Watch out:** Every query filters on `JobApplicationId == applicationId && JobApplication.UserId == userId`; a child under the wrong parent → 404. `CreatedAtRoute` needs both route values. Order by `ScheduledStartUtc`, then `CreatedAtUtc`.
-- **Tests:** API: 201 + `Location`; cross-user 404; wrong-parent 404. One validator test set.
-
-**5.2 Follow-ups API — 3 h**
-
-- **Goal:** Commands, validators, `FollowUpResponse`, `FollowUpDueRules` (pure: overdue / due today / upcoming given a local date), `FollowUpService` with complete (idempotent), reopen and `GetOutstandingAsync` (three groups, G21), seven nested endpoints plus `GET /follow-ups/outstanding`.
-- **Files:** C `Application/FollowUps/*`, C `Infrastructure/Services/FollowUpService`, C `Api/Endpoints/FollowUpEndpoints`.
-- **Watch out:** Compute today once per request from `IUserClock`; compare `DateOnly` in the query; project job title and company name in the same query (no N+1); exclude archived applications from outstanding.
-- **Tests:** unit `FollowUpDueRules` boundaries (including 23:30 UTC → next day in Perth); integration: complete twice keeps the original timestamp, outstanding grouping and archived excluded, cascade delete of interviews and follow-ups with their application (one test); API: 201 + `Location`, cross-user and wrong-parent 404, outstanding user-scoped.
-
-**5.3 Details page sections — 3.5 h**
-
-- **Goal:** `IInterviewsApiClient`, `IFollowUpsApiClient`; interview and follow-up sections on the details page with add/edit dialogs, delete confirmation, complete/reopen.
-- **Files:** C both clients, C `Components/Interviews/InterviewList` + `AddEditInterviewDialog`, C `Components/FollowUps/FollowUpList` + `AddEditFollowUpDialog`, T `JobApplicationDetails`, T Web DI.
-- **Watch out:** Convert local date+time ↔ UTC with the user's zone in Web (one helper). Reuse `FormDialogBase` and the server error mapping. Location rendered as a link only if absolute http/https.
-- **Tests (bUnit, 1):** follow-up completion feedback.
-
-**5.4 Follow-ups page — 2.5 h**
-
-- **Goal:** `/follow-ups` with Overdue, Due today and Upcoming sections, inline complete and a link to each application; nav entry.
-- **Files:** C `Pages/FollowUps/FollowUps.razor(.cs)`, T nav and routes, T follow-ups client.
-- **Watch out:** After completing, refetch (or remove locally) so the item doesn't stay in Overdue. If the buffer runs out, ship Overdue and Due today only (S11).
-
-### Milestone 6 — Dashboard (about 3 h)
-
-**6.1 Summary, endpoint and page — 3 h**
-
-- **Goal:** `DashboardSummaryResponse` (FR-08), `DashboardService`, `GET /dashboard/summary`, `IDashboardApiClient`, `Home.razor` as the dashboard: stat cards, status counts, next interviews, follow-up counts linking to `/follow-ups`, first-run prompt.
-- **Watch out:** Every query starts from `UserId == userId`; `CountAsync` and projections only; one `GroupBy` for statuses, zero-filled in memory; reuse `FollowUpDueRules`.
-- **Tests:** integration with seeded edge data (day 29/30 boundary, archived and terminal excluded, other user ignored); API isolation; bUnit empty state.
-
-### Milestone 7 — Finalisation (about 6 h)
-
-**7.1 Clean-up — 1 h:** finish sentence case (and update tests that assert on text), hide passkey UI, remove the `JobApplicationSortBy.Status` value if still unused, update any `docs/` copies in the repo.
-
-**7.2 Developer experience — 2 h:** Development seed data (demo account with companies, applications across statuses, interviews and follow-ups; Development only); key provisioning steps with user secrets (or a small script); relative DB path and `dotnet ef database update` instructions; GitHub Actions workflow running build and all tests.
-
-**7.3 UX pass — 1 h (timeboxed):** keyboard through the main flows, loading and empty states, board on a narrow screen.
-
-**7.4 README and smoke test — 2 h:** architecture diagram, how to run both hosts, keys and migrations, tests, OpenAPI, screenshots, key decisions, known limitations, future work (spec §14); run the §11.5 smoke checklist.
-
-### Testing: how much is enough
-
-Test each behaviour once, at the lowest layer that can prove it; aim for about 4–8 tests per step. Keep "prove it can fail".
-
-| Layer | Must have | Skip |
-| --- | --- | --- |
-| Unit | Transition truth table; `FollowUpDueRules` boundaries; one test set per new validator | Exhaustive length boundaries on child entities; mapping tests |
-| Integration | Status change persistence and history; invalid/stale/no-op leave data unchanged; idempotent complete; cascade delete (one test); board and outstanding exclude archived; dashboard edge data | Atomicity interceptor test |
-| API | Distinct 409 codes; per resource one 201 + `Location`, one cross-user 404, one wrong-parent 404; outstanding and dashboard scoped | Re-testing service behaviour over HTTP; more token-tampering tests; host-level Web→API test |
-| bUnit | Details status change + conflict; board move, rollback, cancel; follow-up completion; dashboard empty state | One test per client method |
-
-### Estimates summary
-
-| Milestone | Hours |
-| --- | --- |
-| 3 Workflow (3.2–3.6) | 9 |
-| 4 Kanban | 6 |
-| 5 Interviews and follow-ups | 11.5 |
-| 6 Dashboard | 3 |
-| 7 Finalisation | 6 |
-| **Total** | **35.5** (buffer about 4.5 of 40) |
+- One branch per roadmap step, created from the latest `main` (`git switch main && git pull` first). PRs are squash-merged, so never reuse or branch from a merged branch: its old commits reappear in the next PR (3.3 was cut from the 3.2 branch; it only merged cleanly because nothing had changed since the squash).
+- Run `git status` before pushing: untracked files (a new `.csproj`, a moved file) broke clean builds twice.
+- Mention production changes, and unrelated tidy-ups, in the PR description when they ride along in a test PR.
+- After each merged step, update the roadmap status.
+- **Migrations:** only migrations that exist solely on your branch may be removed and regenerated; merged ones are fixed forward with a new migration. Check with `git diff --name-status origin/main -- '*Migrations*'` (only `A` lines are yours) before and after. Rename a property *before* its migration is applied anywhere; regenerate generated files, never edit them. A mixed local database ("duplicate column") is fixed by deleting the dev database.
+- **Test classes are named `<ClassUnderTest>Tests`.** Besides consistency, a test class with the same name as the class it tests hides it (`JobApplicationDateRules.RequiresAppliedOn` resolved to the test class in 3.2).
+- **Check what a copied template can't:** compare a copied endpoint's route with the spec's endpoint table (3.4 mapped `POST {id}` instead of `{id}/status`); check both sides of a comparison come from different sources (`fromStatus == application.ApplicationStatus` was always true).
+- **Run your IDE's reformat before committing** (`if (` spacing came up three times in 3.1a).
+- **No trailing comma after the last entry** of collection, dictionary and object initialisers (style choice, 11 Dec 2026). Reviews don't flag it.
