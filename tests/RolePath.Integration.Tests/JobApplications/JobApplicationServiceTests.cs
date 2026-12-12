@@ -1,5 +1,4 @@
 ﻿using FluentAssertions;
-using FluentAssertions.Extensions;
 using Microsoft.EntityFrameworkCore;
 using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Companies.Exceptions;
@@ -521,7 +520,6 @@ public class JobApplicationServiceTests
             .AsNoTracking()
             .SingleAsync(a => a.Id == application.Id);
 
-        persisted.Should().NotBeNull();
         persisted.AppliedOn.Should().Be(originalAppliedOn);
         persisted.ApplicationStatus.Should().Be(ApplicationStatus.Withdrawn);
     }
@@ -536,6 +534,8 @@ public class JobApplicationServiceTests
         var company = TestCompany.Create(user.Id);
         var application = TestJobApplication.Create(user.Id, company.Id, status: ApplicationStatus.Interested,
             appliedOn: TestTime.Today.AddDays(-1));
+
+        var originalVersion = application.Version;
 
         await context.SeedAsync(user, company, application);
 
@@ -552,9 +552,9 @@ public class JobApplicationServiceTests
             .Include(a => a.StatusHistory)
             .SingleAsync(a => a.Id == application.Id);
 
-        persisted.ApplicationStatus.Should().Be(application.ApplicationStatus);
-        persisted.Version.Should().Be(application.Version);
-        persisted.StatusHistory.Count.Should().Be(0);
+        persisted.ApplicationStatus.Should().Be(ApplicationStatus.Interested);
+        persisted.Version.Should().Be(originalVersion);
+        persisted.StatusHistory.Should().BeEmpty();
     }
 
     [Fact]
@@ -591,7 +591,7 @@ public class JobApplicationServiceTests
         persisted.Version.Should().Be(originalVersion);
         persisted.ApplicationStatus.Should().Be(ApplicationStatus.Interested);
         persisted.AppliedOn.Should().Be(originalAppliedOn);
-        persisted.StatusHistory.Count.Should().Be(0);
+        persisted.StatusHistory.Should().BeEmpty();
     }
 
     [Fact]
@@ -606,13 +606,14 @@ public class JobApplicationServiceTests
             appliedOn: TestTime.Today.AddDays(-1));
         application.UpdatedAtUtc = TestTime.NowUtc.AddDays(-1);
 
-        var originalUpdateAt = application.UpdatedAtUtc;
+        var originalUpdatedAt = application.UpdatedAtUtc;
         var originalVersion = application.Version;
 
         await context.SeedAsync(user, company, application);
 
         var command =
-            JobApplicationCommands.ChangeStatusFor(application, ApplicationStatus.Applied, TestTime.Today.AddDays(-1));
+            JobApplicationCommands.ChangeStatusFor(application, ApplicationStatus.Applied, 
+                TestTime.Today.AddDays(-1));
 
         await CreateService(context).ChangeStatusAsync(application.Id, command, user.Id);
 
@@ -622,8 +623,8 @@ public class JobApplicationServiceTests
             .SingleAsync(a => a.Id == application.Id);
 
         persisted.Version.Should().Be(originalVersion);
-        persisted.UpdatedAtUtc.Should().Be(originalUpdateAt);
-        persisted.StatusHistory.Count.Should().Be(0);
+        persisted.UpdatedAtUtc.Should().Be(originalUpdatedAt);
+        persisted.StatusHistory.Should().BeEmpty();
     }
 
     [Fact]

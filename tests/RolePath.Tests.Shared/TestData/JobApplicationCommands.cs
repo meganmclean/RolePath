@@ -89,5 +89,6 @@ public static class JobApplicationCommands
         new(Status: ApplicationStatus.Applied, Version: Guid.NewGuid(), AppliedOn: null, Note: null);
 
     public static ChangeJobApplicationStatusCommand ChangeStatusFor(JobApplication application,
-        ApplicationStatus status, DateOnly? appliedOn = null) => new(status, application.Version, AppliedOn: appliedOn, Note: null);
+        ApplicationStatus status, DateOnly? appliedOn = null) =>
+        new(status, application.Version, AppliedOn: appliedOn, Note: null);
 }
