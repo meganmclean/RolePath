@@ -11,7 +11,7 @@ public class JobApplicationApiClient : ApiClientBase, IJobApplicationApiClient
     private const string ApplicationsRoute = "api/v1/applications";
 
     private static string ItemRoute(Guid id) => $"{ApplicationsRoute}/{id}";
-    private static string ActionRoute(Guid id, string action) => $"{ApplicationsRoute}/{id}/{action}";
+    private static string ActionRoute(Guid id, string action) => $"{ItemRoute(id)}/{action}";
 
     public JobApplicationApiClient(HttpClient httpClient, AuthenticatedApiRequestFactory requestFactory) : base(
         httpClient, requestFactory)
@@ -39,8 +39,7 @@ public class JobApplicationApiClient : ApiClientBase, IJobApplicationApiClient
     public async Task<JobApplicationResponse> UpdateAsync(Guid id, UpdateJobApplicationCommand command,
         CancellationToken ct = default)
     {
-        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Put, ItemRoute(id), command,
-            ct);
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Put, ItemRoute(id), command, ct);
     }
 
     public async Task DeleteAsync(Guid id, CancellationToken ct = default)
