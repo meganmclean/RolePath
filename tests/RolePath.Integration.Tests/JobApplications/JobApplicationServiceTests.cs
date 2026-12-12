@@ -1,7 +1,9 @@
 ﻿using FluentAssertions;
+using FluentAssertions.Extensions;
 using Microsoft.EntityFrameworkCore;
 using RolePath.Application.Common.Exceptions;
 using RolePath.Application.Companies.Exceptions;
+using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Exceptions;
 using RolePath.Application.JobApplications.Queries;
 using RolePath.Domain.Entities;
@@ -16,6 +18,9 @@ namespace RolePath.Integration.Tests.JobApplications;
 public class JobApplicationServiceTests
 {
     private readonly TestTime _time = new();
+
+    private static readonly DateOnly StoredDate = TestTime.Today.AddDays(-10);
+    private static readonly DateOnly SuppliedDate = TestTime.Today.AddDays(-3);
 
     private JobApplicationService CreateService(ApplicationDbContext context) =>
         new(context, _time.Provider, _time.Clock);
@@ -407,6 +412,253 @@ public class JobApplicationServiceTests
         persistedApplication.JobTitle.Should().Be("Changed by another request");
     }
 
+    [Fact]
+    public async Task ChangeStatusAsync_WithAllowedTransition_PersistsChangeAndOneHistoryRow()
+    {
+        await using var database = await SqliteTestDbContextFactory.CreateAsync();
+        var context = database.DbContext;
+
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id, status: ApplicationStatus.Interested);
+        application.UpdatedAtUtc = TestTime.NowUtc.AddDays(-1);
+
+        await context.SeedAsync(user, company, application);
+
+        var originalVersion = application.Version;
+
+        var command = JobApplicationCommands.ChangeStatusFor(application, ApplicationStatus.Applied) with
+        {
+            Note = "Sent CV via LinkedIn"
+        };
+
+        var service = CreateService(context);
+
+        var result = await service.ChangeStatusAsync(application.Id, command, user.Id);
+
+        var persisted = await context.JobApplications
+            .AsNoTracking()
+            .SingleAsync(a => a.Id == application.Id);
+
+        persisted.ApplicationStatus.Should().Be(ApplicationStatus.Applied);
+        persisted.Version.Should().NotBe(originalVersion);
+        persisted.UpdatedAtUtc.Should().Be(TestTime.NowUtc);
+
+        result.Version.Should().Be(persisted.Version);
+
+        var history = await context.ApplicationStatusHistories
+            .AsNoTracking()
+            .Where(h => h.JobApplicationId == application.Id)
+            .ToListAsync();
+
+        history.Should().ContainSingle();
+
+        var entry = history[0];
+        entry.FromStatus.Should().Be(ApplicationStatus.Interested);
+        entry.ToStatus.Should().Be(ApplicationStatus.Applied);
+        entry.ChangedAtUtc.Should().Be(TestTime.NowUtc);
+        entry.Note.Should().Be("Sent CV via LinkedIn");
+    }
+
+    [Theory]
+    [InlineData(true, true, "supplied")]
+    [InlineData(true, false, "stored")]
+    [InlineData(false, false, "today")]
+    public async Task ChangeStatusAsync_WhenAppliedOnRequired_UsesSuppliedThenStoredThenToday(bool hasStored,
+        bool hasSupplied, string expected)
+    {
+        await using var database = await SqliteTestDbContextFactory.CreateAsync();
+        var context = database.DbContext;
+
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id, status: ApplicationStatus.Interested,
+            appliedOn: hasStored ? StoredDate : null);
+
+        await context.SeedAsync(user, company, application);
+
+        var command = JobApplicationCommands.ChangeStatusFor(application, ApplicationStatus.Applied) with
+        {
+            AppliedOn = hasSupplied ? SuppliedDate : null
+        };
+
+        await CreateService(context).ChangeStatusAsync(application.Id, command, user.Id);
+
+        var persisted = await context.JobApplications
+            .AsNoTracking()
+            .SingleAsync(a => a.Id == application.Id);
+
+        var expectedDate = expected switch
+        {
+            "supplied" => SuppliedDate,
+            "stored" => StoredDate,
+            _ => TestTime.Today
+        };
+
+        persisted.AppliedOn.Should().Be(expectedDate);
+    }
+
+    [Fact]
+    public async Task ChangeStatusAsync_ToWithdrawn_LeavesAppliedOnUnchanged()
+    {
+        await using var database = await SqliteTestDbContextFactory.CreateAsync();
+        var context = database.DbContext;
+
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id, status: ApplicationStatus.Applied,
+            appliedOn: TestTime.Today.AddDays(-1));
+
+        var originalAppliedOn = application.AppliedOn;
+
+        await context.SeedAsync(user, company, application);
+
+        var command = JobApplicationCommands.ChangeStatusFor(application, ApplicationStatus.Withdrawn, TestTime.Today);
+
+        await CreateService(context).ChangeStatusAsync(application.Id, command, user.Id);
+
+        var persisted = await context.JobApplications
+            .AsNoTracking()
+            .SingleAsync(a => a.Id == application.Id);
+
+        persisted.Should().NotBeNull();
+        persisted.AppliedOn.Should().Be(originalAppliedOn);
+        persisted.ApplicationStatus.Should().Be(ApplicationStatus.Withdrawn);
+    }
+
+    [Fact]
+    public async Task ChangeStatusAsync_WithInvalidTransition_ThrowsAndLeavesRowUnchanged()
+    {
+        await using var database = await SqliteTestDbContextFactory.CreateAsync();
+        var context = database.DbContext;
+
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id, status: ApplicationStatus.Interested,
+            appliedOn: TestTime.Today.AddDays(-1));
+
+        await context.SeedAsync(user, company, application);
+
+        var command = JobApplicationCommands.ChangeStatusFor(application, ApplicationStatus.Accepted);
+
+        var service = CreateService(context);
+
+        var act = () => service.ChangeStatusAsync(application.Id, command, user.Id);
+
+        await act.Should().ThrowAsync<InvalidStatusTransitionException>();
+
+        var persisted = await context.JobApplications
+            .AsNoTracking()
+            .Include(a => a.StatusHistory)
+            .SingleAsync(a => a.Id == application.Id);
+
+        persisted.ApplicationStatus.Should().Be(application.ApplicationStatus);
+        persisted.Version.Should().Be(application.Version);
+        persisted.StatusHistory.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ChangeStatusAsync_WithStaleVersion_ThrowsAndLeavesRowUnchanged()
+    {
+        await using var database = await SqliteTestDbContextFactory.CreateAsync();
+        var context = database.DbContext;
+
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id);
+        var originalVersion = application.Version;
+        var originalAppliedOn = application.AppliedOn;
+
+        await context.SeedAsync(user, company, application);
+
+        var command =
+            JobApplicationCommands.ChangeStatusFor(application, ApplicationStatus.Applied, TestTime.Today.AddDays(-1))
+                with
+                {
+                    Version = Guid.NewGuid()
+                };
+
+        var service = CreateService(context);
+
+        var act = () => service.ChangeStatusAsync(application.Id, command, user.Id);
+        await act.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        var persisted = await context.JobApplications
+            .AsNoTracking()
+            .Include(a => a.StatusHistory)
+            .SingleAsync(a => a.Id == application.Id);
+
+        persisted.Version.Should().Be(originalVersion);
+        persisted.ApplicationStatus.Should().Be(ApplicationStatus.Interested);
+        persisted.AppliedOn.Should().Be(originalAppliedOn);
+        persisted.StatusHistory.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ChangeStatusAsync_ToSameStatus_ReturnsUnchangedWithoutSaving()
+    {
+        await using var database = await SqliteTestDbContextFactory.CreateAsync();
+        var context = database.DbContext;
+
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id, status: ApplicationStatus.Applied,
+            appliedOn: TestTime.Today.AddDays(-1));
+        application.UpdatedAtUtc = TestTime.NowUtc.AddDays(-1);
+
+        var originalUpdateAt = application.UpdatedAtUtc;
+        var originalVersion = application.Version;
+
+        await context.SeedAsync(user, company, application);
+
+        var command =
+            JobApplicationCommands.ChangeStatusFor(application, ApplicationStatus.Applied, TestTime.Today.AddDays(-1));
+
+        await CreateService(context).ChangeStatusAsync(application.Id, command, user.Id);
+
+        var persisted = await context.JobApplications
+            .AsNoTracking()
+            .Include(a => a.StatusHistory)
+            .SingleAsync(a => a.Id == application.Id);
+
+        persisted.Version.Should().Be(originalVersion);
+        persisted.UpdatedAtUtc.Should().Be(originalUpdateAt);
+        persisted.StatusHistory.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task GetStatusHistoryAsync_ReturnsEntriesInChronologicalOrder()
+    {
+        await using var database = await SqliteTestDbContextFactory.CreateAsync();
+        var context = database.DbContext;
+
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+
+        await context.SeedAsync(user, company);
+
+        var service = CreateService(context);
+
+        var created = await service.CreateAsync(JobApplicationCommands.ValidCreate(company.Id), user.Id);
+
+        _time.Provider.Advance(TimeSpan.FromMinutes(1));
+
+        var applied = await service.ChangeStatusAsync(created.Id,
+            new ChangeJobApplicationStatusCommand(ApplicationStatus.Applied, created.Version, AppliedOn: null,
+                Note: null), user.Id);
+
+        _time.Provider.Advance(TimeSpan.FromMinutes(1));
+
+        await service.ChangeStatusAsync(created.Id,
+            new ChangeJobApplicationStatusCommand(ApplicationStatus.Interviewing, applied.Version, AppliedOn: null,
+                Note: null), user.Id);
+
+        var history = await service.GetStatusHistoryAsync(created.Id, user.Id);
+
+        history.Should().NotBeNull();
+        history.Select(h => h.ToStatus).Should().Equal(ApplicationStatus.Interested, ApplicationStatus.Applied,
+            ApplicationStatus.Interviewing);
+    }
 
     private static List<JobApplication> CreateApplications(
         string userId,
