@@ -24,11 +24,13 @@ public class JobApplicationEndpointTests
     [Theory]
     [InlineData("GET", "/api/v1/applications")]
     [InlineData("GET", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
+    [InlineData("GET", "/api/v1/applications/00000000-0000-0000-0000-000000000001/history")]
     [InlineData("POST", "/api/v1/applications")]
     [InlineData("PUT", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
     [InlineData("DELETE", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
     [InlineData("POST", "/api/v1/applications/00000000-0000-0000-0000-000000000001/archive")]
     [InlineData("POST", "/api/v1/applications/00000000-0000-0000-0000-000000000001/restore")]
+    [InlineData("POST", "/api/v1/applications/00000000-0000-0000-0000-000000000001/status")]
     public async Task JobApplicationEndpoints_WhenUnauthenticated_ReturnsUnauthorized(string method, string url)
     {
         await using var factory = await RolePathApiFactory.CreateAsync();
@@ -729,6 +731,7 @@ public class JobApplicationEndpointTests
 
         result.Should().NotBeNull();
         result.Status.Should().Be(ApplicationStatus.Applied);
+        result.Version.Should().NotBe(application.Version);
     }
 
     [Theory]
@@ -770,7 +773,7 @@ public class JobApplicationEndpointTests
 
         var user = TestUser.Create();
         var otherUser = TestUser.Create("other@example.com");
-        var otherUsersCompany = TestCompany.Create(user.Id);
+        var otherUsersCompany = TestCompany.Create(otherUser.Id);
         var otherUsersApplication =
             TestJobApplication.Create(otherUser.Id, otherUsersCompany.Id, status: ApplicationStatus.Interested);
 

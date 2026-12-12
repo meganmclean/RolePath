@@ -532,8 +532,7 @@ public class JobApplicationServiceTests
 
         var user = TestUser.Create();
         var company = TestCompany.Create(user.Id);
-        var application = TestJobApplication.Create(user.Id, company.Id, status: ApplicationStatus.Interested,
-            appliedOn: TestTime.Today.AddDays(-1));
+        var application = TestJobApplication.Create(user.Id, company.Id, status: ApplicationStatus.Interested);
 
         var originalVersion = application.Version;
 
@@ -612,7 +611,7 @@ public class JobApplicationServiceTests
         await context.SeedAsync(user, company, application);
 
         var command =
-            JobApplicationCommands.ChangeStatusFor(application, ApplicationStatus.Applied, 
+            JobApplicationCommands.ChangeStatusFor(application, ApplicationStatus.Applied,
                 TestTime.Today.AddDays(-1));
 
         await CreateService(context).ChangeStatusAsync(application.Id, command, user.Id);
