@@ -1,6 +1,6 @@
 ﻿# RolePath — Working Notes and Handover
 
-**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 10 Dec 2026 (3.1 complete; scope revised to spec v1.4).
+**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 12 Dec 2026 (3.4 complete).
 **Purpose:** decisions and working agreements from chat that aren't recorded elsewhere. Read with the roadmap and the two review docs.
 
 ---
@@ -20,7 +20,17 @@
 - **Milestones 1–2 complete.**
 - **3.1 complete:** 3.1a (PRs #28–#30) captures and carries the zone; 3.1b (merged 10 Dec 2026) adds `UserClock` in both hosts and uses it for the `AppliedOn` rule.
 - **Scope revised (10 Dec 2026)** to fit about 40 focused hours: spec v1.4, roadmap decisions S1–S11. Plan about 35.5 h, buffer about 4.5 h.
-- **Next step:** 3.2 transition table.
+- **3.2 complete** (PR #32): transition table and `JobApplicationDateRules` in `Domain/Rules`.
+- **3.3 complete** (PR #33): status command with `AppliedOn`, its validator, shared `NotInTheFuture` rule, computed `AllowedNextStatuses`, `StatusHistoryEntryResponse`; Reopen removed.
+- **3.4 complete** (PR #34): status change and history in the service and API; `TimeProvider` injected into both services.
+- **Next step:** 3.5 workflow tests.
+
+### 3.4 decisions (11–12 Dec 2026)
+
+- **Exception base class follows the client's recovery path**, not whether it "is a rule": `InvalidStatusTransitionException` is a `ConflictException` (409; the request is fine but clashes with stored state). Concrete exceptions own their code; their constructors take only what varies (`from`, `to`).
+- **`invalid_status_transition` Web message has no reload prompt;** the details page refetches instead (3.6).
+- **`TestTime`** (Integration.Tests/Infrastructure): static fixed `Now`/`NowUtc`/`Today`, instance `Provider`/`Clock`; composed as a field (`private readonly TestTime _time = new();`) with a one-line `CreateService` per test class, not a base class. Timestamp assertions are exact (`.Be(TestTime.NowUtc)`).
+- **No Swagger UI** (built-in `AddOpenApi` only) and no manual token route: the API only accepts Web-signed delegated tokens. End-to-end checks are API tests through `RolePathApiFactory`, not manual calls.
 
 ## 3. Decisions made in chat
 
@@ -30,6 +40,12 @@
 - **Test-only JSON options mirror the API** (`TestJsonOptions` in `Tests.Shared`, `allowIntegerValues: false`). The API's `ConfigureHttpJsonOptions` has a comment pointing to it; change both together.
 - **Unit wire-format tests** in `JobApplicationApiClientTests` use literal JSON (`HttpResponses.RawJson`) on purpose. Don't convert them to `Json<T>`.
 - **Test renames** (`Subject_Condition_Result`, no "Should") apply going forward; rename an existing class when editing it substantially. Don't retrofit otherwise. Validator results are `Passes`/`Fails`; boundary theories with `expectedValid` are named for the limit (`JobUrl_AtMaximumLength_PassesUpTo2048`).
+
+### 3.3 decisions (11 Dec 2026)
+
+- **`AllowedNextStatuses` is a computed property on the response** (`=> ApplicationStatusTransitions.AllowedNext(Status)` in the record body), not an `init` property filled after loading. One line covers every response (list, details, create, update, status change); Mapperly and the projections don't change; the JSON still carries `allowedNextStatuses`. Trade-off: Web ignores the JSON value on deserialisation and recomputes it from `Status` with the same Domain table, identical while both hosts are deployed from the same code. The board card (4.1) uses the same one-liner.
+- **Shared date rule:** `DateValidationRules.NotInTheFuture(clock)` (Application/Common/Validation) is the one place for "not later than the user's today" (lambda + `{PropertyName}` message); the details and status-change validators both use it.
+- **Reopen removed (S1):** `ReopenApplicationCommand` and `ReopenAsync` deleted.
 
 ### 3.1 time zone decisions (9 Dec 2026)
 
@@ -64,6 +80,9 @@
 - **Compare with computed expectations, not machine-specific numbers** (`HaveCount(TimeZoneOptions.All.Count)`); OS zone lists differ between Windows and Linux. Don't use `UTC`/`Etc/UTC` in tests or config: `Etc/UTC` doesn't resolve on Windows.
 - **`Arg.Any` means "not this test's concern".** Use exact values in the test that *is* about an argument, so dropping it is caught.
 - **Shared test setup:** xUnit creates a new class instance per test, so substitutes as instance fields plus small helpers (`CreateFactoryFor(params Claim[])` → `CreateFactory(identity)`) are safe and remove per-test boilerplate.
+- **A test whose arrange matches the baseline builder adds nothing.** `ValidChangeStatus()` already has `AppliedOn`/`Note` null, so "when null, passes" tests only repeat `Command_WhenValid_Passes` (3.3). Boundary theories need only the limit and limit + 1.
+- **Relative dates come from the clock under test** (`_clock.Today.AddDays(1)`), not a separate static field or the real clock.
+- **Race scenarios must build the service on the context they're given** (`CreateService` method group or `ctx => CreateService(ctx)`); `_ => CreateService(context)` skips the interceptor, and `ActAsync`'s `HasRun` check fails.
 - **Named arguments for bare literals** (`GenerateToken(userId, timeZoneId: null)`).
 - **bUnit / MudBlazor:**
   - Copy the component's `T` exactly from the markup for `Field<TComponent, TValue>` (`decimal?` ≠ `decimal`; enums here aren't nullable).
@@ -76,9 +95,12 @@
 
 ## 5. Workflow
 
-- One branch per roadmap step, created from the latest `main`. PRs are squash-merged, so never reuse a merged branch (its old commits reappear in the next PR).
+- One branch per roadmap step, created from the latest `main` (`git switch main && git pull` first). PRs are squash-merged, so never reuse or branch from a merged branch: its old commits reappear in the next PR (3.3 was cut from the 3.2 branch; it only merged cleanly because nothing had changed since the squash).
 - Run `git status` before pushing: untracked files (a new `.csproj`, a moved file) broke clean builds twice.
 - Mention production changes, and unrelated tidy-ups, in the PR description when they ride along in a test PR.
 - After each merged step, update the roadmap status.
 - **Migrations:** only migrations that exist solely on your branch may be removed and regenerated; merged ones are fixed forward with a new migration. Check with `git diff --name-status origin/main -- '*Migrations*'` (only `A` lines are yours) before and after. Rename a property *before* its migration is applied anywhere; regenerate generated files, never edit them. A mixed local database ("duplicate column") is fixed by deleting the dev database.
+- **Test classes are named `<ClassUnderTest>Tests`.** Besides consistency, a test class with the same name as the class it tests hides it (`JobApplicationDateRules.RequiresAppliedOn` resolved to the test class in 3.2).
+- **Check what a copied template can't:** compare a copied endpoint's route with the spec's endpoint table (3.4 mapped `POST {id}` instead of `{id}/status`); check both sides of a comparison come from different sources (`fromStatus == application.ApplicationStatus` was always true).
 - **Run your IDE's reformat before committing** (`if (` spacing came up three times in 3.1a).
+- **No trailing comma after the last entry** of collection, dictionary and object initialisers (style choice, 11 Dec 2026). Reviews don't flag it.
