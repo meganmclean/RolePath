@@ -134,21 +134,21 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 **3.1 User time zone and clock ✅ Complete**
 3.1a (PRs #28–#30): zone captured at registration, editable on the Profile page, `zoneinfo` on the cookie and in the delegated token. 3.1b (merged 10 Dec 2026): `UserClock` with a zone source per host, `AppliedOn` rule uses the clock, end-to-end API test. Decisions D1–D3 are in the working notes.
 
-- Still deferred from 3.1: `DateTime.UtcNow` → `TimeProvider` in services (do it in 3.4); the two `.ToLocalTime()` calls in `JobApplicationDetails.razor` (do them in 3.6).
+- Still deferred from 3.1: ~~`DateTime.UtcNow` → `TimeProvider` in services~~ (done in 3.4); the two `.ToLocalTime()` calls in `JobApplicationDetails.razor` (do them in 3.6).
 
-**3.2 Transition table — 1 h**
+**3.2 Transition table — 1 h ✅ Complete** (PR #32, 11 Dec 2026): `ApplicationStatusTransitions` (`AllowedNext`, `CanTransition`, `IsTerminal`) in `Domain/Rules`; `JobApplicationDateRules` moved there too; truth-table, terminal, order, unknown-status and `RequiresAppliedOn` tests.
 
 - **Goal:** §5.2 in Domain as the single source of truth: `CanTransition(from, to)`, `IsTerminal(status)`, `AllowedNext(status)`. Terminal → Applied/Interviewing are ordinary entries (S1).
 - **Files:** C `Domain/Rules/ApplicationStatusTransitions` (static, pure), C `UnitTests/Domain/ApplicationStatusTransitionsTests`.
 - **Watch out:** One `[Theory]` truth table over all 7×7 pairs, generated from an explicit expected table (not from the code under test). Same status is not a transition (handled as a no-op in the service).
 
-**3.3 Command and responses — 1.5 h**
+**3.3 Command and responses — 1.5 h ✅ Complete** (PR #33, 11 Dec 2026): `AppliedOn` on the status command, `ChangeJobApplicationStatusCommandValidator`, shared `DateValidationRules.NotInTheFuture`, computed `AllowedNextStatuses`, `StatusHistoryEntryResponse`; Reopen command and `ReopenAsync` removed; validator tests.
 
 - **Goal:** `ChangeJobApplicationStatusCommand(Status, Version, Note?, AppliedOn?)` + validator (`IsInEnum`, note ≤ 1,000, `AppliedOn ≤ clock.Today`); `StatusHistoryEntryResponse`; `AllowedNextStatuses` on `JobApplicationResponse`.
-- **Files:** T command record, C `ChangeJobApplicationStatusCommandValidator`, C `Responses/StatusHistoryEntryResponse`, T `JobApplicationResponse`, T `JobApplicationMapper`.
-- **Watch out:** Mapperly can't project `AllowedNextStatuses` in SQL; set it in memory after materialising (one place, so the list, details and status responses agree). Use `LessThanOrEqualTo(_ => clock.Today)`.
+- **Files:** T command record (+ `AppliedOn`), D `ReopenApplicationCommand` and `ReopenAsync` (S1), C `Common/Validation/DateValidationRules` (`NotInTheFuture(clock)`, also used by the details validator), C `ChangeJobApplicationStatusCommandValidator`, C `Responses/StatusHistoryEntryResponse`, T `JobApplicationResponse`, T `Tests.Shared` `JobApplicationCommands.ValidChangeStatus()`.
+- **Watch out:** `AllowedNextStatuses` is a computed property on the response record (`=> ApplicationStatusTransitions.AllowedNext(Status)`; decided 11 Dec 2026, working notes), so no mapper or projection change. No transition check in the validator: that needs the stored status (service, 3.4).
 
-**3.4 Service and endpoints — 2.5 h**
+**3.4 Service and endpoints — 2.5 h ✅ Complete** (PR #34, 12 Dec 2026): `ChangeStatusAsync` (shared `EnsureVersion`, no-op, transition check, `AppliedOn` default, v7 history id, one save), `GetStatusHistoryAsync` (null when not owned), `POST {id}/status`, `GET {id}/history`, `InvalidStatusTransitionException` + Web message; `TimeProvider` in both services; `TestTime` helper in integration tests; template `.http` file removed.
 
 - **Goal:** `ChangeStatusAsync`: load owned application → version check → same-status no-op → `CanTransition` → default `AppliedOn` (S2) → update status, `UpdatedAtUtc`, `Version` → add one history row → one `SaveChangesAsync`. `GetStatusHistoryAsync` (owned parent, chronological). Endpoints `POST {id}/status` and `GET {id}/history`.
 - **Files:** C `InvalidStatusTransitionException`, T `ApiErrorCodes`, T `GlobalExceptionHandler` (if needed), T `IJobApplicationService`/`JobApplicationService`, T `JobApplicationEndpoints`.
@@ -163,7 +163,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 
 - **Goal:** Client methods; a status menu driven by `AllowedNextStatuses` (hidden when archived, S3); a reusable `ChangeStatusDialog` (target status, optional note; reused by the board for terminal moves); `StatusTimeline` (MudTimeline) in the user's local time.
 - **Files:** T `IJobApplicationApiClient`/`JobApplicationApiClient`, C `Components/JobApplications/ChangeStatusDialog.razor(.cs)`, C `Components/JobApplications/StatusTimeline.razor(.cs)`, C a local-time display helper using the user's zone, T `JobApplicationDetails.razor(.cs)`.
-- **Watch out:** Replace the whole response after success so the new `Version` is used next. A 409 conflict shows the reload message. Everything through `ApiCallRunner`. Null `FromStatus` shows "Created". Notes as text, never `MarkupString`. Extract `ChooseActionAsync` to test `Infrastructure/` (second menu user).
+- **Watch out:** Replace the whole response after success so the new `Version` is used next. A 409 `concurrency_conflict` shows the reload message; a 409 `invalid_status_transition` refetches the application so the menu corrects itself (its `ApiErrorMessages` text has no reload prompt, decided 11 Dec 2026). Everything through `ApiCallRunner`. Null `FromStatus` shows "Created". Notes as text, never `MarkupString`. Extract `ChooseActionAsync` to test `Infrastructure/` (second menu user).
 - **Tests (bUnit, 2–3):** status change success refreshes status and timeline; conflict message shown.
 
 ### Milestone 4 — Kanban board (about 6 h)
@@ -172,7 +172,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 
 - **Goal:** `GET /applications/board` → `IReadOnlyList<BoardCardResponse>` (id, company name, job title, status, relevant date (G14), version, allowed next statuses) for non-archived applications.
 - **Files:** C `Responses/BoardCardResponse`, T service and endpoints.
-- **Watch out:** One projected query, no `Include`; set `AllowedNextStatuses` in memory. Archived excluded server-side.
+- **Watch out:** One projected query, no `Include`; `AllowedNextStatuses` as a computed property, as on `JobApplicationResponse`. Archived excluded server-side.
 - **Tests:** integration: archived excluded, user-scoped.
 
 **4.2 Board page — 3.5 h**
