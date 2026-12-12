@@ -59,6 +59,19 @@ public static class JobApplicationEndpoints
             .WithName("GetJobApplicationById")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        applications.MapGet("{id:guid}/history", async Task<Ok<IReadOnlyList<StatusHistoryEntryResponse>>> (Guid id, IJobApplicationService service,
+                ClaimsPrincipal user, CancellationToken ct) =>
+        {
+            var history = await service.GetStatusHistoryAsync(id, user.GetUserId(), ct);
+            
+            if (history is null)
+                throw new JobApplicationNotFoundException();
+            
+            return TypedResults.Ok(history);
+        })
+        .WithName("GetJobApplicationStatusHistory")
+        .ProducesProblem(StatusCodes.Status404NotFound);
+        
         applications.MapPost("",
                 async Task<CreatedAtRoute<JobApplicationResponse>> (CreateJobApplicationCommand command,
                     IJobApplicationService service, ClaimsPrincipal user, CancellationToken ct) =>
@@ -98,6 +111,19 @@ public static class JobApplicationEndpoints
             .WithName("DeleteJobApplication")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        applications.MapPost("{id:guid}", async (Guid id, ChangeJobApplicationStatusCommand command,
+                IJobApplicationService service, ClaimsPrincipal user, CancellationToken ct) =>
+            {
+                var response = await service.ChangeStatusAsync(id, command, user.GetUserId(), ct);
+                
+                return TypedResults.Ok(response);
+            })
+            .WithName("ChangeJobApplicationStatus")
+            .AddEndpointFilter<ValidationFilter<ChangeJobApplicationStatusCommand>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        
         applications.MapPost("{id:guid}/archive",
                 async Task<Ok<JobApplicationResponse>> (Guid id, IJobApplicationService service, ClaimsPrincipal user,
                     CancellationToken ct) =>

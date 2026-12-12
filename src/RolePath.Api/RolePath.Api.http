@@ -1,6 +1,0 @@
-@RolePath.Api_HostAddress = http://localhost:5023
-
-GET {{RolePath.Api_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
