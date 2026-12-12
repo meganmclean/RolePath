@@ -3,13 +3,15 @@ using RolePath.Application.Common.Pagination;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Queries;
 using RolePath.Application.JobApplications.Responses;
-using RolePath.Web.Routing;
 
 namespace RolePath.Web.ApiClients.JobApplications;
 
 public class JobApplicationApiClient : ApiClientBase, IJobApplicationApiClient
 {
     private const string ApplicationsRoute = "api/v1/applications";
+
+    private static string ItemRoute(Guid id) => $"{ApplicationsRoute}/{id}";
+    private static string ActionRoute(Guid id, string action) => $"{ApplicationsRoute}/{id}/{action}";
 
     public JobApplicationApiClient(HttpClient httpClient, AuthenticatedApiRequestFactory requestFactory) : base(
         httpClient, requestFactory)
@@ -25,51 +27,49 @@ public class JobApplicationApiClient : ApiClientBase, IJobApplicationApiClient
 
     public async Task<JobApplicationResponse> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
-        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Get, $"{ApplicationsRoute}/{id}", ct: ct);
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Get, ItemRoute(id), ct: ct);
     }
 
     public async Task<JobApplicationResponse> CreateAsync(CreateJobApplicationCommand command,
         CancellationToken ct = default)
     {
-        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, $"{ApplicationsRoute}", command, ct);
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, ApplicationsRoute, command, ct);
     }
 
     public async Task<JobApplicationResponse> UpdateAsync(Guid id, UpdateJobApplicationCommand command,
         CancellationToken ct = default)
     {
-        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Put, $"{ApplicationsRoute}/{id}", command,
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Put, ItemRoute(id), command,
             ct);
     }
 
     public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {
-        await SendNoContentAsync(HttpMethod.Delete, $"{ApplicationsRoute}/{id}", ct: ct);
+        await SendNoContentAsync(HttpMethod.Delete, ItemRoute(id), ct: ct);
     }
 
     public async Task<JobApplicationResponse> ArchiveAsync(Guid id, CancellationToken ct = default)
     {
-        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, $"{ApplicationsRoute}/{id}/archive",
-            ct: ct);
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, ActionRoute(id, "archive"), ct: ct);
     }
 
     public async Task<JobApplicationResponse> RestoreAsync(Guid id, CancellationToken ct = default)
     {
-        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, $"{ApplicationsRoute}/{id}/restore",
-            ct: ct);
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, ActionRoute(id, "restore"), ct: ct);
     }
 
     public async Task<JobApplicationResponse> ChangeStatusAsync(Guid id, ChangeJobApplicationStatusCommand command,
         CancellationToken ct = default)
     {
-        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, $"{ApplicationsRoute}/{id}/status",
-            command, ct);
+        return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Post, ActionRoute(id, "status"), command,
+            ct);
     }
 
     public async Task<IReadOnlyList<StatusHistoryEntryResponse>> GetStatusHistoryAsync(Guid id,
         CancellationToken ct = default)
     {
         return await SendForJsonAsync<IReadOnlyList<StatusHistoryEntryResponse>>(HttpMethod.Get,
-            $"{ApplicationsRoute}/{id}/history", ct: ct);
+            ActionRoute(id, "history"), ct: ct);
     }
 
     private static string BuildQueryUrl(JobApplicationQuery query)
