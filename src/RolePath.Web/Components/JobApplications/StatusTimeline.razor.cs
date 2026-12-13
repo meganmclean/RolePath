@@ -23,13 +23,13 @@ public partial class StatusTimeline : ComponentBase
     public Guid Version { get; set; }
 
     [Inject]
-    public IJobApplicationApiClient ApiClient { get; set; } = default!;
+    private IJobApplicationApiClient ApiClient { get; set; } = default!;
 
     [Inject]
-    public IApiCallRunner ApiCallRunner { get; set; } = default!;
+    private IApiCallRunner ApiCallRunner { get; set; } = default!;
 
     [Inject]
-    public IUserClock Clock { get; set; } = default!;
+    private IUserClock Clock { get; set; } = default!;
 
     protected override async Task OnParametersSetAsync()
     {
