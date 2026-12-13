@@ -6,15 +6,14 @@ namespace RolePath.Web.Formatting;
 public static class ApplicationStatusDisplay
 {
     public static Color GetStatusColour(ApplicationStatus status) =>
-        status.ToString() switch
+        status switch
         {
-            "Interested" => Color.Default,
-            "Applied" => Color.Info,
-            "Interviewing" => Color.Primary,
-            "Offered" => Color.Success,
-            "Accepted" => Color.Success,
-            "Rejected" => Color.Error,
-            "Withdrawn" => Color.Warning,
+            ApplicationStatus.Interested => Color.Default,
+            ApplicationStatus.Applied => Color.Info,
+            ApplicationStatus.Interviewing => Color.Warning,
+            ApplicationStatus.Offered => Color.Success,
+            ApplicationStatus.Accepted => Color.Success,
+            ApplicationStatus.Rejected => Color.Error,
             _ => Color.Default
         };
 }
