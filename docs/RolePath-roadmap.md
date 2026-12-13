@@ -165,6 +165,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Files:** T `IJobApplicationApiClient`/`JobApplicationApiClient`, C `Components/JobApplications/ChangeStatusDialog.razor(.cs)`, C `Components/JobApplications/StatusTimeline.razor(.cs)`, C a local-time display helper using the user's zone, T `JobApplicationDetails.razor(.cs)`.
 - **Watch out:** Replace the whole response after success so the new `Version` is used next. A 409 `concurrency_conflict` shows the reload message; a 409 `invalid_status_transition` refetches the application so the menu corrects itself (its `ApiErrorMessages` text has no reload prompt, decided 11 Dec 2026). Everything through `ApiCallRunner`. Null `FromStatus` shows "Created". Notes as text, never `MarkupString`. Extract `ChooseActionAsync` to test `Infrastructure/` (second menu user).
 - **Decided (12 Dec 2026, working notes D1–D2):** `ChangeStatusDialog` is an input dialog returning `ChangeStatusDialogResult(Note, AppliedOn)`; the page (and later the board) calls the API. It shows an "Applied on" picker only when the target requires a date and none is stored.
+- **Decided (13 Dec 2026, D3):** `StatusTimeline` loads its own history, keyed on `ApplicationId` and `Version` (reloads when the version changes); the page has no history code.
 - **Optional (else 7.1):** "Applied on" field in `AddEditJobApplicationDialog` so a stored date can be corrected.
 - **Tests (bUnit, 2–3):** status change success refreshes status and timeline; conflict message shown.
 
@@ -207,7 +208,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 
 - **Goal:** `IInterviewsApiClient`, `IFollowUpsApiClient`; interview and follow-up sections on the details page with add/edit dialogs, delete confirmation, complete/reopen.
 - **Files:** C both clients, C `Components/Interviews/InterviewList` + `AddEditInterviewDialog`, C `Components/FollowUps/FollowUpList` + `AddEditFollowUpDialog`, T `JobApplicationDetails`, T Web DI.
-- **Watch out:** Convert local date+time ↔ UTC with the user's zone in Web (one helper). Reuse `FormDialogBase` and the server error mapping. Location rendered as a link only if absolute http/https.
+- **Watch out:** Each section loads its own data from the application id (pattern from 3.6 D3); the page only lays them out. Convert local date+time ↔ UTC with the user's zone in Web (one helper). Reuse `FormDialogBase` and the server error mapping. Location rendered as a link only if absolute http/https.
 - **Tests (bUnit, 1):** follow-up completion feedback.
 
 **5.4 Follow-ups page — 2.5 h**
