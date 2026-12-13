@@ -1,0 +1,56 @@
+﻿@using RolePath.Web.Formatting
+
+<MudPaper Outlined="true" Class="pa-5">
+    <MudText Typo="Typo.h6" Class="mb-4">
+        Status history
+    </MudText>
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+            @_error
+            <MudButton Variant="Variant.Text"
+                       Color="Color.Error"
+                       Size="Size.Small"
+                       OnClick="LoadAsync">
+                Try again
+            </MudButton>
+        </MudAlert>
+    }
+    else if (_history is null)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary"/>
+    }
+    else if (_history.Count == 0)
+    {
+        <MudText Color="Color.Secondary">
+            No status changes yet.
+        </MudText>
+    }
+    else
+    {
+        <MudTimeline TimelineOrientation="TimelineOrientation.Vertical"
+                     TimelinePosition="TimelinePosition.Start">
+            @foreach (var entry in _history)
+            {
+                <MudTimelineItem Color="@ApplicationStatusDisplay.GetStatusColour(entry.ToStatus)"
+                                 Size="Size.Small">
+                    <ItemContent>
+                        <MudText Typo="Typo.subtitle2">
+                            @Describe(entry)
+                        </MudText>
+
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            @FormatTime(entry.ChangedAtUtc)
+                        </MudText>
+
+                        @if (!string.IsNullOrWhiteSpace(entry.Note))
+                        {
+                            <MudText Typo="Typo.body2" Class="mt-1" Style="white-space: pre-wrap;">@entry.Note</MudText>
+                        }
+                    </ItemContent>
+                </MudTimelineItem>
+            }
+        </MudTimeline>
+    }
+</MudPaper>

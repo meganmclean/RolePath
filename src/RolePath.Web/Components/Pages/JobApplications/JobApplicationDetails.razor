@@ -1,6 +1,7 @@
 ﻿@attribute [Route(AppRoutes.ApplicationDetails)]
 
 @using System.Globalization
+@using RolePath.Web.Components.JobApplications
 @using RolePath.Web.Enums
 @using RolePath.Web.Formatting
 @using RolePath.Web.Routing
@@ -59,7 +60,7 @@
                             @Humanise(Application.Status)
                         </MudChip>
 
-                        @if (!Application.IsArchived && Application.AllowedNextStatuses.Any())
+                        @if (!Application.IsArchived && Application.AllowedNextStatuses.Count > 0)
                         {
                             <MudMenu Label="Change status"
                                      Variant="Variant.Outlined"
@@ -216,41 +217,46 @@
                 </MudItem>
 
                 <MudItem xs="12" md="4">
-                    <MudPaper Outlined="true" Class="pa-5">
-                        <MudText Typo="Typo.h6" Class="mb-4">
-                            Application information
-                        </MudText>
-                        <MudStack Spacing="3">
-                            <div>
-                                <MudText Typo="Typo.caption"
-                                         Color="Color.Secondary">
-                                    Created
-                                </MudText>
-                                <MudText>
-                                    @(Clock.ToUserTime(Application!.CreatedAtUtc).ToString("dd MMM yyyy", CultureInfo.InvariantCulture))
-                                </MudText>
-                            </div>
+                    <MudStack Spacing="3">
+                        <MudPaper Outlined="true" Class="pa-5">
+                            <MudText Typo="Typo.h6" Class="mb-4">
+                                Application information
+                            </MudText>
+                            <MudStack Spacing="3">
+                                <div>
+                                    <MudText Typo="Typo.caption"
+                                             Color="Color.Secondary">
+                                        Created
+                                    </MudText>
+                                    <MudText>
+                                        @(Clock.ToUserTime(Application!.CreatedAtUtc).ToString("dd MMM yyyy", CultureInfo.InvariantCulture))
+                                    </MudText>
+                                </div>
 
-                            <div>
-                                <MudText Typo="Typo.caption"
-                                         Color="Color.Secondary">
-                                    Last updated
-                                </MudText>
-                                <MudText>
-                                    @(Clock.ToUserTime(Application!.UpdatedAtUtc).ToString("dd MMM yyyy", CultureInfo.InvariantCulture))
-                                </MudText>
-                            </div>
+                                <div>
+                                    <MudText Typo="Typo.caption"
+                                             Color="Color.Secondary">
+                                        Last updated
+                                    </MudText>
+                                    <MudText>
+                                        @(Clock.ToUserTime(Application!.UpdatedAtUtc).ToString("dd MMM yyyy", CultureInfo.InvariantCulture))
+                                    </MudText>
+                                </div>
 
-                            @if (Application!.IsArchived)
-                            {
-                                <MudChip T="string"
-                                         Color="Color.Warning"
-                                         Size="Size.Small">
-                                    Archived
-                                </MudChip>
-                            }
-                        </MudStack>
-                    </MudPaper>
+                                @if (Application!.IsArchived)
+                                {
+                                    <MudChip T="string"
+                                             Color="Color.Warning"
+                                             Size="Size.Small">
+                                        Archived
+                                    </MudChip>
+                                }
+                            </MudStack>
+                        </MudPaper>
+                        
+                        <StatusTimeline ApplicationId="Application!.Id" Version="Application.Version" />
+                        
+                    </MudStack>
                 </MudItem>
             </MudGrid>
             break;
