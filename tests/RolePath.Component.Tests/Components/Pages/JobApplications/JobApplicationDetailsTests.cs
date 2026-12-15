@@ -308,7 +308,7 @@ public class JobApplicationDetailsTests
         });
 
         context.Services.GetRequiredService<ISnackbar>().ShownSnackbars.Should().ContainSingle(s =>
-            s.Message == "Application status updated successfully" && s.Severity == Severity.Success);
+            s.Message == "Application status updated" && s.Severity == Severity.Success);
 
         var today = context.Clock.Today;
         
