@@ -6,7 +6,7 @@ using MudBlazor;
 
 namespace RolePath.Component.Tests.Infrastructure;
 
-public static class MenuTestExtensions
+internal static class MenuTestExtensions
 {
     /// <summary>
     /// Opens the menu whose button has the given aria-label and clicks the item whose text contains
@@ -20,6 +20,10 @@ public static class MenuTestExtensions
         await menuItem.ClickAsync();
     }
 
+    /// <summary>
+    /// Opens the menu and returns the item without clicking it. Use when the item's handler awaits a dialog:
+    /// click without awaiting, answer the dialog, then await the click.
+    /// </summary>
     public static async Task<IElement> OpenMenuItemAsync<TComponent>(this IRenderedComponent<TComponent> component,
         IRenderedComponent<MudPopoverProvider> popoverProvider, string menuLabel, string item)
         where TComponent : IComponent
