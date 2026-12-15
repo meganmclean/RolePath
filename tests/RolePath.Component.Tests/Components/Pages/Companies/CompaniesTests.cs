@@ -228,7 +228,7 @@ public class CompaniesTests
             _ => Task.FromResult<IReadOnlyList<CompanyResponse>>([updated]));
 
         var popoverProvider = context.Render<MudPopoverProvider>();
-        var dialogProvider = context.Render<MudDialogProvider>();
+        var dialogProvider = context.RenderDialogProvider();
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 
@@ -292,7 +292,7 @@ public class CompaniesTests
             .Returns(Task.CompletedTask);
 
         var popoverProvider = context.Render<MudPopoverProvider>();
-        var dialogProvider = context.Render<MudDialogProvider>();
+        var dialogProvider = context.RenderDialogProvider();
 
         var page = context.Render<Web.Components.Pages.Companies.Companies>();
 

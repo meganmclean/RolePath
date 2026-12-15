@@ -1,6 +1,7 @@
 ﻿@attribute [Route(AppRoutes.ApplicationDetails)]
 
 @using System.Globalization
+@using RolePath.Web.Components.JobApplications
 @using RolePath.Web.Enums
 @using RolePath.Web.Formatting
 @using RolePath.Web.Routing
@@ -24,8 +25,9 @@
                       Variant="Variant.Outlined"
                       Class="mb-4">
                 @ErrorMessage
-                
-                <MudButton OnClick="ReloadFromErrorStateAsync" Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small">
+
+                <MudButton OnClick="ReloadFromErrorStateAsync" Variant="Variant.Outlined" Color="Color.Error"
+                           Size="Size.Small">
                     Try again
                 </MudButton>
             </MudAlert>
@@ -47,15 +49,37 @@
                     <MudStack Row="true"
                               AlignItems="AlignItems.Center"
                               Spacing="2">
+
                         <MudText Color="Color.Secondary">
                             @Application!.CompanyName
                         </MudText>
 
                         <MudChip T="string"
                                  Size="Size.Small"
-                                 Color="ApplicationStatusDisplay.GetStatusColour(Application!.Status)" Style="margin-bottom: 6px;">
-                            @Application.Status
+                                 Color="ApplicationStatusDisplay.GetStatusColour(Application!.Status)">
+                            @Humanise(Application.Status)
                         </MudChip>
+
+                        @if (!Application.IsArchived && Application.AllowedNextStatuses.Count > 0)
+                        {
+                            <MudMenu Label="Change status"
+                                     Variant="Variant.Outlined"
+                                     Color="Color.Primary"
+                                     Size="Size.Small"
+                                     EndIcon="@Icons.Material.Filled.ArrowDropDown"
+                                     Disabled="_isChangingStatus"
+                                     Dense="true"
+                                     AriaLabel="Change status">
+
+                                @foreach (var status in Application.AllowedNextStatuses)
+                                {
+                                    <MudMenuItem OnClick="@(() => ChangeStatusAsync(status))">
+                                        @Humanise(status)
+                                    </MudMenuItem>
+                                }
+
+                            </MudMenu>
+                        }
                     </MudStack>
                 </MudStack>
 
@@ -83,7 +107,7 @@
                 </MudStack>
 
             </MudStack>
-            
+
             <MudPaper Outlined="true" Class="pa-4 mb-4">
                 <MudGrid Spacing="3">
                     <MudItem xs="12" sm="4">
@@ -194,41 +218,44 @@
                 </MudItem>
 
                 <MudItem xs="12" md="4">
-                    <MudPaper Outlined="true" Class="pa-5">
-                        <MudText Typo="Typo.h6" Class="mb-4">
-                            Application information
-                        </MudText>
-                        <MudStack Spacing="3">
-                            <div>
-                                <MudText Typo="Typo.caption"
-                                         Color="Color.Secondary">
-                                    Created
-                                </MudText>
-                                <MudText>
-                                    @Application!.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
-                                </MudText>
-                            </div>
+                    <MudStack Spacing="3">
+                        <MudPaper Outlined="true" Class="pa-5">
+                            <MudText Typo="Typo.h6" Class="mb-4">
+                                Application information
+                            </MudText>
+                            <MudStack Spacing="3">
+                                <div>
+                                    <MudText Typo="Typo.caption"
+                                             Color="Color.Secondary">
+                                        Created
+                                    </MudText>
+                                    <MudText>
+                                        @(Clock.ToUserTime(Application!.CreatedAtUtc).ToString("dd MMM yyyy", CultureInfo.InvariantCulture))
+                                    </MudText>
+                                </div>
 
-                            <div>
-                                <MudText Typo="Typo.caption"
-                                         Color="Color.Secondary">
-                                    Last updated
-                                </MudText>
-                                <MudText>
-                                    @Application!.UpdatedAtUtc.ToLocalTime().ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
-                                </MudText>
-                            </div>
+                                <div>
+                                    <MudText Typo="Typo.caption"
+                                             Color="Color.Secondary">
+                                        Last updated
+                                    </MudText>
+                                    <MudText>
+                                        @(Clock.ToUserTime(Application!.UpdatedAtUtc).ToString("dd MMM yyyy", CultureInfo.InvariantCulture))
+                                    </MudText>
+                                </div>
 
-                            @if (Application!.IsArchived)
-                            {
-                                <MudChip T="string"
-                                         Color="Color.Warning"
-                                         Size="Size.Small">
-                                    Archived
-                                </MudChip>
-                            }
-                        </MudStack>
-                    </MudPaper>
+                                @if (Application!.IsArchived)
+                                {
+                                    <MudChip T="string"
+                                             Color="Color.Warning"
+                                             Size="Size.Small">
+                                        Archived
+                                    </MudChip>
+                                }
+                            </MudStack>
+                        </MudPaper>
+                        <StatusTimeline ApplicationId="Application!.Id" Version="Application.Version"/>
+                    </MudStack>
                 </MudItem>
             </MudGrid>
             break;

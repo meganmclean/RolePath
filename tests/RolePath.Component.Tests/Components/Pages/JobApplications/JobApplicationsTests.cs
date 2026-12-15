@@ -204,7 +204,7 @@ public class JobApplicationsTests
             .Returns(Task.CompletedTask);
 
         var popoverProvider = context.Render<MudPopoverProvider>();
-        var dialogProvider = context.Render<MudDialogProvider>();
+        var dialogProvider = context.RenderDialogProvider();
 
         var page = context.Render<Web.Components.Pages.JobApplications.JobApplications>();
 

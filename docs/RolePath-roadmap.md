@@ -154,7 +154,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Files:** C `InvalidStatusTransitionException`, T `ApiErrorCodes`, T `GlobalExceptionHandler` (if needed), T `IJobApplicationService`/`JobApplicationService`, T `JobApplicationEndpoints`.
 - **Watch out:** Extract the existing version-check + `DbUpdateConcurrencyException` handling into one private helper shared with Update/Archive/Restore. One `TimeProvider` timestamp for `UpdatedAtUtc` and `ChangedAtUtc`. v7 Guid for history ids. The no-op path must not save. History for a non-owned parent → 404, not an empty list. Declare `.ProducesProblem(409)`.
 
-**3.5 Workflow tests — 1.5 h**
+**3.5 Workflow tests — 1.5 h ✅ Complete** (PR #35, 12 Dec 2026): `ChangeStatusFor` builder; 7 integration tests (persistence and one history row, `AppliedOn` supplied/stored/today and Withdrawn, invalid/stale/no-op unchanged, history order); API: 200 with new version, distinct 409 codes, history cross-user 404, unauthenticated rows.
 
 - **Integration:** status, exactly one history row and a new version persisted; `AppliedOn` defaulted only when missing; invalid transition and stale version leave the row unchanged; no-op saves nothing; history order.
 - **API:** 200 on a valid change; the two 409 codes are distinct; history cross-user 404.
@@ -164,6 +164,9 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Goal:** Client methods; a status menu driven by `AllowedNextStatuses` (hidden when archived, S3); a reusable `ChangeStatusDialog` (target status, optional note; reused by the board for terminal moves); `StatusTimeline` (MudTimeline) in the user's local time.
 - **Files:** T `IJobApplicationApiClient`/`JobApplicationApiClient`, C `Components/JobApplications/ChangeStatusDialog.razor(.cs)`, C `Components/JobApplications/StatusTimeline.razor(.cs)`, C a local-time display helper using the user's zone, T `JobApplicationDetails.razor(.cs)`.
 - **Watch out:** Replace the whole response after success so the new `Version` is used next. A 409 `concurrency_conflict` shows the reload message; a 409 `invalid_status_transition` refetches the application so the menu corrects itself (its `ApiErrorMessages` text has no reload prompt, decided 11 Dec 2026). Everything through `ApiCallRunner`. Null `FromStatus` shows "Created". Notes as text, never `MarkupString`. Extract `ChooseActionAsync` to test `Infrastructure/` (second menu user).
+- **Decided (12 Dec 2026, working notes D1–D2):** `ChangeStatusDialog` is an input dialog returning `ChangeStatusDialogResult(Note, AppliedOn)`; the page (and later the board) calls the API. It shows an "Applied on" picker only when the target requires a date and none is stored.
+- **Decided (13 Dec 2026, D3):** `StatusTimeline` loads its own history, keyed on `ApplicationId` and `Version` (reloads when the version changes); the page has no history code.
+- **Optional (else 7.1):** "Applied on" field in `AddEditJobApplicationDialog` so a stored date can be corrected.
 - **Tests (bUnit, 2–3):** status change success refreshes status and timeline; conflict message shown.
 
 ### Milestone 4 — Kanban board (about 6 h)
@@ -205,7 +208,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 
 - **Goal:** `IInterviewsApiClient`, `IFollowUpsApiClient`; interview and follow-up sections on the details page with add/edit dialogs, delete confirmation, complete/reopen.
 - **Files:** C both clients, C `Components/Interviews/InterviewList` + `AddEditInterviewDialog`, C `Components/FollowUps/FollowUpList` + `AddEditFollowUpDialog`, T `JobApplicationDetails`, T Web DI.
-- **Watch out:** Convert local date+time ↔ UTC with the user's zone in Web (one helper). Reuse `FormDialogBase` and the server error mapping. Location rendered as a link only if absolute http/https.
+- **Watch out:** Each section loads its own data from the application id (pattern from 3.6 D3); the page only lays them out. Convert local date+time ↔ UTC with the user's zone in Web (one helper). Reuse `FormDialogBase` and the server error mapping. Location rendered as a link only if absolute http/https.
 - **Tests (bUnit, 1):** follow-up completion feedback.
 
 **5.4 Follow-ups page — 2.5 h**
@@ -224,7 +227,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 
 ### Milestone 7 — Finalisation (about 6 h)
 
-**7.1 Clean-up — 1 h:** finish sentence case (and update tests that assert on text), hide passkey UI, remove the `JobApplicationSortBy.Status` value if still unused, update any `docs/` copies in the repo.
+**7.1 Clean-up — 1 h:** "Applied on" field in the edit dialog if not done in 3.6; finish sentence case (and update tests that assert on text), hide passkey UI, remove the `JobApplicationSortBy.Status` value if still unused, update any `docs/` copies in the repo.
 
 **7.2 Developer experience — 2 h:** Development seed data (demo account with companies, applications across statuses, interviews and follow-ups; Development only); key provisioning steps with user secrets (or a small script); relative DB path and `dotnet ef database update` instructions; GitHub Actions workflow running build and all tests.
 
