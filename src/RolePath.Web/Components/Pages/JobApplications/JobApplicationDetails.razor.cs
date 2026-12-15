@@ -154,7 +154,7 @@ public partial class JobApplicationDetails : ComponentBase
             if (result.Succeeded)
             {
                 Application = result.Value;
-                Snackbar.Add("Application status updated", Severity.Success);
+                Snackbar.Add("Application status updated successfully", Severity.Success);
                 return;
             }
 
