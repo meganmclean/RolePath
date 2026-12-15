@@ -1,6 +1,6 @@
 ﻿# RolePath — Working Notes and Handover
 
-**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 12 Dec 2026 (3.5 complete).
+**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 15 Dec 2026 (Milestone 3 complete; 4.1 decision).
 **Purpose:** decisions and working agreements from chat that aren't recorded elsewhere. Read with the roadmap and the two review docs.
 
 ---
@@ -9,11 +9,11 @@
 
 | Doc | Use it for |
 | --- | --- |
-| `RolePath-specification.md` | Requirements (the source of truth for behaviour). **v1.4** (10 Dec 2026) has a change log at the top and the deferred items in §14. |
-| `claude/RolePath-roadmap.md` | Plan of record: scope revision decisions (S1–S11), audit findings (A/B), spec gap decisions (G1–G30) with their v1.4 outcome, step-by-step roadmap with estimates and status. |
-| `claude/RolePath-error-handling-review.md` | Exception hierarchy, error codes, Web error mapping (complete). |
-| `claude/RolePath-test-infrastructure-review.md` | Test helpers; **Part 5 lists the conventions every new test follows.** |
-| GitHub `meganmclean/rolepath` | The code. Reviews fetch the PR and compare it with `main`. The `docs/` copies in the repo can lag behind the project docs; the project docs are the plan of record. |
+| `docs/RolePath-specification.md` | Requirements (the source of truth for behaviour). **v1.4** (10 Dec 2026) has a change log at the top and the deferred items in §14. |
+| `docs/RolePath-roadmap.md` | Plan of record: scope revision decisions (S1–S11), audit findings (A/B), spec gap decisions (G1–G30) with their v1.4 outcome, step-by-step roadmap with estimates and status. |
+| `docs/RolePath-error-handling-review.md` | Exception hierarchy, error codes, Web error mapping (complete). |
+| `docs/RolePath-test-infrastructure-review.md` | Test helpers; **Part 5 lists the conventions every new test follows.** |
+| GitHub `meganmclean/rolepath` | The code. Reviews fetch the PR and compare it with `main`. The `docs/` folder is the plan of record (from Milestone 4, work moves to Claude Code; a copy may also sit in the claude.ai project). |
 
 ## 2. Current state
 
@@ -24,14 +24,21 @@
 - **3.3 complete** (PR #33): status command with `AppliedOn`, its validator, shared `NotInTheFuture` rule, computed `AllowedNextStatuses`, `StatusHistoryEntryResponse`; Reopen removed.
 - **3.4 complete** (PR #34): status change and history in the service and API; `TimeProvider` injected into both services.
 - **3.5 complete** (PR #35): workflow integration and API tests.
-- **Next step:** 3.6 details page status menu and timeline.
+- **3.6 complete** (PR #36): status menu, `ChangeStatusDialog`, `StatusTimeline`, user-local times on the details page. **Milestone 3 complete.**
+- **Next step:** 4.1 board endpoint.
+
+### 4.1 decisions (15 Dec 2026)
+
+- **D1 — The board card picks its own relevant date (refines G14).** `BoardCardResponse` carries `CreatedAtUtc`, `AppliedOn` and `UpdatedAtUtc`; `BoardCard` (Web) chooses by status (Interested → created, Applied/Interviewing/Offered → `AppliedOn`, terminal → updated) and converts the UTC values with `Clock.ToUserTime`. The G14 rule is unchanged, only applied in Web. Reason: which date to show and how is a display concern, and Web already has the user's zone and the conversion helper; the API keeps returning stored values like every other query. Rejected: one server-computed `DateOnly RelevantOn` (a post-query, time-zone-converting step in the service that no other query has).
 
 ### 3.6 decisions (12 Dec 2026)
 
 - **D1 — `ChangeStatusDialog` is an input dialog.** It confirms the target status and collects the optional note (and date, D2), then returns a `ChangeStatusDialogResult(string? Note, DateOnly? AppliedOn)`. The caller makes the API call: `JobApplicationDetails` now, `ApplicationsBoard`'s single move method in 4.2. **Rule:** an *action dialog* calls the API and shows its own errors when it is the whole operation and has one caller (add/edit and delete dialogs); an *input dialog* returns data when the caller owns the state and more than one caller uses it (like `ShowMessageBox`). A callback parameter was rejected: the board would report failures twice.
 - **D2 — Ask for `AppliedOn` when it's first needed.** The dialog shows an "Applied on" picker (default and max: `Clock.Today`) only when `JobApplicationDateRules.RequiresAppliedOn(TargetStatus) && CurrentAppliedOn is null`. Otherwise it sends `null` and the stored date stays; S2 still defaults non-dialog board moves to today. Not shown on every change, so a stored date can't be overwritten by accident.
 - **D3 — Detail-page sections load their own data (13 Dec 2026).** `StatusTimeline` takes `ApplicationId` and `Version` and loads its history in `OnParametersSetAsync` only when either changed; it owns its `_history` and `_error`, so a failed history load affects only that card. The page renders `<StatusTimeline ApplicationId=… Version=… />` and has no history code: a status change replaces `Application`, the new `Version` flows down and the timeline reloads (edits reload it too; one cheap `GET`). Reason: SRP, the page coordinates the application (load, header, archive/restore/edit/delete, status menu); each section owns its own data. The status menu stays in the page because it changes the application the page owns. **Same pattern for `InterviewList` and `FollowUpList` in 5.3.**
-- **Edit dialog has no Applied on field** (the model only round-trips it), so a date can't be corrected after it's set. Add a `MudDatePicker` there (optional commit in 3.6, otherwise 7.1).
+- **Edit dialog has no Applied on field** (the model only round-trips it), so a date can't be corrected after it's set. Not done in 3.6; in 7.1.
+- **Feedback rule:** user actions (status change, archive, restore) get a snackbar on success and failure; data loads (timeline, page) show errors inline where the data would be, with "Try again", and nothing on success.
+- **Routes:** `AppRoutes` holds Blazor page routes only. API routes stay private in each API client (`ApplicationsRoute`, `ItemRoute(id)`, `ActionRoute(id, action)`).
 
 ### 3.4 decisions (11–12 Dec 2026)
 
@@ -95,14 +102,16 @@
 - **API tests' fallback zone is `Europe/London`** (`RolePathApiFactory`), not Perth: a client without `timeZoneId` gets London's today. Keep tests that aren't about dates free of dates (`ChangeStatusFor` leaves `AppliedOn` null).
 - **A computed response property can't be asserted on a deserialised result** (`AllowedNextStatuses` is recomputed from `Status`); proving it is in the JSON needs the raw body.
 - **When a status code surprises you, read the problem body** (`ReadValidationProblemAsync()` → `Errors`) before guessing.
+- **Time-display tests use a zone that is neither the dev machine's (Perth) nor CI's (UTC)** (`America/New_York` via a second `IUserClock` registration), so server-time formatting fails everywhere.
+- **Lambdas in `Arg.Is` that read from an `await using` context:** copy the value to a local first (`var today = context.Clock.Today;`) instead of suppressing "captured variable is disposed".
 - **Named arguments for bare literals** (`GenerateToken(userId, timeZoneId: null)`).
 - **bUnit / MudBlazor:**
   - Copy the component's `T` exactly from the markup for `Field<TComponent, TValue>` (`decimal?` ≠ `decimal`; enums here aren't nullable).
   - `GetState(x => x.…)` only works for `[Parameter]` properties (`Value`, `Label`); read component-set state from `Instance` (`ValidationErrors`, `Text`).
   - Form dialog save buttons are disabled until something changes, so a test must edit a field first, or a "nothing was sent" test passes trivially.
-  - A click whose handler awaits a message box must not be awaited until the message box is answered.
+  - A click whose handler awaits a message box **or dialog** must not be awaited until it's answered (the test hangs: bUnit's `ClickAsync` completes when the handler does). Start the click, answer the dialog, then await the click: `OpenMenuItemAsync` returns the item unclicked for this (`JobApplicationDetailsTests.ChangeStatusViaDialogAsync`).
   - Stub `CompanyApiClient.GetAllAsync` in job application dialog tests (`StubCompanies`).
-  - **Menus:** render `MudPopoverProvider` before the page; menu items appear in the provider, not the page (`.mud-menu-item`). `JobApplicationDetailsTests.ChooseActionAsync` is the pattern; extract it to `Infrastructure/` in 3.6 (the status menu is the second user).
+  - **Menus:** render `MudPopoverProvider` before the page; menu items appear in the provider, not the page (`.mud-menu-item`). Use `MenuTestExtensions.ChooseMenuItemAsync(popoverProvider, menuLabel, item)`; menus need an `AriaLabel` (`"Application actions"`, `"Change status"`). Use `RenderDialogProvider()` (not `Render<MudDialogProvider>()`).
   - **Snackbars:** assert on `context.Services.GetRequiredService<ISnackbar>().ShownSnackbars` (`Message` and `Severity`); no `MudSnackbarProvider` needed.
 
 ## 5. Workflow
@@ -114,5 +123,6 @@
 - **Migrations:** only migrations that exist solely on your branch may be removed and regenerated; merged ones are fixed forward with a new migration. Check with `git diff --name-status origin/main -- '*Migrations*'` (only `A` lines are yours) before and after. Rename a property *before* its migration is applied anywhere; regenerate generated files, never edit them. A mixed local database ("duplicate column") is fixed by deleting the dev database.
 - **Test classes are named `<ClassUnderTest>Tests`.** Besides consistency, a test class with the same name as the class it tests hides it (`JobApplicationDateRules.RequiresAppliedOn` resolved to the test class in 3.2).
 - **Check what a copied template can't:** compare a copied endpoint's route with the spec's endpoint table (3.4 mapped `POST {id}` instead of `{id}/status`); check both sides of a comparison come from different sources (`fromStatus == application.ApplicationStatus` was always true).
+- **Run all test suites before every push, including small refactors** (3.6: switching the client to `AppRoutes` broke every URL; an existing client test would have caught it). Check `git diff` for changes you didn't mean (a field duplicated while adding scaffolding).
 - **Run your IDE's reformat before committing** (`if (` spacing came up three times in 3.1a).
 - **No trailing comma after the last entry** of collection, dictionary and object initialisers (style choice, 11 Dec 2026). Reviews don't flag it.
