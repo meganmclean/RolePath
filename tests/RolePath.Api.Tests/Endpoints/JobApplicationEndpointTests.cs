@@ -25,6 +25,7 @@ public class JobApplicationEndpointTests
     [InlineData("GET", "/api/v1/applications")]
     [InlineData("GET", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
     [InlineData("GET", "/api/v1/applications/00000000-0000-0000-0000-000000000001/history")]
+    [InlineData("GET", "/api/v1/applications/board")]
     [InlineData("POST", "/api/v1/applications")]
     [InlineData("PUT", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
     [InlineData("DELETE", "/api/v1/applications/00000000-0000-0000-0000-000000000001")]
@@ -789,5 +790,29 @@ public class JobApplicationEndpointTests
 
         problem.Should().NotBeNull();
         problem.Code().Should().Be(ApiErrorCodes.JobApplicationNotFound);
+    }
+
+    [Fact]
+    public async Task GetBoard_ReturnsOwnCards()
+    {
+        await using var factory = await RolePathApiFactory.CreateAsync();
+        
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id);
+        
+        await factory.SeedAsync(user, company, application);
+        
+        using var client = factory.CreateAuthenticatedClient(user.Id);
+        
+        using var response = await client.GetAsync($"{TestRoutes.JobApplications}/board");
+        
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var result = await response.ReadJsonAsync<IReadOnlyList<BoardCardResponse>>();
+        
+        result.Should().NotBeNull();
+        result.Count.Should().Be(1);
+        result[0].Id.Should().Be(application.Id);
     }
 }
