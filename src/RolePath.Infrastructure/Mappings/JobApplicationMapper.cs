@@ -14,6 +14,7 @@ public static partial class JobApplicationMapper
     [MapperIgnoreSource(nameof(JobApplication.StatusHistory))]
     [MapperIgnoreSource(nameof(JobApplication.Interviews))]
     [MapperIgnoreSource(nameof(JobApplication.FollowUps))]
+    [MapperIgnoreTarget(nameof(BoardCardResponse.AllowedNextStatuses))]
     public static partial JobApplicationResponse ToResponse(JobApplication application);
 
     public static partial IQueryable<JobApplicationResponse> ProjectToResponse(
@@ -49,4 +50,12 @@ public static partial class JobApplicationMapper
     public static partial void ApplyUpdate(
         UpdateJobApplicationCommand command,
         JobApplication application);
+
+    [MapperRequiredMapping(RequiredMappingStrategy.Target)]
+    [MapProperty(nameof(JobApplication.ApplicationStatus),  nameof(JobApplicationResponse.Status))]
+    [MapProperty("Company.Name", nameof(BoardCardResponse.CompanyName))]
+    [MapperIgnoreTarget(nameof(BoardCardResponse.AllowedNextStatuses))]
+    private static partial BoardCardResponse ToBoardCard(JobApplication jobApplication);
+    
+    public static partial IQueryable<BoardCardResponse> ProjectToBoardCard(this IQueryable<JobApplication> applications);
 }

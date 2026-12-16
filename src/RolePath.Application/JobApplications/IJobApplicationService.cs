@@ -12,6 +12,11 @@ public interface IJobApplicationService
 
     Task<JobApplicationResponse?> GetByIdAsync(Guid id, string userId, CancellationToken ct = default);
 
+    Task<IReadOnlyList<StatusHistoryEntryResponse>?> GetStatusHistoryAsync(Guid id, string userId,
+        CancellationToken ct = default);
+
+    Task<IReadOnlyList<BoardCardResponse>> GetBoardAsync(string userId, CancellationToken ct = default);
+    
     Task<JobApplicationResponse> CreateAsync(CreateJobApplicationCommand command, string userId,
         CancellationToken ct = default);
 
@@ -25,8 +30,5 @@ public interface IJobApplicationService
     Task<JobApplicationResponse> RestoreAsync(Guid id, string userId, CancellationToken ct = default);
 
     Task<JobApplicationResponse> ChangeStatusAsync(Guid id, ChangeJobApplicationStatusCommand command, string userId,
-        CancellationToken ct = default);
-
-    Task<IReadOnlyList<StatusHistoryEntryResponse>?> GetStatusHistoryAsync(Guid id, string userId,
         CancellationToken ct = default);
 }
