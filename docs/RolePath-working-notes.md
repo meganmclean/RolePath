@@ -1,6 +1,6 @@
 ﻿# RolePath — Working Notes and Handover
 
-**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 15 Dec 2026 (Milestone 3 complete; 4.1 decision).
+**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 16 Dec 2026 (4.1 complete).
 **Purpose:** decisions and working agreements from chat that aren't recorded elsewhere. Read with the roadmap and the two review docs.
 
 ---
@@ -25,11 +25,13 @@
 - **3.4 complete** (PR #34): status change and history in the service and API; `TimeProvider` injected into both services.
 - **3.5 complete** (PR #35): workflow integration and API tests.
 - **3.6 complete** (PR #36): status menu, `ChangeStatusDialog`, `StatusTimeline`, user-local times on the details page. **Milestone 3 complete.**
-- **Next step:** 4.1 board endpoint.
+- **4.1 complete** (PR #39): `GET /applications/board`.
+- **Next step:** 4.2 board page.
 
-### 4.1 decisions (15 Dec 2026)
+### 4.1 decisions (15–16 Dec 2026)
 
 - **D1 — The board card picks its own relevant date (refines G14).** `BoardCardResponse` carries `CreatedAtUtc`, `AppliedOn` and `UpdatedAtUtc`; `BoardCard` (Web) chooses by status (Interested → created, Applied/Interviewing/Offered → `AppliedOn`, terminal → updated) and converts the UTC values with `Clock.ToUserTime`. The G14 rule is unchanged, only applied in Web. Reason: which date to show and how is a display concern, and Web already has the user's zone and the conversion helper; the API keeps returning stored values like every other query. Rejected: one server-computed `DateOnly RelevantOn` (a post-query, time-zone-converting step in the service that no other query has).
+- **D2 — Board cards are projected with Mapperly (16 Dec 2026).** A private `ToBoardCard` element mapping holds the configuration (`[MapperRequiredMapping(RequiredMappingStrategy.Target)]`, `MapProperty` for `ApplicationStatus → Status` and `Company.Name`, `MapperIgnoreTarget` for the computed `AllowedNextStatuses`); the public `ProjectToBoardCard` reuses it. `Target` reports only unmapped card fields, not the entity's unused properties, so a slim response needs no `MapperIgnoreSource` list. Mapping by name removes the risk of swapping same-type positional arguments (`CreatedAtUtc`/`UpdatedAtUtc`, `Id`/`Version`). Mapperly reports get-only computed properties as unmapped targets (RMG012): ignore them by name, don't suppress the diagnostic. Rejected: a hand-written `Select` (shorter, but positional).
 
 ### 3.6 decisions (12 Dec 2026)
 
@@ -122,7 +124,7 @@
 - After each merged step, update the roadmap status.
 - **Migrations:** only migrations that exist solely on your branch may be removed and regenerated; merged ones are fixed forward with a new migration. Check with `git diff --name-status origin/main -- '*Migrations*'` (only `A` lines are yours) before and after. Rename a property *before* its migration is applied anywhere; regenerate generated files, never edit them. A mixed local database ("duplicate column") is fixed by deleting the dev database.
 - **Test classes are named `<ClassUnderTest>Tests`.** Besides consistency, a test class with the same name as the class it tests hides it (`JobApplicationDateRules.RequiresAppliedOn` resolved to the test class in 3.2).
-- **Check what a copied template can't:** compare a copied endpoint's route with the spec's endpoint table (3.4 mapped `POST {id}` instead of `{id}/status`); check both sides of a comparison come from different sources (`fromStatus == application.ApplicationStatus` was always true).
+- **Check what a copied template can't:** compare a copied endpoint's route with the spec's endpoint table (3.4 mapped `POST {id}` instead of `{id}/status`); check both sides of a comparison come from different sources (`fromStatus == application.ApplicationStatus` was always true); `nameof` in copied attributes must name the mapping's own types (4.1: `nameof(JobApplicationResponse.Status)` on the board mapping compiled, because `nameof` yields only the member name).
 - **Run all test suites before every push, including small refactors** (3.6: switching the client to `AppRoutes` broke every URL; an existing client test would have caught it). Check `git diff` for changes you didn't mean (a field duplicated while adding scaffolding).
 - **Run your IDE's reformat before committing** (`if (` spacing came up three times in 3.1a).
 - **No trailing comma after the last entry** of collection, dictionary and object initialisers (style choice, 11 Dec 2026). Reviews don't flag it.
