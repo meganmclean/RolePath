@@ -696,14 +696,16 @@ public class JobApplicationServiceTests
         
         var user = TestUser.Create();
         var otherUser = TestUser.Create("other@example.com");
+        var usersCompany = TestCompany.Create(user.Id);
         var otherUsersCompany = TestCompany.Create(otherUser.Id);
+        var usersApplication = TestJobApplication.Create(user.Id, usersCompany.Id);
         var otherUsersApplication = TestJobApplication.Create(otherUser.Id, otherUsersCompany.Id, isArchived: false);
 
-        await context.SeedAsync(user, otherUser, otherUsersCompany, otherUsersApplication);
+        await context.SeedAsync(user, otherUser, usersCompany, otherUsersCompany, usersApplication, otherUsersApplication);
         
         var board = await CreateService(context).GetBoardAsync(user.Id);
 
-        board.Should().BeEmpty();
+        board.Select(c => c.Id).Should().Equal(usersApplication.Id);
     }
 
     [Fact]
