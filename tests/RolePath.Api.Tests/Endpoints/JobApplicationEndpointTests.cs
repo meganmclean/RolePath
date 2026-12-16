@@ -812,7 +812,6 @@ public class JobApplicationEndpointTests
         var result = await response.ReadJsonAsync<IReadOnlyList<BoardCardResponse>>();
         
         result.Should().NotBeNull();
-        result.Count.Should().Be(1);
-        result[0].Id.Should().Be(application.Id);
+        result.Select(c => c.Id).Should().Equal(application.Id);
     }
 }
