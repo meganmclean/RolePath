@@ -129,12 +129,12 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 
 2.7 correctness fixes, 2.8 contract and persistence hardening, 2.9 company search, 2.9a error-handling refactor (PRs #11–#18), 2.9b test infrastructure (PRs #19–#24), 2.10 missing tests (PRs #25–#26).
 
-### Milestone 3 — Recruitment workflow (about 9 h)
+### Milestone 3 — Recruitment workflow (about 9 h) ✅ Complete (15 Dec 2026)
 
 **3.1 User time zone and clock ✅ Complete**
 3.1a (PRs #28–#30): zone captured at registration, editable on the Profile page, `zoneinfo` on the cookie and in the delegated token. 3.1b (merged 10 Dec 2026): `UserClock` with a zone source per host, `AppliedOn` rule uses the clock, end-to-end API test. Decisions D1–D3 are in the working notes.
 
-- Still deferred from 3.1: ~~`DateTime.UtcNow` → `TimeProvider` in services~~ (done in 3.4); the two `.ToLocalTime()` calls in `JobApplicationDetails.razor` (do them in 3.6).
+- Still deferred from 3.1: ~~`DateTime.UtcNow` → `TimeProvider` in services~~ (done in 3.4); ~~the two `.ToLocalTime()` calls in `JobApplicationDetails.razor`~~ (done in 3.6, `ToUserTime`).
 
 **3.2 Transition table — 1 h ✅ Complete** (PR #32, 11 Dec 2026): `ApplicationStatusTransitions` (`AllowedNext`, `CanTransition`, `IsTerminal`) in `Domain/Rules`; `JobApplicationDateRules` moved there too; truth-table, terminal, order, unknown-status and `RequiresAppliedOn` tests.
 
@@ -159,7 +159,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Integration:** status, exactly one history row and a new version persisted; `AppliedOn` defaulted only when missing; invalid transition and stale version leave the row unchanged; no-op saves nothing; history order.
 - **API:** 200 on a valid change; the two 409 codes are distinct; history cross-user 404.
 
-**3.6 Details page: status menu and timeline — 2.5 h**
+**3.6 Details page: status menu and timeline — 2.5 h ✅ Complete** (PR #36, 15 Dec 2026): client `ChangeStatusAsync`/`GetStatusHistoryAsync` (private `ItemRoute`/`ActionRoute`); `IUserClock.ToUserTime` extension; `ChangeStatusDialog` (input dialog, "Applied on" when first needed) and `ShowForResultAsync`; status menu with outcome handling; self-loading `StatusTimeline`; bUnit: success, conflict, timeline in the user's zone; `MenuTestExtensions` (`OpenMenuItemAsync`/`ChooseMenuItemAsync`). Edit-dialog "Applied on" field moved to 7.1.
 
 - **Goal:** Client methods; a status menu driven by `AllowedNextStatuses` (hidden when archived, S3); a reusable `ChangeStatusDialog` (target status, optional note; reused by the board for terminal moves); `StatusTimeline` (MudTimeline) in the user's local time.
 - **Files:** T `IJobApplicationApiClient`/`JobApplicationApiClient`, C `Components/JobApplications/ChangeStatusDialog.razor(.cs)`, C `Components/JobApplications/StatusTimeline.razor(.cs)`, C a local-time display helper using the user's zone, T `JobApplicationDetails.razor(.cs)`.
@@ -173,7 +173,8 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 
 **4.1 Board endpoint — 1 h**
 
-- **Goal:** `GET /applications/board` → `IReadOnlyList<BoardCardResponse>` (id, company name, job title, status, relevant date (G14), version, allowed next statuses) for non-archived applications.
+- **Goal:** `GET /applications/board` → `IReadOnlyList<BoardCardResponse>` (id, company name, job title, status, `CreatedAtUtc`, `AppliedOn`, `UpdatedAtUtc`, version, allowed next statuses) for non-archived applications, ordered by `UpdatedAtUtc` descending then `Id`.
+- **Decided (15 Dec 2026, working notes 4.1 D1):** the card picks its relevant date (G14) in Web and converts with `ToUserTime`; the API sends the three stored values.
 - **Files:** C `Responses/BoardCardResponse`, T service and endpoints.
 - **Watch out:** One projected query, no `Include`; `AllowedNextStatuses` as a computed property, as on `JobApplicationResponse`. Archived excluded server-side.
 - **Tests:** integration: archived excluded, user-scoped.
