@@ -660,6 +660,77 @@ public class JobApplicationServiceTests
             ApplicationStatus.Interviewing);
     }
 
+    [Fact]
+    public async Task GetBoardAsync_ExcludesArchivedApplications()
+    {
+        await using var database = await SqliteTestDbContextFactory.CreateAsync();
+        var context = database.DbContext;
+        
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var activeApplication = TestJobApplication.Create(user.Id, company.Id, isArchived: false);
+        var archivedApplication = TestJobApplication.Create(user.Id, company.Id, isArchived: true);
+        
+        await context.SeedAsync(user, company,  activeApplication, archivedApplication);
+
+        var applications = await context.JobApplications
+            .AsNoTracking()
+            .ToListAsync();
+
+        applications.Select(a => (a.Id, a.IsArchived)).Should().BeEquivalentTo(
+        [
+            (activeApplication.Id, false),
+            (archivedApplication.Id, true)
+        ]);
+
+        var board = await CreateService(context).GetBoardAsync(user.Id);
+        
+        board.Select(c => c.Id).Should().Equal(activeApplication.Id);
+    }
+
+    [Fact]
+    public async Task GetBoardAsync_WhenApplicationsBelongToAnotherUser_ExcludesThem()
+    {
+        await using var database = await SqliteTestDbContextFactory.CreateAsync();
+        var context = database.DbContext;
+        
+        var user = TestUser.Create();
+        var otherUser = TestUser.Create("other@example.com");
+        var otherUsersCompany = TestCompany.Create(otherUser.Id);
+        var otherUsersApplication = TestJobApplication.Create(otherUser.Id, otherUsersCompany.Id, isArchived: false);
+
+        await context.SeedAsync(user, otherUser, otherUsersCompany, otherUsersApplication);
+        
+        var board = await CreateService(context).GetBoardAsync(user.Id);
+
+        board.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetBoardAsync_OrdersByUpdatedAtUtcDescending()
+    {
+        await using var database = await SqliteTestDbContextFactory.CreateAsync();
+        var context = database.DbContext;
+        
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        
+        var oldest = TestJobApplication.Create(user.Id, company.Id);
+        oldest.UpdatedAtUtc = TestTime.NowUtc.AddDays(-2);
+        
+        var newest = TestJobApplication.Create(user.Id, company.Id);
+        newest.UpdatedAtUtc = TestTime.NowUtc;
+        
+        var middle = TestJobApplication.Create(user.Id, company.Id);
+        middle.UpdatedAtUtc = TestTime.NowUtc.AddDays(-1);
+        
+        await context.SeedAsync(user, company, oldest, newest, middle);
+        
+        var board = await CreateService(context).GetBoardAsync(user.Id);
+        
+        board.Select(c => c.Id).Should().Equal(newest.Id, middle.Id, oldest.Id);
+    }
+
     private static List<JobApplication> CreateApplications(
         string userId,
         Guid companyId,
