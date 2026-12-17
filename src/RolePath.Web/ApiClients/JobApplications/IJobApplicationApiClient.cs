@@ -13,7 +13,7 @@ public interface IJobApplicationApiClient
     
     Task<IReadOnlyList<StatusHistoryEntryResponse>> GetStatusHistoryAsync(Guid id, CancellationToken ct = default);
     
-    Task<IReadOnlyList<BoardCardResponse>> GetBoardAsync(Guid id, CancellationToken ct = default);
+    Task<IReadOnlyList<BoardCardResponse>> GetBoardAsync(CancellationToken ct = default);
 
     Task<JobApplicationResponse> CreateAsync(CreateJobApplicationCommand command, CancellationToken ct = default);
 
