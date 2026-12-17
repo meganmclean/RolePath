@@ -17,6 +17,8 @@ public partial class ApplicationsBoard : ComponentBase
 {
     private const string LoadError = "Failed to load the applications board. Please try again.";
     private const string MoveError = "Failed to move the application. Please try again.";
+    public const string ConcurrencyMessage =
+        "This application was changed elsewhere, so the board has been refreshed. Try the move again.";
 
     private PageState _state = PageState.Loading;
     private string? _errorMessage;
@@ -89,7 +91,7 @@ public partial class ApplicationsBoard : ComponentBase
             return;
 
         var original = card;
-        ReplaceCardAndSort(original);
+        ReplaceCardAndSort(original with {Status = target});
 
         var details = await GetMoveDetailsAsync(original, target);
         if (details is null)
@@ -105,7 +107,7 @@ public partial class ApplicationsBoard : ComponentBase
         {
             var command =
                 new ChangeJobApplicationStatusCommand(target, original.Version, details.AppliedOn, details.Note);
-            var result = await ApiCallRunner.RunAsync(() => ApiClient.ChangeStatusAsync(card.Id, command), MoveError,
+            var result = await ApiCallRunner.RunAsync(() => ApiClient.ChangeStatusAsync(original.Id, command), MoveError,
                 MapMoveError);
 
             if (result.Succeeded)
@@ -128,7 +130,7 @@ public partial class ApplicationsBoard : ComponentBase
         }
     }
 
-    private BoardCardResponse ApplyStatusChange(BoardCardResponse card, JobApplicationResponse updated)
+    private static BoardCardResponse ApplyStatusChange(BoardCardResponse card, JobApplicationResponse updated)
     {
         return card with
         {
@@ -154,9 +156,11 @@ public partial class ApplicationsBoard : ComponentBase
             parameters);
     }
 
+
+
     private static string? MapMoveError(ApiException error) =>
         error.Code == ApiErrorCodes.ConcurrencyConflict
-            ? "This application was changed elsewhere, so the board has been refreshed. Try the move again."
+            ? ConcurrencyMessage
             : null;
 
     private static bool CanDrop(BoardCardResponse card, string zone)
