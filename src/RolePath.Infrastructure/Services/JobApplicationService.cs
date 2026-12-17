@@ -99,7 +99,7 @@ public class JobApplicationService : IJobApplicationService
             .Select(h => new StatusHistoryEntryResponse(h.Id, h.FromStatus, h.ToStatus, h.ChangedAtUtc, h.Note))
             .ToListAsync(ct);
     }
-    
+
     public async Task<IReadOnlyList<BoardCardResponse>> GetBoardAsync(string userId, CancellationToken ct = default)
     {
         return await _dbContext.JobApplications
