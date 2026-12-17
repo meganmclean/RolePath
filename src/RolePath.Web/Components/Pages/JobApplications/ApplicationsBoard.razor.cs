@@ -1,17 +1,19 @@
 ﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
+using RolePath.Application.Common;
+using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Domain.Enums;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.JobApplications;
 using RolePath.Web.Enums;
-using static RolePath.Web.Formatting.EnumDisplay;
 
 namespace RolePath.Web.Components.Pages.JobApplications;
 
 public partial class ApplicationsBoard : ComponentBase
 {
     private const string LoadError = "Failed to load job applications board. Please try again.";
+    private const string MoveError = "Failed to move the application. Please try again.";
 
     private PageState _state = PageState.Loading;
     private string? _errorMessage;
@@ -32,7 +34,6 @@ public partial class ApplicationsBoard : ComponentBase
 
     private async Task LoadAsync()
     {
-        _state = PageState.Loading;
         _errorMessage = null;
 
         var result = await ApiCallRunner.RunAsync(() => ApiClient.GetBoardAsync(), LoadError);
@@ -51,28 +52,71 @@ public partial class ApplicationsBoard : ComponentBase
         _container?.Refresh();
     }
 
-    private async Task ReloadFromErrorStateAsync() => await LoadAsync();
+    private async Task ReloadFromErrorStateAsync()
+    {
+        _state = PageState.Loading;
+        await LoadAsync();
+    }
 
     private int CountIn(ApplicationStatus status) => _cards.Count(c => c.Status == status);
 
-    private void ReplaceCard(BoardCardResponse replacement)
+    private void ReplaceCardAndSort(BoardCardResponse replacement)
     {
         var index = _cards.FindIndex(c => c.Id == replacement.Id);
         if (index < 0)
             return;
 
         _cards[index] = replacement;
+
+        _cards.Sort((a, b) =>
+        {
+            var byUpdated = b.UpdatedAtUtc.CompareTo(a.UpdatedAtUtc);
+            return byUpdated != 0 ? byUpdated : a.Id.CompareTo(b.Id);
+        });
+
         _container?.Refresh();
     }
 
-    private Task MoveAsync(BoardCardResponse card, ApplicationStatus target)
+    private async Task MoveAsync(BoardCardResponse card, ApplicationStatus target)
     {
         if (target == card.Status || _moving.Contains(card.Id))
-            return Task.CompletedTask;
+            return;
 
-        ReplaceCard(card with { Status = target });
+        var original = card;
 
-        return Task.CompletedTask;
+        _moving.Add(card.Id);
+
+        try
+        {
+            var command = new ChangeJobApplicationStatusCommand(target, original.Version, AppliedOn: null, Note: null);
+            var result = await ApiCallRunner.RunAsync(() => ApiClient.ChangeStatusAsync(card.Id, command), MoveError);
+
+            if (result.Succeeded)
+            {
+                var updated = result.Value!;
+
+                var merged = original with
+                {
+                    Status = updated.Status,
+                    AppliedOn = updated.AppliedOn,
+                    UpdatedAtUtc = updated.UpdatedAtUtc,
+                    Version = updated.Version
+                };
+
+                ReplaceCardAndSort(merged);
+                return;
+            }
+
+            ReplaceCardAndSort(original);
+            Snackbar.Add(result.ErrorMessage ?? MoveError, Severity.Error);
+
+            if (result.ErrorCode is ApiErrorCodes.ConcurrencyConflict or ApiErrorCodes.InvalidStatusTransition)
+                await LoadAsync();
+        }
+        finally
+        {
+            _moving.Remove(original.Id);
+        }
     }
 
     private bool CanDrop(BoardCardResponse card, string zone)
