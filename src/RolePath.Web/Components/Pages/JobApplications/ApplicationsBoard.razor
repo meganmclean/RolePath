@@ -10,8 +10,6 @@
 
 <MudContainer MaxWidth="MaxWidth.False" Class="py-6">
     <MudText Typo="Typo.h4" Class="mb-4">Board</MudText>
-</MudContainer>
-<MudContainer MaxWidth="MaxWidth.False" Class="py-6">
 
     @switch (_state)
     {
@@ -22,7 +20,9 @@
                       Class="mb-4">
                 @_errorMessage
 
-                <MudButton OnClick="ReloadFromErrorStateAsync" Variant="Variant.Outlined" Color="Color.Error"
+                <MudButton OnClick="ReloadFromErrorStateAsync"
+                           Variant="Variant.Outlined"
+                           Color="Color.Error"
                            Size="Size.Small">
                     Try again
                 </MudButton>
@@ -30,23 +30,33 @@
             break;
 
         case PageState.Loading:
-            <MudProgressCircular Color="Color.Secondary" Indeterminate="true"/>
+            <MudProgressCircular
+                Color="Color.Secondary"
+                Indeterminate="true"/>
             break;
 
         case PageState.Loaded:
-            <MudDropContainer T="BoardCardResponse" @ref="@_container" Items="@_cards"
+            <MudDropContainer T="BoardCardResponse"
+                              @ref="@_container"
+                              Items="@_cards"
                               ItemsSelector="@((card, zone) => card.Status.ToString() == zone)"
-                              ApplyDropClassesOnDragStarted="true" CanDropClass="mud-border-success"
-                              NoDropClass="mud-border-error" Class="d-flex flex-nowrap gap-4 overflow-x-auto pb-4">
+                              ApplyDropClassesOnDragStarted="true"
+                              CanDropClass="mud-border-success"
+                              NoDropClass="mud-border-error"
+                              Class="d-flex flex-nowrap gap-4 overflow-x-auto pb-4">
                 <ChildContent>
                     @foreach (var status in Enum.GetValues<ApplicationStatus>())
                     {
-                        <MudPaper Elevation="0" Outlined="true" Class="pa-3" Style="min-width: 280px; width: 280px;">
+                        <MudPaper Elevation="0"
+                                  Outlined="true"
+                                  Class="pa-3"
+                                  Style="min-width: 280px; width: 280px;">
                             <MudText Typo="Typo.subtitle1" Class="mb-3">
                                 @Humanise(status) (@CountIn(status))
                             </MudText>
 
-                            <MudDropZone T="BoardCardResponse" Identifier="@status.ToString()"
+                            <MudDropZone T="BoardCardResponse"
+                                         Identifier="@status.ToString()"
                                          Class="d-flex flex-column gap-2 rounded border-2 border-dashed mud-border-lines-default pa-1"
                                          Style="min-height: 300px;"/>
                         </MudPaper>
@@ -60,3 +70,4 @@
             break;
     }
 </MudContainer>
+<

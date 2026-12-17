@@ -15,7 +15,7 @@ public partial class ApplicationsBoard : ComponentBase
 
     private PageState _state = PageState.Loading;
     private string? _errorMessage;
-    private IReadOnlyList<BoardCardResponse> _cards = new List<BoardCardResponse>();
+    private IReadOnlyList<BoardCardResponse> _cards = [];
     private MudDropContainer<BoardCardResponse>? _container;
     private readonly HashSet<Guid> _moving = [];
 
@@ -28,7 +28,7 @@ public partial class ApplicationsBoard : ComponentBase
     [Inject]
     private IJobApplicationApiClient ApiClient { get; set; } = default!;
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
+    protected override Task OnInitializedAsync() => LoadAsync();
 
     private async Task LoadAsync()
     {
@@ -45,7 +45,9 @@ public partial class ApplicationsBoard : ComponentBase
         }
 
         _state = PageState.Loaded;
-        _cards = result.Value ?? new List<BoardCardResponse>();
+        _cards = result.Value ?? [];
+
+        _container?.Refresh();
     }
 
     private async Task ReloadFromErrorStateAsync() => await LoadAsync();
