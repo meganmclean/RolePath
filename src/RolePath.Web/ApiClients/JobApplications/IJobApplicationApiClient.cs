@@ -28,6 +28,4 @@ public interface IJobApplicationApiClient
 
     Task<JobApplicationResponse> ChangeStatusAsync(Guid id, ChangeJobApplicationStatusCommand command,
         CancellationToken ct = default);
-
-    
 }
