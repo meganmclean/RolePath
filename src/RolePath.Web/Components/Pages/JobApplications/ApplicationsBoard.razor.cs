@@ -74,4 +74,14 @@ public partial class ApplicationsBoard : ComponentBase
 
         return Task.CompletedTask;
     }
+
+    private bool CanDrop(BoardCardResponse card, string zone)
+    {
+        var target = Enum.Parse<ApplicationStatus>(zone);
+
+        return target == card.Status || card.AllowedNextStatuses.Contains(target);
+    }
+
+    private Task OnItemDroppedAsync(MudItemDropInfo<BoardCardResponse> info) =>
+        MoveAsync(info.Item!, Enum.Parse<ApplicationStatus>(info.DropzoneIdentifier));
 }

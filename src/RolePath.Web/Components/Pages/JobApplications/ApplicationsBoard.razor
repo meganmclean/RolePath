@@ -40,6 +40,9 @@
                               @ref="@_container"
                               Items="@_cards"
                               ItemsSelector="@((card, zone) => card.Status.ToString() == zone)"
+                              ItemDisabled="@(card => _moving.Contains(card.Id))"
+                              CanDrop="@CanDrop"
+                              ItemDropped="@OnItemDroppedAsync"
                               ApplyDropClassesOnDragStarted="true"
                               CanDropClass="mud-border-success"
                               NoDropClass="mud-border-error"
@@ -64,6 +67,7 @@
                 </ChildContent>
                 <ItemRenderer>
                     <BoardCard Card="@context"
+                               Disabled="@_moving.Contains(context.Id)"
                                OnMoveRequested="@(target => MoveAsync(context, target))"/>
                 </ItemRenderer>
             </MudDropContainer>
