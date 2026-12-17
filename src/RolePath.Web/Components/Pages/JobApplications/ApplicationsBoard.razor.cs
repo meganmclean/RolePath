@@ -88,8 +88,6 @@ public partial class ApplicationsBoard : ComponentBase
         if (target == card.Status || _moving.Contains(card.Id))
             return;
 
-        _state = PageState.Loading;
-
         var original = card;
         ReplaceCardAndSort(original);
 
@@ -101,6 +99,7 @@ public partial class ApplicationsBoard : ComponentBase
         }
 
         _moving.Add(original.Id);
+        StateHasChanged();
 
         try
         {
@@ -126,7 +125,6 @@ public partial class ApplicationsBoard : ComponentBase
         finally
         {
             _moving.Remove(original.Id);
-            _state = PageState.Loaded;
         }
     }
 
