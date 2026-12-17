@@ -1,0 +1,46 @@
+﻿@using System.Globalization
+@using RolePath.Web.Routing
+
+<MudPaper Outlined="true" Class="pa-3">
+    <MudStack Spacing="2">
+        <MudStack Row="true"
+                  AlignItems="AlignItems.Center"
+                  Justify="Justify.SpaceBetween"
+                  Spacing="2">
+
+            <MudLink Href="@AppRoutes.Application(Card.Id)"
+                     Typo="Typo.subtitle1">
+                @Card.JobTitle
+            </MudLink>
+
+            @if (Card.AllowedNextStatuses.Any())
+            {
+                <MudMenu Icon="@Icons.Material.Filled.MoreVert"
+                         AriaLabel="@($"Move {Card.JobTitle} at {Card.CompanyName}")"
+                         Disabled="Disabled"
+                         Dense="true">
+
+                    @foreach (var status in Card.AllowedNextStatuses)
+                    {
+                        <MudMenuItem @key="status" OnClick="@(() => OnStatusSelected(status))">
+                            @Humanise(status)
+                        </MudMenuItem>
+                    }
+
+                </MudMenu>
+            }
+
+        </MudStack>
+
+        <MudText Typo="Typo.body2"
+                 Color="Color.Secondary">
+            @Card.CompanyName
+        </MudText>
+
+        <MudText Typo="Typo.caption"
+                 Color="Color.Secondary">
+            @($"{RelevantDate.Label} {RelevantDate.Date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)}")
+        </MudText>
+
+    </MudStack>
+</MudPaper>
