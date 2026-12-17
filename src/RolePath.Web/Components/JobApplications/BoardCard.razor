@@ -17,7 +17,7 @@
             {
                 <MudMenu Icon="@Icons.Material.Filled.MoreVert"
                          AriaLabel="@($"Move {Card.JobTitle} at {Card.CompanyName}")"
-                         Disabled="Disabled"
+                         Disabled="@Disabled"
                          Dense="true">
 
                     @foreach (var status in Card.AllowedNextStatuses)
@@ -26,7 +26,6 @@
                             @Humanise(status)
                         </MudMenuItem>
                     }
-
                 </MudMenu>
             }
 

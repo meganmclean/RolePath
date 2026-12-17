@@ -21,6 +21,6 @@ public partial class BoardCard : ComponentBase
     public EventCallback<ApplicationStatus> OnMoveRequested { get; set; }
 
     private RelevantDate RelevantDate => Clock.GetRelevantDate(Card);
-    
-    private async Task OnStatusSelected(ApplicationStatus status) => await OnMoveRequested.InvokeAsync(status);
+
+    private Task OnStatusSelected(ApplicationStatus status) => OnMoveRequested.InvokeAsync(status);
 }
