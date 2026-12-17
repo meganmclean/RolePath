@@ -14,7 +14,7 @@ public static class BoardCardDates
         if (card.Status == ApplicationStatus.Interested)
             return new RelevantDate("Created", clock.ToUserDate(card.CreatedAtUtc));
 
-        if (JobApplicationDateRules.RequiresAppliedOn(card.Status) && card.AppliedOn is { } appliedOn)
+        if (!ApplicationStatusTransitions.IsTerminal(card.Status) && card.AppliedOn is { } appliedOn)
             return new RelevantDate("Applied", appliedOn);
 
         return new RelevantDate("Updated", clock.ToUserDate(card.UpdatedAtUtc));
