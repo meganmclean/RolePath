@@ -15,7 +15,7 @@ public partial class ApplicationsBoard : ComponentBase
 
     private PageState _state = PageState.Loading;
     private string? _errorMessage;
-    private IReadOnlyList<BoardCardResponse> _cards = [];
+    private readonly List<BoardCardResponse> _cards = [];
     private MudDropContainer<BoardCardResponse>? _container;
     private readonly HashSet<Guid> _moving = [];
 
@@ -45,7 +45,8 @@ public partial class ApplicationsBoard : ComponentBase
         }
 
         _state = PageState.Loaded;
-        _cards = result.Value ?? [];
+        _cards.Clear();
+        _cards.AddRange(result.Value!);
 
         _container?.Refresh();
     }
@@ -54,9 +55,23 @@ public partial class ApplicationsBoard : ComponentBase
 
     private int CountIn(ApplicationStatus status) => _cards.Count(c => c.Status == status);
 
-    private Task MoveAsync(BoardCardResponse card, ApplicationStatus targetStatus)
+    private void ReplaceCard(BoardCardResponse replacement)
     {
-        Snackbar.Add($"TODO: move {card.JobTitle} to {Humanise(targetStatus)}");
+        var index = _cards.FindIndex(c => c.Id == replacement.Id);
+        if (index < 0)
+            return;
+
+        _cards[index] = replacement;
+        _container?.Refresh();
+    }
+
+    private Task MoveAsync(BoardCardResponse card, ApplicationStatus target)
+    {
+        if (target == card.Status || _moving.Contains(card.Id))
+            return Task.CompletedTask;
+
+        ReplaceCard(card with { Status = target });
+
         return Task.CompletedTask;
     }
 }
