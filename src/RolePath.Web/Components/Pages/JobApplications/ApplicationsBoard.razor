@@ -36,41 +36,47 @@
             break;
 
         case PageState.Loaded:
-            <MudDropContainer T="BoardCardResponse"
-                              @ref="@_container"
-                              Items="@_cards"
-                              ItemsSelector="@((card, zone) => card.Status.ToString() == zone)"
-                              ItemDisabled="@(card => _moving.Contains(card.Id))"
-                              CanDrop="@CanDrop"
-                              ItemDropped="@OnItemDroppedAsync"
-                              ApplyDropClassesOnDragStarted="true"
-                              CanDropClass="mud-border-success"
-                              NoDropClass="mud-border-error"
-                              Class="d-flex flex-nowrap gap-4 overflow-x-auto pb-4">
-                <ChildContent>
-                    @foreach (var status in Enum.GetValues<ApplicationStatus>())
-                    {
-                        <MudPaper Elevation="0"
-                                  Outlined="true"
-                                  Class="pa-3"
-                                  Style="min-width: 280px; width: 280px;">
-                            <MudText Typo="Typo.subtitle1" Class="mb-3">
-                                @Humanise(status) (@CountIn(status))
-                            </MudText>
+            <div style="position: relative;">
+                <MudProgressLinear Indeterminate="true"
+                                   Color="Color.Primary"
+                                   Style="@($"position: absolute; top: 0; left: 0; right: 0; z-index: 1; visibility: {(_moving.Count > 0 ? "visible" : "hidden")};")" />
 
-                            <MudDropZone T="BoardCardResponse"
-                                         Identifier="@status.ToString()"
-                                         Class="d-flex flex-column gap-2 rounded border-2 border-dashed mud-border-lines-default pa-1"
-                                         Style="min-height: 300px;"/>
-                        </MudPaper>
-                    }
-                </ChildContent>
-                <ItemRenderer>
-                    <BoardCard Card="@context"
-                               Disabled="@_moving.Contains(context.Id)"
-                               OnMoveRequested="@(target => MoveAsync(context, target))"/>
-                </ItemRenderer>
-            </MudDropContainer>
+                <MudDropContainer T="BoardCardResponse"
+                                  @ref="@_container"
+                                  Items="@_cards"
+                                  ItemsSelector="@((card, zone) => card.Status.ToString() == zone)"
+                                  ItemDisabled="@(card => _moving.Contains(card.Id))"
+                                  CanDrop="@CanDrop"
+                                  ItemDropped="@OnItemDroppedAsync"
+                                  ApplyDropClassesOnDragStarted="true"
+                                  CanDropClass="mud-border-success"
+                                  NoDropClass="mud-border-error"
+                                  Class="d-flex flex-nowrap gap-4 overflow-x-auto pb-4">
+                    <ChildContent>
+                        @foreach (var status in Enum.GetValues<ApplicationStatus>())
+                        {
+                            <MudPaper Elevation="0"
+                                      Outlined="true"
+                                      Class="pa-3"
+                                      Style="min-width: 280px; width: 280px;">
+                                <MudText Typo="Typo.subtitle1" Class="mb-3">
+                                    @Humanise(status) (@CountIn(status))
+                                </MudText>
+
+                                <MudDropZone T="BoardCardResponse"
+                                             Identifier="@status.ToString()"
+                                             Class="d-flex flex-column gap-2 rounded border-2 border-dashed mud-border-lines-default pa-1"
+                                             Style="min-height: 300px;"/>
+                            </MudPaper>
+                        }
+                    </ChildContent>
+                    <ItemRenderer>
+                        <BoardCard Card="@context"
+                                   Disabled="@_moving.Contains(context.Id)"
+                                   OnMoveRequested="@(target => MoveAsync(context, target))"/>
+                    </ItemRenderer>
+                </MudDropContainer>
+            </div>
             break;
     }
 </MudContainer>
