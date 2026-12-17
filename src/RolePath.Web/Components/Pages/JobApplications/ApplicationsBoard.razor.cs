@@ -16,7 +16,7 @@ public partial class ApplicationsBoard : ComponentBase
     private PageState _state = PageState.Loading;
     private string? _errorMessage;
     private IReadOnlyList<BoardCardResponse> _cards = new List<BoardCardResponse>();
-    private MudDropContainer<BoardCardResponse> _container;
+    private MudDropContainer<BoardCardResponse>? _container;
     private readonly HashSet<Guid> _moving = [];
 
     [Inject]
@@ -48,20 +48,7 @@ public partial class ApplicationsBoard : ComponentBase
         _cards = result.Value ?? new List<BoardCardResponse>();
     }
 
-    private async Task ReloadFromErrorStateAsync()
-    {
-        throw new NotImplementedException();
-    }
-
-    private bool CanDrop(BoardCardResponse arg1, string arg2)
-    {
-        throw new NotImplementedException();
-    }
-
-    private Task OnItemDroppedAsync()
-    {
-        throw new NotImplementedException();
-    }
+    private async Task ReloadFromErrorStateAsync() => await LoadAsync();
 
     private int CountIn(ApplicationStatus status) => _cards.Count(c => c.Status == status);
 
