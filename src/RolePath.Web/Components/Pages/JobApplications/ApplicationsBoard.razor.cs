@@ -4,15 +4,18 @@ using RolePath.Application.Common;
 using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Responses;
 using RolePath.Domain.Enums;
+using RolePath.Domain.Rules;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.JobApplications;
+using RolePath.Web.Components.JobApplications;
+using RolePath.Web.Components.Shared;
 using RolePath.Web.Enums;
 
 namespace RolePath.Web.Components.Pages.JobApplications;
 
 public partial class ApplicationsBoard : ComponentBase
 {
-    private const string LoadError = "Failed to load job applications board. Please try again.";
+    private const string LoadError = "Failed to load the applications board. Please try again.";
     private const string MoveError = "Failed to move the application. Please try again.";
 
     private PageState _state = PageState.Loading;
@@ -20,6 +23,9 @@ public partial class ApplicationsBoard : ComponentBase
     private readonly List<BoardCardResponse> _cards = [];
     private MudDropContainer<BoardCardResponse>? _container;
     private readonly HashSet<Guid> _moving = [];
+
+    [Inject]
+    private IDialogService DialogService { get; set; } = default!;
 
     [Inject]
     private ISnackbar Snackbar { get; set; } = default!;
@@ -82,44 +88,80 @@ public partial class ApplicationsBoard : ComponentBase
         if (target == card.Status || _moving.Contains(card.Id))
             return;
 
-        var original = card;
+        _state = PageState.Loading;
 
-        _moving.Add(card.Id);
+        var original = card;
+        ReplaceCardAndSort(original);
+
+        var details = await GetMoveDetailsAsync(original, target);
+        if (details is null)
+        {
+            ReplaceCardAndSort(original);
+            return;
+        }
+
+        _moving.Add(original.Id);
 
         try
         {
-            var command = new ChangeJobApplicationStatusCommand(target, original.Version, AppliedOn: null, Note: null);
-            var result = await ApiCallRunner.RunAsync(() => ApiClient.ChangeStatusAsync(card.Id, command), MoveError);
+            var command =
+                new ChangeJobApplicationStatusCommand(target, original.Version, details.AppliedOn, details.Note);
+            var result = await ApiCallRunner.RunAsync(() => ApiClient.ChangeStatusAsync(card.Id, command), MoveError,
+                MapMoveError);
 
             if (result.Succeeded)
             {
-                var updated = result.Value!;
-
-                var merged = original with
-                {
-                    Status = updated.Status,
-                    AppliedOn = updated.AppliedOn,
-                    UpdatedAtUtc = updated.UpdatedAtUtc,
-                    Version = updated.Version
-                };
-
-                ReplaceCardAndSort(merged);
+                ReplaceCardAndSort(ApplyStatusChange(original, result.Value!));
                 return;
             }
 
             ReplaceCardAndSort(original);
             Snackbar.Add(result.ErrorMessage ?? MoveError, Severity.Error);
 
-            if (result.ErrorCode is ApiErrorCodes.ConcurrencyConflict or ApiErrorCodes.InvalidStatusTransition)
+            if (result.ErrorCode is ApiErrorCodes.ConcurrencyConflict
+                or ApiErrorCodes.InvalidStatusTransition
+                or ApiErrorCodes.JobApplicationNotFound)
                 await LoadAsync();
         }
         finally
         {
             _moving.Remove(original.Id);
+            _state = PageState.Loaded;
         }
     }
 
-    private bool CanDrop(BoardCardResponse card, string zone)
+    private BoardCardResponse ApplyStatusChange(BoardCardResponse card, JobApplicationResponse updated)
+    {
+        return card with
+        {
+            Status = updated.Status,
+            AppliedOn = updated.AppliedOn,
+            UpdatedAtUtc = updated.UpdatedAtUtc,
+            Version = updated.Version
+        };
+    }
+
+    private async Task<ChangeStatusDialogResult?> GetMoveDetailsAsync(BoardCardResponse card, ApplicationStatus target)
+    {
+        if (!ApplicationStatusTransitions.IsTerminal(target))
+            return new ChangeStatusDialogResult(Note: null, AppliedOn: null);
+
+        var parameters = new DialogParameters<ChangeStatusDialog>
+        {
+            { x => x.TargetStatus, target },
+            { x => x.CurrentAppliedOn, card.AppliedOn }
+        };
+
+        return await DialogService.ShowForResultAsync<ChangeStatusDialog, ChangeStatusDialogResult>("Change status",
+            parameters);
+    }
+
+    private static string? MapMoveError(ApiException error) =>
+        error.Code == ApiErrorCodes.ConcurrencyConflict
+            ? "This application was changed elsewhere, so the board has been refreshed. Try the move again."
+            : null;
+
+    private static bool CanDrop(BoardCardResponse card, string zone)
     {
         var target = Enum.Parse<ApplicationStatus>(zone);
 
