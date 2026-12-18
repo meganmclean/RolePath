@@ -12,6 +12,7 @@ public static class ApiErrorMessages
     {
         [ApiErrorCodes.CompanyNotFound] = "This company no longer exists.",
         [ApiErrorCodes.JobApplicationNotFound] = "This job application no longer exists.",
+        [ApiErrorCodes.InterviewNotFound] = "This interview no longer exists.",
         [ApiErrorCodes.DuplicateCompanyName] = "A company with this name already exists.",
         [ApiErrorCodes.CompanyHasApplications] =
             "This company has job applications. Delete or reassign them before deleting the company.",
@@ -19,9 +20,9 @@ public static class ApiErrorMessages
             "Someone else changed this while you had it open. Reload to see the latest version, then try again.",
         [ApiErrorCodes.Forbidden] = "You do not have permission to perform this action.",
         [ApiErrorCodes.NotFound] = "This item no longer exists.",
-        [ApiErrorCodes.InvalidRequest] = "The request couldn't be processed. Please try again.",
+        [ApiErrorCodes.InvalidRequest] = "The request could not be processed. Please try again.",
         [ApiErrorCodes.InvalidStatusTransition] =
-            "That status change isn't allowed from the application's current status."
+            "That status change is not allowed from the application's current status."
     };
 
     public static string? ForCode(string? code) =>
