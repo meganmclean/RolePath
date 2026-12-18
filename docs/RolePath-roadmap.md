@@ -179,13 +179,16 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Watch out:** One projected query, no `Include`; `AllowedNextStatuses` as a computed property, as on `JobApplicationResponse`. Archived excluded server-side.
 - **Tests:** integration: archived excluded, user-scoped.
 - **Decided (16 Dec 2026, working notes 4.1 D2):** Mapperly projection, not a hand-written `Select`.
-- **Carried forward (do in 4.3):** the other-user test should also seed an own card and assert `Equal(ownId)` rather than `BeEmpty()` (assert presence before absence).
+- **Carried forward, done in PR #40:** the other-user test seeds an own card and asserts `Equal(ownId)` rather than `BeEmpty()` (assert presence before absence); the mapper's `nameof`s name their own types.
 
-**4.2 Board page — 3.5 h**
+**4.2 Board page — 3.5 h ✅ Complete** (PR #41, 18 Dec 2026): `ApplicationsBoard` (seven columns, one in-place card list, `MoveAsync` shared by drag and the card menu, optimistic move with rollback, terminal dialog, reload on 409/404, progress bar and card fade while moving, load cancelled on dispose); `BoardCard`; `GetRelevantDate` + `ToUserDate` with a unit theory; client `GetBoardAsync`; "Board" nav link (dead nav links removed).
 
 - **Goal:** `/applications/board` with seven `MudDropZone` columns, `CanDrop` from `AllowedNextStatuses`, optimistic move with rollback, `ChangeStatusDialog` only for terminal targets (cancel rolls back), and a per-card "Move to…" `MudMenu` calling the **same** move handler. Nav entry under Applications.
 - **Files:** C `Pages/JobApplications/ApplicationsBoard.razor(.cs)`, C `Components/JobApplications/BoardCard.razor(.cs)`, T nav and routes.
 - **Watch out:** Snapshot the card's status before mutating; disable a card while its request is in flight; a drop on the same column is a no-op; update the card's `Version` from the response. Keep the drop handler a one-line call into the shared move method. Cancel loading on dispose.
+- **Decided (17 Dec 2026, working notes 4.2 D1–D5):** immutable cards replaced in the list (the original is the snapshot); the page owns `MoveAsync`, and `BoardCard` only raises `OnMoveRequested`; always roll back, and reload the board on either 409 or a 404; snackbar on failure only; a drop on the card's own column is allowed and does nothing.
+- **Decided (18 Dec 2026, working notes 4.2 D6–D8):** a progress bar over the board and a faded card while a move is in flight (`StateHasChanged()` after marking it busy); non-terminal moves send no note or `AppliedOn` (null means "no change" in the status command), so they record no note; `ConcurrencyMessage` is a `public const` for the 4.3 tests (no `InternalsVisibleTo`).
+- **Next:** before 4.3, a short branch for the vulnerable packages and existing build warnings (working notes §2).
 
 **4.3 Board tests — 1.5 h**
 

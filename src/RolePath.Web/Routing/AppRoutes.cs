@@ -9,7 +9,8 @@ public static class AppRoutes
     
     public const string Applications = "/applications";
     public const string ApplicationDetails = "/applications/{id:guid}";
-
+    public const string ApplicationsBoard = "/applications/board";
+    
     public static string Company(Guid id) => $"{Companies}/{id}";
     
     public static string Application(Guid id) => $"{Applications}/{id}";

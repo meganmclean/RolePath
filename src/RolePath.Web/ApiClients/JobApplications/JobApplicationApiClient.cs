@@ -30,6 +30,11 @@ public class JobApplicationApiClient : ApiClientBase, IJobApplicationApiClient
         return await SendForJsonAsync<JobApplicationResponse>(HttpMethod.Get, ItemRoute(id), ct: ct);
     }
 
+    public async Task<IReadOnlyList<BoardCardResponse>> GetBoardAsync(CancellationToken ct = default)
+    {
+        return await SendForJsonAsync<IReadOnlyList<BoardCardResponse>>(HttpMethod.Get, $"{ApplicationsRoute}/board", ct: ct);
+    }
+
     public async Task<JobApplicationResponse> CreateAsync(CreateJobApplicationCommand command,
         CancellationToken ct = default)
     {

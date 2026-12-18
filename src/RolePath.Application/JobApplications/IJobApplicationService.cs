@@ -16,7 +16,7 @@ public interface IJobApplicationService
         CancellationToken ct = default);
 
     Task<IReadOnlyList<BoardCardResponse>> GetBoardAsync(string userId, CancellationToken ct = default);
-    
+
     Task<JobApplicationResponse> CreateAsync(CreateJobApplicationCommand command, string userId,
         CancellationToken ct = default);
 

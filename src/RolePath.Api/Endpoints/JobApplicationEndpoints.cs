@@ -71,13 +71,14 @@ public static class JobApplicationEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         applications.MapGet("board",
-            async Task<Ok<IReadOnlyList<BoardCardResponse>>> (IJobApplicationService service, ClaimsPrincipal user,
-                CancellationToken ct) =>
-            {
-                var board = await service.GetBoardAsync(user.GetUserId(), ct);
+                async Task<Ok<IReadOnlyList<BoardCardResponse>>> (IJobApplicationService service, ClaimsPrincipal user,
+                    CancellationToken ct) =>
+                {
+                    var board = await service.GetBoardAsync(user.GetUserId(), ct);
 
-                return TypedResults.Ok(board);
-            }).WithName("GetJobApplicationBoard");
+                    return TypedResults.Ok(board);
+                })
+            .WithName("GetJobApplicationBoard");
 
         applications.MapPost("",
                 async Task<CreatedAtRoute<JobApplicationResponse>> (CreateJobApplicationCommand command,

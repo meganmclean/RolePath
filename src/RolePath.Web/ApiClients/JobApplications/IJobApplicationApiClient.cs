@@ -10,6 +10,10 @@ public interface IJobApplicationApiClient
     Task<PagedResult<JobApplicationResponse>> GetPagedAsync(JobApplicationQuery query, CancellationToken ct = default);
 
     Task<JobApplicationResponse> GetByIdAsync(Guid id, CancellationToken ct = default);
+    
+    Task<IReadOnlyList<StatusHistoryEntryResponse>> GetStatusHistoryAsync(Guid id, CancellationToken ct = default);
+    
+    Task<IReadOnlyList<BoardCardResponse>> GetBoardAsync(CancellationToken ct = default);
 
     Task<JobApplicationResponse> CreateAsync(CreateJobApplicationCommand command, CancellationToken ct = default);
 
@@ -24,6 +28,4 @@ public interface IJobApplicationApiClient
 
     Task<JobApplicationResponse> ChangeStatusAsync(Guid id, ChangeJobApplicationStatusCommand command,
         CancellationToken ct = default);
-
-    Task<IReadOnlyList<StatusHistoryEntryResponse>> GetStatusHistoryAsync(Guid id, CancellationToken ct = default);
 }
