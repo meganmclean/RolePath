@@ -11,7 +11,7 @@ public partial class AddEditCompanyDialog : FormDialogBase
 {
     private CompanyFormModel _model = new();
     private CompanyFormModel _originalModel = new();
-    
+
     [Inject]
     private ICompanyApiClient CompanyApiClient { get; set; } = default!;
 
@@ -27,7 +27,7 @@ public partial class AddEditCompanyDialog : FormDialogBase
     private bool IsEditMode => Company is not null;
 
     private bool HasUnsavedChanges => _model != _originalModel;
-    
+
     protected override void OnInitialized()
     {
         if (Company is not null)
@@ -41,6 +41,8 @@ public partial class AddEditCompanyDialog : FormDialogBase
 
         _originalModel = _model with { };
     }
+
+    private Func<object, string, Task<IEnumerable<string>>> FieldValidation => ValidateFieldAsync;
 
     private Task<IEnumerable<string>> ValidateFieldAsync(object model, string propertyName)
     {
@@ -63,7 +65,7 @@ public partial class AddEditCompanyDialog : FormDialogBase
             MudDialog.Cancel();
             return;
         }
-        
+
         var discard = await DialogService.ShowMessageBoxAsync(
             title: "Discard unsaved changes?",
             message: "You have unsaved changes. If you close the dialog, your changes will be lost.",
@@ -73,7 +75,7 @@ public partial class AddEditCompanyDialog : FormDialogBase
         if (discard == true)
             MudDialog.Cancel();
     }
-    
+
     private CreateCompanyCommand ToCreateCommand()
     {
         return new CreateCompanyCommand(

@@ -18,16 +18,16 @@ namespace RolePath.Web.Components.JobApplications;
 public partial class AddEditJobApplicationDialog : FormDialogBase
 {
     private static readonly string[] Currencies = ["AUD", "USD", "EUR", "GBP", "NZD", "CAD"];
-    
+
     private ApplicationFormModel? _model;
     private ApplicationFormModel _originalModel = new();
-    
+
     private IReadOnlyList<CompanyResponse> _companies = [];
     private bool _loadingCompanies = true;
 
     [Inject]
     private IJobApplicationApiClient ApplicationApiClient { get; set; } = default!;
-    
+
     [Inject]
     private ICompanyApiClient CompanyApiClient { get; set; } = default!;
 
@@ -36,37 +36,39 @@ public partial class AddEditJobApplicationDialog : FormDialogBase
 
     [Inject]
     private IValidator<UpdateJobApplicationCommand> UpdateValidator { get; set; } = default!;
-    
+
     [Parameter]
     public JobApplicationResponse? Application { get; set; }
 
     private bool IsEditMode => Application is not null;
 
     private bool HasUnsavedChanges => _model != _originalModel;
-    
+
     protected override async Task OnInitializedAsync()
     {
-        _model = Application is not null 
-            ? From(Application) 
+        _model = Application is not null
+            ? From(Application)
             : new ApplicationFormModel();
 
         _originalModel = _model with { };
-        
+
         await LoadCompaniesAsync();
     }
 
     private async Task LoadCompaniesAsync()
     {
         _loadingCompanies = true;
-        
+
         var result = await RunApiAsync(() => CompanyApiClient.GetAllAsync(new CompanyQuery()),
             "An unexpected error occurred while fetching the companies. Please try again.");
 
         if (result.Succeeded)
             _companies = result.Value!;
-        
+
         _loadingCompanies = false;
     }
+
+    private Func<object, string, Task<IEnumerable<string>>> FieldValidation => ValidateFieldAsync;
 
     private Task<IEnumerable<string>> ValidateFieldAsync(object model, string propertyName)
     {
@@ -74,19 +76,19 @@ public partial class AddEditJobApplicationDialog : FormDialogBase
             ? ValidatePropertyAsync(UpdateValidator, ToUpdateCommand(), propertyName)
             : ValidatePropertyAsync(CreateValidator, ToCreateCommand(), propertyName);
     }
-    
+
     private async Task SaveAsync()
     {
         await SubmitAsync(() => Application is { } application
             ? ApplicationApiClient.UpdateAsync(application.Id, ToUpdateCommand())
             : ApplicationApiClient.CreateAsync(ToCreateCommand()));
     }
-    
+
     private Task<IEnumerable<Guid?>> SearchCompaniesAsync(string? text, CancellationToken ct)
     {
         var showAll = string.IsNullOrWhiteSpace(text) || text == CompanyDisplayName(_model!.CompanyId);
-        
-        IEnumerable<CompanyResponse> matches = showAll 
+
+        IEnumerable<CompanyResponse> matches = showAll
             ? _companies
             : _companies.Where(c => c.Name.Contains(text!, StringComparison.OrdinalIgnoreCase));
 
@@ -97,15 +99,15 @@ public partial class AddEditJobApplicationDialog : FormDialogBase
     {
         if (id is null)
             return null;
-        
-        return _companies.FirstOrDefault(c => c.Id == id)?.Name 
+
+        return _companies.FirstOrDefault(c => c.Id == id)?.Name
                ?? (id == _model!.CompanyId ? _model.CompanyName : null);
     }
 
     private async Task OpenAddCompanyAsync()
     {
         var dialog = await DialogService.ShowAsync<AddEditCompanyDialog>("Add Company");
-        
+
         var result = await dialog.Result;
 
         if (result is { Canceled: false })
@@ -126,7 +128,7 @@ public partial class AddEditJobApplicationDialog : FormDialogBase
             MudDialog.Cancel();
             return;
         }
-        
+
         var discard = await DialogService.ShowMessageBoxAsync(
             title: "Discard unsaved changes?",
             message: "You have unsaved changes. If you close the dialog, your changes will be lost.",
@@ -157,7 +159,7 @@ public partial class AddEditJobApplicationDialog : FormDialogBase
         IsArchived = response.IsArchived,
         Version = response.Version
     };
-    
+
     public sealed record ApplicationFormModel
     {
         public Guid? Id { get; set; }
@@ -173,7 +175,7 @@ public partial class AddEditJobApplicationDialog : FormDialogBase
         public decimal? SalaryMin { get; set; }
         public decimal? SalaryMax { get; set; }
         public string? SalaryCurrency { get; set; }
-        public SalaryPeriod? SalaryPeriod { get; set; }             
+        public SalaryPeriod? SalaryPeriod { get; set; }
         public string? Notes { get; set; }
         public bool IsArchived { get; set; }
         public Guid Version { get; set; }
