@@ -22,7 +22,9 @@ public sealed class AuthenticatedApiRequestFactory
     {
         ct.ThrowIfCancellationRequested();
 
+#pragma warning disable BL0013 // Read fresh on every request; nothing is cached
         var authState = await _authStateProvider.GetAuthenticationStateAsync();
+#pragma warning restore BL0013
 
         ct.ThrowIfCancellationRequested();
 

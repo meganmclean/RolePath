@@ -25,11 +25,11 @@ public class CreateCompanyCommandValidatorTests
     [InlineData(" ")]
     public void Name_WhenNullOrWhitespace_Fails(string? name)
     {
-        var command = CompanyCommands.ValidCreate() with {Name = name};
+        var command = CompanyCommands.ValidCreate() with {Name = name!};
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.Name);
     }
-    
+
     [Theory]
     [InlineData(" A ")]
     [InlineData("   ")]
@@ -50,10 +50,10 @@ public class CreateCompanyCommandValidatorTests
     [InlineData(180, false)]
     public void Name_AtLengthLimits_PassesFrom2To150(int length, bool expectedValid)
     {
-        var command = CompanyCommands.ValidCreate() with {Name = new string('a', length)}; 
-        
+        var command = CompanyCommands.ValidCreate() with {Name = new string('a', length)};
+
         var result = _validator.TestValidate(command);
-        
+
         ValidationAssert.AssertResult(result, nameof(CreateCompanyCommand.Name), expectedValid);
     }
 
@@ -72,9 +72,9 @@ public class CreateCompanyCommandValidatorTests
     public void WebsiteUrl_WhenEmptyOrWhitespace_Fails(string url)
     {
         var command = CompanyCommands.ValidCreate() with {WebsiteUrl = url};
-        
+
         var result = _validator.TestValidate(command);
-        
+
         result.ShouldHaveValidationErrorFor(x => x.WebsiteUrl);
     }
 
@@ -87,9 +87,9 @@ public class CreateCompanyCommandValidatorTests
         var url = prefix.PadRight(length, 'a');
 
         var command = CompanyCommands.ValidCreate() with {WebsiteUrl = url};
-        
+
         var result = _validator.TestValidate(command);
-        
+
         ValidationAssert.AssertResult(result, nameof(CreateCompanyCommand.WebsiteUrl), expectedValid);
     }
 
@@ -115,7 +115,7 @@ public class CreateCompanyCommandValidatorTests
         var result = _validator.TestValidate(command);
         result.ShouldNotHaveAnyValidationErrors();
     }
-    
+
     [Theory]
     [InlineData(150, true)]
     [InlineData(200, true)]
@@ -127,9 +127,9 @@ public class CreateCompanyCommandValidatorTests
         var location = address.PadRight(length, 'a');
 
         var command = CompanyCommands.ValidCreate() with {Location = location};
-        
+
         var result = _validator.TestValidate(command);
-        
+
         ValidationAssert.AssertResult(result, nameof(CreateCompanyCommand.Location),  expectedValid);
     }
 
@@ -150,7 +150,7 @@ public class CreateCompanyCommandValidatorTests
 
         var command = CompanyCommands.ValidCreate() with { Notes = notes };
         var result = _validator.TestValidate(command);
-        
+
         ValidationAssert.AssertResult(result, nameof(CreateCompanyCommand.Notes), expectedValid);
     }
 }
