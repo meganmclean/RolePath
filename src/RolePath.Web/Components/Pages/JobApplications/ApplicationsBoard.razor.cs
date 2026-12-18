@@ -17,6 +17,8 @@ public partial class ApplicationsBoard : ComponentBase
 {
     private const string LoadError = "Failed to load the applications board. Please try again.";
     private const string MoveError = "Failed to move the application. Please try again.";
+
+    // public so it can be accessed in tests
     public const string ConcurrencyMessage =
         "This application was changed elsewhere, so the board has been refreshed. Try the move again.";
 
@@ -91,7 +93,7 @@ public partial class ApplicationsBoard : ComponentBase
             return;
 
         var original = card;
-        ReplaceCardAndSort(original with {Status = target});
+        ReplaceCardAndSort(original with { Status = target });
 
         var details = await GetMoveDetailsAsync(original, target);
         if (details is null)
@@ -107,7 +109,8 @@ public partial class ApplicationsBoard : ComponentBase
         {
             var command =
                 new ChangeJobApplicationStatusCommand(target, original.Version, details.AppliedOn, details.Note);
-            var result = await ApiCallRunner.RunAsync(() => ApiClient.ChangeStatusAsync(original.Id, command), MoveError,
+            var result = await ApiCallRunner.RunAsync(() => ApiClient.ChangeStatusAsync(original.Id, command),
+                MoveError,
                 MapMoveError);
 
             if (result.Succeeded)
@@ -155,8 +158,6 @@ public partial class ApplicationsBoard : ComponentBase
         return await DialogService.ShowForResultAsync<ChangeStatusDialog, ChangeStatusDialogResult>("Change status",
             parameters);
     }
-
-
 
     private static string? MapMoveError(ApiException error) =>
         error.Code == ApiErrorCodes.ConcurrencyConflict
