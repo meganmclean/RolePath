@@ -165,7 +165,7 @@ public class ApplicationsBoardTests
     }
 
     [Fact]
-    public async Task Move_WhenFinished_EnabledCardMenuAgain()
+    public async Task Move_WhenFinished_EnablesCardMenuAgain()
     {
         await using var context = new ComponentTestContext();
 

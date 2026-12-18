@@ -14,13 +14,13 @@ internal static class BoardCardResponses
         var updatedAt = DateTime.UtcNow.AddDays(-0.5);
 
         return new BoardCardResponse(
-            id ?? Guid.NewGuid(),
-            companyName,
-            jobTitle,
-            status,
-            createdAt,
-            appliedOn,
-            updatedAt,
-            version ?? Guid.NewGuid());
+            Id: id ?? Guid.NewGuid(),
+            CompanyName: companyName,
+            JobTitle: jobTitle,
+            Status: status,
+            CreatedAtUtc: createdAt,
+            AppliedOn: appliedOn,
+            UpdatedAtUtc: updatedAt,
+            Version: version ?? Guid.NewGuid());
     }
 }
