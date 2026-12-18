@@ -84,10 +84,10 @@ public class ApplicationsBoardTests
         await context.JobApplicationApiClient.Received(1).ChangeStatusAsync(
             card.Id,
             new ChangeJobApplicationStatusCommand(
-                ApplicationStatus.Applied,
-                originalVersion,
-                null,
-                null),
+                Status: ApplicationStatus.Applied,
+                Version: originalVersion,
+                AppliedOn: null,
+                Note: null),
             Arg.Any<CancellationToken>());
     }
 
