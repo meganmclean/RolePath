@@ -84,10 +84,10 @@ public class ApplicationsBoardTests
         await context.JobApplicationApiClient.Received(1).ChangeStatusAsync(
             card.Id,
             new ChangeJobApplicationStatusCommand(
-                Status: ApplicationStatus.Applied,
-                Version: originalVersion,
-                AppliedOn: null,
-                Note: null),
+                ApplicationStatus.Applied,
+                originalVersion,
+                null,
+                null),
             Arg.Any<CancellationToken>());
     }
 
@@ -187,7 +187,8 @@ public class ApplicationsBoardTests
         page.WaitForAssertion(() =>
             page.Find($"button[aria-label='{MenuLabel}']").HasAttribute("disabled").Should().BeFalse());
 
-        var menuItem = await page.OpenMenuItemAsync(popoverProvider, MenuLabel, EnumDisplay.Humanise(ApplicationStatus.Applied));
+        var menuItem =
+            await page.OpenMenuItemAsync(popoverProvider, MenuLabel, EnumDisplay.Humanise(ApplicationStatus.Applied));
         var moving = menuItem.ClickAsync();
 
         page.WaitForAssertion(() =>
@@ -201,6 +202,8 @@ public class ApplicationsBoardTests
             page.Find($"button[aria-label='{MenuLabel}']").HasAttribute("disabled").Should().BeFalse());
     }
 
-    private static IElement Column(IRenderedComponent<ApplicationsBoard> page, ApplicationStatus status) =>
-        page.Find($"[data-status='{status}']");
+    private static IElement Column(IRenderedComponent<ApplicationsBoard> page, ApplicationStatus status)
+    {
+        return page.Find($"[data-status='{status}']");
+    }
 }

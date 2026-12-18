@@ -11,7 +11,7 @@ internal static class MenuTestExtensions
 {
     /// <summary>
     /// Opens the menu whose button has the given aria-label and clicks the item whose text contains
-    /// <paramref name="item"/>. MudBlazor renders menu items in the popover provider, not the component.
+    /// <paramref name="item" />. MudBlazor renders menu items in the popover provider, not the component.
     /// </summary>
     public static async Task ChooseMenuItemAsync<TComponent>(this IRenderedComponent<TComponent> component,
         IRenderedComponent<MudPopoverProvider> popoverProvider, string menuLabel, string item)
