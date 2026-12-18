@@ -13,7 +13,7 @@ using RolePath.Web.Enums;
 
 namespace RolePath.Web.Components.Pages.JobApplications;
 
-public partial class ApplicationsBoard : ComponentBase
+public partial class ApplicationsBoard : ComponentBase, IDisposable
 {
     private const string LoadError = "Failed to load the applications board. Please try again.";
     private const string MoveError = "Failed to move the application. Please try again.";
@@ -21,6 +21,8 @@ public partial class ApplicationsBoard : ComponentBase
     // public so it can be accessed in tests
     public const string ConcurrencyMessage =
         "This application was changed elsewhere, so the board has been refreshed. Try the move again.";
+
+    private readonly CancellationTokenSource _cts = new();
 
     private PageState _state = PageState.Loading;
     private string? _errorMessage;
@@ -44,9 +46,15 @@ public partial class ApplicationsBoard : ComponentBase
 
     private async Task LoadAsync()
     {
+        var ct = _cts.Token;
         _errorMessage = null;
 
-        var result = await ApiCallRunner.RunAsync(() => ApiClient.GetBoardAsync(), LoadError);
+        // await Task.Delay(3000, ct);
+
+        var result = await ApiCallRunner.RunAsync(() => ApiClient.GetBoardAsync(ct), LoadError, ct: ct);
+
+        if (result.Cancelled)
+            return;
 
         if (!result.Succeeded)
         {
@@ -92,10 +100,13 @@ public partial class ApplicationsBoard : ComponentBase
         if (target == card.Status || _moving.Contains(card.Id))
             return;
 
+        var ct = _cts.Token;
+
         var original = card;
         ReplaceCardAndSort(original with { Status = target });
 
         var details = await GetMoveDetailsAsync(original, target);
+
         if (details is null)
         {
             ReplaceCardAndSort(original);
@@ -109,9 +120,13 @@ public partial class ApplicationsBoard : ComponentBase
         {
             var command =
                 new ChangeJobApplicationStatusCommand(target, original.Version, details.AppliedOn, details.Note);
-            var result = await ApiCallRunner.RunAsync(() => ApiClient.ChangeStatusAsync(original.Id, command),
+
+            var result = await ApiCallRunner.RunAsync(() => ApiClient.ChangeStatusAsync(original.Id, command, ct),
                 MoveError,
-                MapMoveError);
+                MapMoveError, ct);
+
+            if (result.Cancelled)
+                return;
 
             if (result.Succeeded)
             {
@@ -173,4 +188,10 @@ public partial class ApplicationsBoard : ComponentBase
 
     private Task OnItemDroppedAsync(MudItemDropInfo<BoardCardResponse> info) =>
         MoveAsync(info.Item!, Enum.Parse<ApplicationStatus>(info.DropzoneIdentifier));
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
 }
