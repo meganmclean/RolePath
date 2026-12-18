@@ -1,6 +1,6 @@
 ﻿# RolePath — Working Notes and Handover
 
-**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 18 Dec 2026 (4.2 complete, PR #41; packages, PR #42).
+**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 18 Dec 2026 (4.2 complete, PR #41; packages, PR #42; build warnings cleared).
 **Purpose:** decisions and working agreements from chat that aren't recorded elsewhere. Read with the roadmap and the two review docs.
 
 ---
@@ -29,7 +29,16 @@
 - **4.2 complete** (PR #41): `/applications/board` with drag-and-drop and a per-card "Move to…" menu sharing one `MoveAsync`; `BoardCard`; `GetRelevantDate` + `ToUserDate`. The sidebar's dead "Interviews", "Follow-ups" and "Application Status Histories" links were removed (Follow-ups returns with 5.x).
 - **Package updates** (PR #42): the NU1902/NU1903 vulnerabilities fixed (Identity 11.0.1; `Microsoft.Bcl.Cryptography` 11.0.1 referenced directly in Web and Api because IdentityModel 8.25.0 still resolves 10.0.2, so remove it once IdentityModel depends on a patched version); all Microsoft 11.0.x packages moved to 11.0.1 together (updating one alone gave an NU1605 downgrade error); MudBlazor 9.16. SDK 11.0.101 / runtime 11.0.1 installed system-wide.
 - **Board fix** (after #42): a card moved via the menu stayed disabled; `SetMoving` now refreshes the zones (4.2 D1).
-- **Next step:** clear the existing build warnings (CS8618, CS8602, CS8974, CS0649 `dialogErrorBoundary`, BL0013), one kind per commit. Then 4.3 board tests.
+- **Build warnings cleared** (`fix/build-warnings`): 0 warnings on a full rebuild; `TreatWarningsAsErrors` on for every project via the root `Directory.Build.props`. Fixed a status-filter test that couldn't fail (unawaited `WaitForAssertionAsync`) and the `CompanyDetails` menu label (`"_company actions"`).
+- **Next step:** 4.3 board tests.
+
+### Build warning decisions (18 Dec 2026)
+
+- **W1 — `required` on entity properties that must always be set** (`UserId`, `Name`, `NormalisedName`, `JobTitle`, `Title`), so creating an entity without them is a compile error. EF Core materialises `required` properties normally. Mapperly mappings that **create** an entity get missing values as **additional parameters** mapped by name (`CreateCommandToEntity(command, userId)`), so the entity is never created without its owner; mappings that update an existing entity (`ApplyUpdate`) keep ignoring `UserId`. Rejected: `= null!` (silences the warning but loses the check); building entities by hand (gives up by-name mapping, 4.1 D2).
+- **W2 — Null-state in Razor is stated once, not with `!`:** `case PageState.Loaded when Company is not null:` tells flow analysis the property is set in that branch.
+- **W3 — `MudForm.Validation` gets a typed `Func<object, string, Task<IEnumerable<string>>>`** rather than a method group (CS8974: the parameter is `object`, so the compiler suspects a missing call).
+- **W4 — BL0013 (auth state read without subscribing):** subscribe where state is cached (`UserTimeZoneCircuitHandler` subscribes to `AuthenticationStateChanged` on circuit open, unsubscribes on close; the handler starts a `Task` and discards it with `_ =` rather than being `async void`); suppress with a justification where it's read fresh every time (`AuthenticatedApiRequestFactory`) or is NSubstitute setup (its tests). Suppress at the line, not project-wide.
+- **W5 — `TreatWarningsAsErrors=true` in the root `Directory.Build.props`.** The file name is case-sensitive on Linux (`Directory.Build.props`; a case-only rename on Windows needs `git mv`). Only the nearest `Directory.Build.props` is imported, so a nested one must import the root one. Later candidates for the same file: the repeated `TargetFramework`/`Nullable`/`ImplicitUsings`; for package versions, `Directory.Packages.props` (would have prevented the #42 NU1605).
 
 ### 4.2 decisions (17–18 Dec 2026)
 
@@ -119,6 +128,7 @@
 - **A computed response property can't be asserted on a deserialised result** (`AllowedNextStatuses` is recomputed from `Status`); proving it is in the JSON needs the raw body.
 - **When a status code surprises you, read the problem body** (`ReadValidationProblemAsync()` → `Errors`) before guessing.
 - **Time-display tests use a zone that is neither the dev machine's (Perth) nor CI's (UTC)** (`America/New_York` via a second `IUserClock` registration), so server-time formatting fails everywhere.
+- **CS4014 in a test almost always means an assertion that never ran** (an unawaited `WaitForAssertionAsync` let a filter test pass without checking anything). Read test-project warnings too; `TreatWarningsAsErrors` now makes this a build error.
 - **Choose UTC times that fall on a different date in the test zone** (`02:00 UTC` is the previous evening in New York), so a missing conversion fails; midnight shifts the date unexpectedly and midday hides a missing conversion (`BoardCardDatesTests`, 4.2). Leave a comment saying why, so nobody "simplifies" the times.
 - **Lambdas in `Arg.Is` that read from an `await using` context:** copy the value to a local first (`var today = context.Clock.Today;`) instead of suppressing "captured variable is disposed".
 - **Named arguments for bare literals** (`GenerateToken(userId, timeZoneId: null)`).
@@ -144,5 +154,6 @@
 - **Reuse a rule only if it answers the same question.** `RequiresAppliedOn` ("must this status have a date?") looked like "which date does the card show?" but also covers Accepted and Rejected, so terminal cards showed "Applied" (4.2; it passed review). A pure function with a rule like this gets a small theory test.
 - **Commit as soon as something goes green,** even as "wip": PRs are squash-merged, so small commits cost nothing on `main`, and a rollback becomes `git reflog` instead of a rewrite (an uncommitted test file was lost in 4.2).
 - **Blazor: restart after structural Razor changes.** Hot reload can keep the old render tree when markup is wrapped or moved (the 4.2 progress bar "didn't render" until a full restart). "Address already in use" on start means an earlier instance is still running (a leftover `dotnet watch` or debug session): stop it, or `Stop-Process -Id <pid>`.
+- **Warnings only appear when a project is compiled.** Incremental builds skip unchanged projects, so warnings vanish without being fixed. Check with `dotnet build --no-incremental` **with the apps stopped**: running apps lock their DLLs, the test projects then fail to build, and their warnings never show (the CS4014 above was hidden that way). When Rider and the CLI disagree, trust the CLI, which is what CI runs.
 - **Run your IDE's reformat before committing** (`if (` spacing came up three times in 3.1a).
 - **No trailing comma after the last entry** of collection, dictionary and object initialisers (style choice, 11 Dec 2026). Reviews don't flag it.

@@ -22,7 +22,6 @@ public static partial class JobApplicationMapper
 
     // Ignore the properties that need to be managed directly by the service.
     [MapperIgnoreTarget(nameof(JobApplication.Id))]
-    [MapperIgnoreTarget(nameof(JobApplication.UserId))]
     [MapperIgnoreTarget(nameof(JobApplication.Company))]
     [MapperIgnoreTarget(nameof(JobApplication.ApplicationStatus))]
     [MapperIgnoreTarget(nameof(JobApplication.IsArchived))]
@@ -33,7 +32,8 @@ public static partial class JobApplicationMapper
     [MapperIgnoreTarget(nameof(JobApplication.Interviews))]
     [MapperIgnoreTarget(nameof(JobApplication.FollowUps))]
     public static partial JobApplication CreateCommandToEntity(
-        CreateJobApplicationCommand command);
+        CreateJobApplicationCommand command,
+        string userId);
 
     [MapperIgnoreTarget(nameof(JobApplication.Id))]
     [MapperIgnoreTarget(nameof(JobApplication.UserId))]

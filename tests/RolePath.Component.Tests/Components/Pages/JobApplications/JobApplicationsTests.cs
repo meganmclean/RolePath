@@ -52,7 +52,7 @@ public class JobApplicationsTests
 
         context.JobApplicationApiClient.GetPagedAsync(Arg.Any<JobApplicationQuery>(), Arg.Any<CancellationToken>())
             .Returns(new PagedResult<JobApplicationResponse>(new List<JobApplicationResponse>(), 1, 20, 0));
-        
+
         var page = context.Render<Web.Components.Pages.JobApplications.JobApplications>();
 
         page.WaitForAssertion(() =>
@@ -60,7 +60,7 @@ public class JobApplicationsTests
             page.Find(".mud-table-empty-row").TextContent.Should().Contain("No applications to display");
         });
     }
-    
+
     [Fact]
     public async Task WhenApiConnectionFails_DisplaysErrorAlert()
     {
@@ -129,7 +129,7 @@ public class JobApplicationsTests
         ClickItem("Applied");
         ClickItem("Interviewing");
 
-        page.WaitForAssertionAsync(() =>
+        await page.WaitForAssertionAsync(() =>
         {
             context.JobApplicationApiClient.Received().GetPagedAsync(
                 Arg.Is<JobApplicationQuery>(q =>
@@ -179,7 +179,7 @@ public class JobApplicationsTests
                 Arg.Is<JobApplicationQuery>(q => q.Archived == expected),
                 Arg.Any<CancellationToken>()));
     }
-    
+
     [Fact]
     public async Task WhenDeleteCompanyDialogSucceeds_RefreshesJobApplications()
     {
@@ -213,7 +213,7 @@ public class JobApplicationsTests
             page.FindAll("tr.mud-table-row")
                 .Should().Contain(r => r.TextContent.Contains("Software Engineer"));
         }, timeout: TimeSpan.FromSeconds(3));
-        
+
         var row = page.FindAll("tr.mud-table-row")
             .Single(r => r.TextContent.Contains("Software Engineer"));
 
@@ -253,13 +253,13 @@ public class JobApplicationsTests
         await deleteButton.ClickAsync();
 
         await deleteClickTask;
-        
+
         page.WaitForAssertion(() =>
         {
             page.FindAll("tr.mud-table-row")
                 .Should()
                 .NotContain(r => r.TextContent.Contains("Software Engineer"));
-            
+
             page.FindAll("tr.mud-table-row")
                 .Should()
                 .Contain(r => r.TextContent.Contains("DevOps Engineer"));
@@ -268,9 +268,9 @@ public class JobApplicationsTests
         await context.JobApplicationApiClient.Received(1).DeleteAsync(
             application.Id,
             Arg.Any<CancellationToken>());
-        
+
         await context.JobApplicationApiClient.Received(2).GetPagedAsync(
-            Arg.Any<JobApplicationQuery>(), 
+            Arg.Any<JobApplicationQuery>(),
             Arg.Any<CancellationToken>());
     }
 }

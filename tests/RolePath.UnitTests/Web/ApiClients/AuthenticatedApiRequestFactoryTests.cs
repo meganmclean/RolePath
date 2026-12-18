@@ -62,9 +62,9 @@ public class AuthenticatedApiRequestFactoryTests
         var factory = CreateFactoryFor(
             new Claim(ClaimTypes.NameIdentifier, UserId),
             new Claim(UserTimeZones.ClaimType, "Australia/Perth"));
-        
+
         using var request = await factory.CreateAsync(HttpMethod.Get, TestRoutes.Companies);
-        
+
         _tokenService.Received(1).GenerateToken(UserId, "Australia/Perth");
     }
 
@@ -77,14 +77,16 @@ public class AuthenticatedApiRequestFactoryTests
 
         _tokenService.Received(1).GenerateToken(UserId, null);
     }
-    
+
     private AuthenticatedApiRequestFactory CreateFactoryFor(params Claim[] claims) =>
         CreateFactory(new ClaimsIdentity(claims, authenticationType: "TestUser"));
 
     private AuthenticatedApiRequestFactory CreateFactory(ClaimsIdentity identity)
     {
+#pragma warning disable BL0013 // Arranging a substitute, not reading auth state
         _authStateProvider.GetAuthenticationStateAsync()
             .Returns(new AuthenticationState(new ClaimsPrincipal(identity)));
+#pragma warning restore BL0013
 
         return new AuthenticatedApiRequestFactory(_authStateProvider, _tokenService);
     }

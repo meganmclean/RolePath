@@ -6,13 +6,13 @@ public class JobApplication
 {
     public Guid Id { get; set; }
 
-    public string UserId { get; set; }
+    public required string UserId { get; set; }
 
     public Guid CompanyId { get; set; }
 
     public Company Company { get; set; } = null!;
 
-    public string JobTitle { get; set; }
+    public required string JobTitle { get; set; }
 
     public string? JobUrl { get; set; }
 

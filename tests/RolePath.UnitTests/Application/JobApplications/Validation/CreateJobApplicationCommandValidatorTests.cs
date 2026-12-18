@@ -39,7 +39,7 @@ public class CreateJobApplicationCommandValidatorTests
     [Fact]
     public void JobTitle_WhenNull_Fails()
     {
-        var command = JobApplicationCommands.ValidCreate() with { JobTitle = null };
+        var command = JobApplicationCommands.ValidCreate() with { JobTitle = null! };
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.JobTitle);
     }

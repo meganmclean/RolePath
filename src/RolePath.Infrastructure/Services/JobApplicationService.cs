@@ -118,10 +118,9 @@ public class JobApplicationService : IJobApplicationService
 
         var now = _timeProvider.GetUtcNow().UtcDateTime;
 
-        var application = JobApplicationMapper.CreateCommandToEntity(command);
+        var application = JobApplicationMapper.CreateCommandToEntity(command, userId);
 
         application.Id = Guid.NewGuid();
-        application.UserId = userId;
         application.Company = company;
         application.ApplicationStatus = ApplicationStatus.Interested;
         application.CreatedAtUtc = now;

@@ -4,11 +4,11 @@ public class Company
 {
     public Guid Id { get; set; }
 
-    public string UserId { get; set; }
+    public required string UserId { get; set; }
 
-    public string Name { get; set; }
+    public required string Name { get; set; }
 
-    public string NormalisedName { get; set; }
+    public required string NormalisedName { get; set; }
 
     public string? WebsiteUrl { get; set; }
 
