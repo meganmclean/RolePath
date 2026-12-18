@@ -1,6 +1,6 @@
 ﻿# RolePath — Working Notes and Handover
 
-**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 18 Dec 2026 (4.2 complete, PR #41; packages, PR #42; build warnings cleared).
+**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 18 Dec 2026 (4.2 complete, PR #41; packages, PR #42; build warnings cleared; 4.3 complete, PR #45, Milestone 4 complete).
 **Purpose:** decisions and working agreements from chat that aren't recorded elsewhere. Read with the roadmap and the two review docs.
 
 ---
@@ -30,7 +30,15 @@
 - **Package updates** (PR #42): the NU1902/NU1903 vulnerabilities fixed (Identity 11.0.1; `Microsoft.Bcl.Cryptography` 11.0.1 referenced directly in Web and Api because IdentityModel 8.25.0 still resolves 10.0.2, so remove it once IdentityModel depends on a patched version); all Microsoft 11.0.x packages moved to 11.0.1 together (updating one alone gave an NU1605 downgrade error); MudBlazor 9.16. SDK 11.0.101 / runtime 11.0.1 installed system-wide.
 - **Board fix** (after #42): a card moved via the menu stayed disabled; `SetMoving` now refreshes the zones (4.2 D1).
 - **Build warnings cleared** (`fix/build-warnings`): 0 warnings on a full rebuild; `TreatWarningsAsErrors` on for every project via the root `Directory.Build.props`. Fixed a status-filter test that couldn't fail (unawaited `WaitForAssertionAsync`) and the `CompanyDetails` menu label (`"_company actions"`).
-- **Next step:** 4.3 board tests.
+- **4.3 complete** (PR #45): board move tests through the card menu. **Milestone 4 complete.**
+- **Next step:** 5.1 interviews API.
+
+### 5.1 decisions (18 Dec 2026)
+
+- **D1 — Listing interviews for a missing or foreign application returns 404 `job_application_not_found`, not an empty list.** An `AnyAsync` ownership check runs first, then the interviews query (the `GetStatusHistoryAsync` pattern; `null` → the endpoint throws). A wrong ID is reported rather than shown as "no interviews". A foreign ID gets the same 404 as a missing one, so nothing leaks. Rejected: an empty list (hides client bugs, inconsistent with `/history`); one query projected from the parent (shaped differently from the item queries, for a saving SQLite doesn't need).
+- **D2 — Item routes use two codes:** parent missing or foreign → `job_application_not_found`; interview missing or under another parent → `interview_not_found` (`InterviewNotFoundException : NotFoundException`). It costs one `AnyAsync` per item request. The Web can say which thing is gone, and the wrong-parent test asserts the code, so it proves the `JobApplicationId` condition rejected the request. Rejected: one code from one query (wrong-parent and cross-user tests become indistinguishable); generic `not_found` (breaks the per-resource code convention).
+- **D3 — Validators follow `JobApplicationDetailsCommandValidator<T>`:** `InterviewDetailsCommandValidator<T> where T : IInterviewDetailsCommand` holds the shared rules; Create inherits it unchanged; Update adds `Status`. Chosen for consistency with the existing validators. Rejected for now: FluentValidation `Include(...)` composition (only worth it if the job application validators move too, in a separate PR); two separate validators (duplicated rules drift).
+- **D4 — Interview changes don't touch the parent application** (`Version` and `UpdatedAtUtc` unchanged), as the spec says (§8.5: last write wins). A comment in the service says so. Rejected: bumping `UpdatedAtUtc` (contradicts the spec); bumping `Version` (an open application form would get a 409 after an interview is added).
 
 ### 4.3 decisions (18 Dec 2026)
 
