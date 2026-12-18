@@ -188,11 +188,11 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Watch out:** Snapshot the card's status before mutating; disable a card while its request is in flight; a drop on the same column is a no-op; update the card's `Version` from the response. Keep the drop handler a one-line call into the shared move method. Cancel loading on dispose.
 - **Decided (17 Dec 2026, working notes 4.2 D1–D5):** immutable cards replaced in the list (the original is the snapshot); the page owns `MoveAsync`, and `BoardCard` only raises `OnMoveRequested`; always roll back, and reload the board on either 409 or a 404; snackbar on failure only; a drop on the card's own column is allowed and does nothing.
 - **Decided (18 Dec 2026, working notes 4.2 D6–D8):** a progress bar over the board and a faded card while a move is in flight (`StateHasChanged()` after marking it busy); non-terminal moves send no note or `AppliedOn` (null means "no change" in the status command), so they record no note; `ConcurrencyMessage` is a `public const` for the 4.3 tests (no `InternalsVisibleTo`).
-- **Next:** before 4.3, a short branch for the vulnerable packages and existing build warnings (working notes §2).
+- **Next:** before 4.3, packages (done, PR #42) and the existing build warnings (working notes §2).
 
 **4.3 Board tests — 1.5 h**
 
-- **bUnit (via the menu path):** a move succeeds and the card changes column; a failed move rolls back with an error; cancelling the terminal confirmation rolls back.
+- **bUnit (via the menu path):** a move succeeds and the card changes column; a failed move rolls back with an error; cancelling the terminal confirmation rolls back; after a move (success or failure) the card's menu is enabled again (a card stayed disabled after 4.2, working notes 4.2 D1).
 
 ### Milestone 5 — Interviews and follow-ups (about 11.5 h)
 

@@ -112,7 +112,7 @@ public partial class ApplicationsBoard : ComponentBase, IDisposable
             return;
         }
 
-        _moving.Add(original.Id);
+        SetMoving(original.Id, true);
         StateHasChanged();
 
         try
@@ -143,7 +143,7 @@ public partial class ApplicationsBoard : ComponentBase, IDisposable
         }
         finally
         {
-            _moving.Remove(original.Id);
+            SetMoving(original.Id, false);
         }
     }
 
@@ -156,6 +156,16 @@ public partial class ApplicationsBoard : ComponentBase, IDisposable
             UpdatedAtUtc = updated.UpdatedAtUtc,
             Version = updated.Version
         };
+    }
+
+    private void SetMoving(Guid id, bool isMoving)
+    {
+        if (isMoving)
+            _moving.Add(id);
+        else
+            _moving.Remove(id);
+
+        _container?.Refresh();
     }
 
     private async Task<ChangeStatusDialogResult?> GetMoveDetailsAsync(BoardCardResponse card, ApplicationStatus target)
