@@ -15,8 +15,8 @@ public partial class DeleteCompanyDialog : FormDialogBase
     [Parameter]
     public Guid CompanyId { get; set; }
 
-    [Parameter]
-    public string CompanyName { get; set; }
+    [Parameter, EditorRequired]
+    public string CompanyName { get; set; } = default!;
 
     private async Task DeleteAsync()
     {
