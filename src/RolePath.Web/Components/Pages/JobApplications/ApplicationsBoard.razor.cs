@@ -50,8 +50,6 @@ public partial class ApplicationsBoard : ComponentBase, IDisposable
         var ct = _cts.Token;
         _errorMessage = null;
 
-        // await Task.Delay(3000, ct);
-
         var result = await ApiCallRunner.RunAsync(() => ApiClient.GetBoardAsync(ct), LoadError, ct: ct);
 
         if (result.Cancelled)
