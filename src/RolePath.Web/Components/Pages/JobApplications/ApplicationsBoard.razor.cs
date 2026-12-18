@@ -19,6 +19,7 @@ public partial class ApplicationsBoard : ComponentBase, IDisposable
     private const string MoveError = "Failed to move the application. Please try again.";
 
     // public so it can be accessed in tests
+    // ReSharper disable once MemberCanBePrivate.Global
     public const string ConcurrencyMessage =
         "This application was changed elsewhere, so the board has been refreshed. Try the move again.";
 
