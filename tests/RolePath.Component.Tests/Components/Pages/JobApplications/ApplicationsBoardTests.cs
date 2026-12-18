@@ -202,8 +202,6 @@ public class ApplicationsBoardTests
             page.Find($"button[aria-label='{MenuLabel}']").HasAttribute("disabled").Should().BeFalse());
     }
 
-    private static IElement Column(IRenderedComponent<ApplicationsBoard> page, ApplicationStatus status)
-    {
-        return page.Find($"[data-status='{status}']");
-    }
+    private static IElement Column(IRenderedComponent<ApplicationsBoard> page, ApplicationStatus status) =>
+        page.Find($"[data-status='{status}']");
 }
