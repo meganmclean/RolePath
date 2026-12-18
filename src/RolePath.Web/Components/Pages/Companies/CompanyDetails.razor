@@ -21,7 +21,7 @@
                           Variant="Variant.Outlined"
                           Class="mb-4">
                     @ErrorMessage
-                    
+
                     <MudButton OnClick="ReloadFromErrorStateAsync" Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small">
                         Try again
                     </MudButton>
@@ -30,7 +30,7 @@
         case PageState.Loading:
             <MudProgressCircular Color="Color.Secondary" Indeterminate="true"/>
             break;
-        case PageState.Loaded:
+        case PageState.Loaded when Company is not null:
             <MudStack Row="true"
                       AlignItems="AlignItems.Center"
                       Justify="Justify.SpaceBetween"
