@@ -193,6 +193,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 **4.3 Board tests — 1.5 h**
 
 - **bUnit (via the menu path):** a move succeeds and the card changes column; a failed move rolls back with an error; cancelling the terminal confirmation rolls back; after a move (success or failure) the card's menu is enabled again (a card stayed disabled after 4.2, working notes 4.2 D1).
+- **Decided (18 Dec 2026, working notes 4.3 D1–D3):** columns carry `data-status`; tests locate a card's column with `[data-status='…']`, not MudBlazor's markup. Moves are driven through the menu; drag-and-drop is checked manually (bUnit doesn't run MudBlazor's drag JS). The status command is asserted as a whole record.
 
 ### Milestone 5 — Interviews and follow-ups (about 11.5 h)
 

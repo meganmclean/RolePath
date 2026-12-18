@@ -32,6 +32,12 @@
 - **Build warnings cleared** (`fix/build-warnings`): 0 warnings on a full rebuild; `TreatWarningsAsErrors` on for every project via the root `Directory.Build.props`. Fixed a status-filter test that couldn't fail (unawaited `WaitForAssertionAsync`) and the `CompanyDetails` menu label (`"_company actions"`).
 - **Next step:** 4.3 board tests.
 
+### 4.3 decisions (18 Dec 2026)
+
+- **D1 — Board columns carry `data-status="@status"`, and tests find a card's column with `[data-status='Applied']`.** A one-attribute production hook whose name says what it means, stable across MudBlazor versions. Rejected: MudBlazor's own drop zone markup (couples every board test to library internals; a minor update could break them with no behaviour change); asserting header counts (proves a count changed, not which card moved).
+- **D2 — Board tests drive moves through the card menu, not drag-and-drop.** Both paths call `MoveAsync`, so the menu covers the move logic; drag-and-drop goes through MudBlazor's JS interop, which bUnit doesn't run, so a drag test would test a simulation of MudBlazor rather than the page. The menu is also the keyboard-accessible path. Drop behaviour (`CanDrop`, `OnItemDroppedAsync`) is checked manually.
+- **D3 — The command is asserted as a whole record** (`Received(1).ChangeStatusAsync(id, new ChangeJobApplicationStatusCommand(...), …)`). Records compare by value, so NSubstitute needs no `Arg.Is`, and a mismatch prints the call that was received. It also pins 4.2 D7 (a non-terminal move sends null `AppliedOn` and `Note`). Hence the name `Move_WhenNonTerminal_SendsCommandWithOriginalVersion`: the condition is what decides the command, not whether the API succeeds.
+
 ### Build warning decisions (18 Dec 2026)
 
 - **W1 — `required` on entity properties that must always be set** (`UserId`, `Name`, `NormalisedName`, `JobTitle`, `Title`), so creating an entity without them is a compile error. EF Core materialises `required` properties normally. Mapperly mappings that **create** an entity get missing values as **additional parameters** mapped by name (`CreateCommandToEntity(command, userId)`), so the entity is never created without its owner; mappings that update an existing entity (`ApplyUpdate`) keep ignoring `UserId`. Rejected: `= null!` (silences the warning but loses the check); building entities by hand (gives up by-name mapping, 4.1 D2).
@@ -106,10 +112,11 @@
 - **Test each behaviour once, at the lowest layer that proves it** (scope revision, 10 Dec 2026). About 4–8 tests per step; the roadmap's "Testing" table lists the must-haves and what to skip.
 - **Prove a test can fail.** Temporarily break the behaviour (remove a rule, change a base class) and check the test goes red. Several M2 tests passed for the wrong reason.
 - **Before asserting absence, assert presence.** `NotContain`/`BeEmpty`/`BeNull` also pass when the thing was never there, so first assert the starting state (e.g. the "Archived" chip is shown before restoring).
+- **Before asserting a restore, assert the change.** A rollback or "enabled again" test also passes when nothing ever changed. Assert the intermediate state: the card is in the target column while the dialog is open, and the menu is disabled while the move is in flight (4.3).
 - **Read the failure message.** `ContainSingle(predicate)` prints the collection it searched; check what was actually there (e.g. a snackbar with a different message) before concluding nothing was.
-- **Arrange and assert the same failure.** `HttpRequestException` → `ApiErrorMessages.ConnectionFailed`; an `ApiException` 500 without a trace id → the component's own failure message.
+- **Arrange and assert the same failure.** `HttpRequestException` → `ApiErrorMessages.ConnectionFailed`; an `ApiException` 500 without a trace id → the component's own failure message. Before writing the expected message, trace the stub through `ApiCallRunner.Describe` and name the branch (this recurred in 4.3, where a 500 was stubbed and `ConnectionFailed` expected).
 - **Assert the problem `code`, not just the status**, when two failures share a status (`company_not_found` vs `job_application_not_found`; `invalid_status_transition` vs `concurrency_conflict`).
-- **Don't seed states the system can't produce** (e.g. a user's application pointing at another user's company).
+- **Don't seed states the system can't produce** (e.g. a user's application pointing at another user's company), and only choose moves the transition rules allow: menus list `AllowedNextStatuses`, so an Interested card has no "Rejected" item (4.3).
 - **Builders set timestamps to `UtcNow`.** When asserting a timestamp changed, set a past value before seeding and compare with that, not with a `now` captured in the test.
 - **`ValidCreate()`/`ValidUpdate()` with no arguments are validator-only** (random `CompanyId`/`Version`). Elsewhere use `ValidCreate(company.Id)` / `UpdateFor(entity)`.
 - **Use builder parameters, not `with`, for values the builder exposes** (`JobApplicationResponses.Create(isArchived: true)`), and pass values the test depends on even when they match the default (`CompanyResponses.Create(name: "Lego")`).
@@ -131,7 +138,7 @@
 - **CS4014 in a test almost always means an assertion that never ran** (an unawaited `WaitForAssertionAsync` let a filter test pass without checking anything). Read test-project warnings too; `TreatWarningsAsErrors` now makes this a build error.
 - **Choose UTC times that fall on a different date in the test zone** (`02:00 UTC` is the previous evening in New York), so a missing conversion fails; midnight shifts the date unexpectedly and midday hides a missing conversion (`BoardCardDatesTests`, 4.2). Leave a comment saying why, so nobody "simplifies" the times.
 - **Lambdas in `Arg.Is` that read from an `await using` context:** copy the value to a local first (`var today = context.Clock.Today;`) instead of suppressing "captured variable is disposed".
-- **Named arguments for bare literals** (`GenerateToken(userId, timeZoneId: null)`).
+- **Named arguments for bare literals** (`GenerateToken(userId, timeZoneId: null)`) and for adjacent parameters of the same type (`BoardCardResponse`'s two `DateTime`s and two `Guid`s). Rider's code cleanup removes "redundant" argument names, so set its C# argument style to keep them, and review the cleanup's diff (4.3).
 - **bUnit / MudBlazor:**
   - Copy the component's `T` exactly from the markup for `Field<TComponent, TValue>` (`decimal?` ≠ `decimal`; enums here aren't nullable).
   - `GetState(x => x.…)` only works for `[Parameter]` properties (`Value`, `Label`); read component-set state from `Instance` (`ValidationErrors`, `Text`).
@@ -139,6 +146,9 @@
   - A click whose handler awaits a message box **or dialog** must not be awaited until it's answered (the test hangs: bUnit's `ClickAsync` completes when the handler does). Start the click, answer the dialog, then await the click: `OpenMenuItemAsync` returns the item unclicked for this (`JobApplicationDetailsTests.ChangeStatusViaDialogAsync`).
   - Stub `CompanyApiClient.GetAllAsync` in job application dialog tests (`StubCompanies`).
   - **Menus:** render `MudPopoverProvider` before the page; menu items appear in the provider, not the page (`.mud-menu-item`). Use `MenuTestExtensions.ChooseMenuItemAsync(popoverProvider, menuLabel, item)`; menus need an `AriaLabel` (`"Application actions"`, `"Change status"`). Use `RenderDialogProvider()` (not `Render<MudDialogProvider>()`).
+  - **In-flight state:** stub the call with a `TaskCompletionSource<T>`'s `Task`, start the click without awaiting it, assert, then `SetResult(...)` and await the click (`Move_WhenFinished_EnablesCardMenuAgain`).
+  - **Re-query inside `WaitForAssertion`:** call `page.Find(...)` in the lambda, so each retry reads the current DOM rather than an element found before the re-render.
+  - **Test helpers fail with a diagnosis:** on a miss, list what was there (`DialogButton`, and `OpenMenuItemAsync` since 4.3), not `Sequence contains no matching element`.
   - **Snackbars:** assert on `context.Services.GetRequiredService<ISnackbar>().ShownSnackbars` (`Message` and `Severity`); no `MudSnackbarProvider` needed.
 
 ## 5. Workflow
@@ -148,7 +158,7 @@
 - Mention production changes, and unrelated tidy-ups, in the PR description when they ride along in a test PR.
 - After each merged step, update the roadmap status.
 - **Migrations:** only migrations that exist solely on your branch may be removed and regenerated; merged ones are fixed forward with a new migration. Check with `git diff --name-status origin/main -- '*Migrations*'` (only `A` lines are yours) before and after. Rename a property *before* its migration is applied anywhere; regenerate generated files, never edit them. A mixed local database ("duplicate column") is fixed by deleting the dev database.
-- **Test classes are named `<ClassUnderTest>Tests`.** Besides consistency, a test class with the same name as the class it tests hides it (`JobApplicationDateRules.RequiresAppliedOn` resolved to the test class in 3.2).
+- **Test classes are named `<ClassUnderTest>Tests`.** Besides consistency, a test class with the same name as the class it tests hides it (`JobApplicationDateRules.RequiresAppliedOn` resolved to the test class in 3.2; it recurred in 4.3, where a test class named `ApplicationsBoard` gave "must be convertible to `IComponent`"). Type the `Tests` suffix when creating the file.
 - **Check what a copied template can't:** compare a copied endpoint's route with the spec's endpoint table (3.4 mapped `POST {id}` instead of `{id}/status`); check both sides of a comparison come from different sources (`fromStatus == application.ApplicationStatus` was always true); `nameof` in copied attributes must name the mapping's own types (4.1: `nameof(JobApplicationResponse.Status)` on the board mapping compiled, because `nameof` yields only the member name).
 - **Run all test suites before every push, including small refactors** (3.6: switching the client to `AppRoutes` broke every URL; an existing client test would have caught it). Check `git diff` for changes you didn't mean (a field duplicated while adding scaffolding).
 - **Reuse a rule only if it answers the same question.** `RequiresAppliedOn` ("must this status have a date?") looked like "which date does the card show?" but also covers Accepted and Rejected, so terminal cards showed "Applied" (4.2; it passed review). A pure function with a rule like this gets a small theory test.
