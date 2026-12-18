@@ -32,6 +32,10 @@
 - **Build warnings cleared** (`fix/build-warnings`): 0 warnings on a full rebuild; `TreatWarningsAsErrors` on for every project via the root `Directory.Build.props`. Fixed a status-filter test that couldn't fail (unawaited `WaitForAssertionAsync`) and the `CompanyDetails` menu label (`"_company actions"`).
 - **Next step:** 4.3 board tests.
 
+### 4.3 decisions (18 Dec 2026)
+
+- **D1 — Board columns carry `data-status="@status"`, and tests find a card's column with `[data-status='Applied']`.** A one-attribute production hook whose name says what it means, stable across MudBlazor versions. Rejected: MudBlazor's own drop zone markup (couples every board test to library internals; a minor update could break them with no behaviour change); asserting header counts (proves a count changed, not which card moved).
+
 ### Build warning decisions (18 Dec 2026)
 
 - **W1 — `required` on entity properties that must always be set** (`UserId`, `Name`, `NormalisedName`, `JobTitle`, `Title`), so creating an entity without them is a compile error. EF Core materialises `required` properties normally. Mapperly mappings that **create** an entity get missing values as **additional parameters** mapped by name (`CreateCommandToEntity(command, userId)`), so the entity is never created without its owner; mappings that update an existing entity (`ApplyUpdate`) keep ignoring `UserId`. Rejected: `= null!` (silences the warning but loses the check); building entities by hand (gives up by-name mapping, 4.1 D2).
