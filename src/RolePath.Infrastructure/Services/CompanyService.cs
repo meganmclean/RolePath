@@ -22,7 +22,8 @@ public class CompanyService : ICompanyService
         _timeProvider = timeProvider;
     }
 
-    public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(CompanyQuery query, string userId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(CompanyQuery query, string userId,
+        CancellationToken ct = default)
     {
         var companies = _dbContext.Companies
             .AsNoTracking()
@@ -57,7 +58,20 @@ public class CompanyService : ICompanyService
 
         await EnsureUniqueNameAsync(userId, normalisedName, null, ct);
 
-        var company = CompanyMapper.CreateCommandToEntity(command with { Name = name }, userId, normalisedName);
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
+        var company = new Company
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Name = name,
+            NormalisedName = normalisedName,
+            WebsiteUrl = command.WebsiteUrl,
+            Location = command.Location,
+            Notes = command.Notes,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now
+        };
 
         _dbContext.Companies.Add(company);
 
@@ -112,7 +126,6 @@ public class CompanyService : ICompanyService
         {
             throw new CompanyHasApplicationsException();
         }
-
     }
 
     private async Task SaveChangesOrThrowDuplicateCompanyNameAsync(CancellationToken ct)
