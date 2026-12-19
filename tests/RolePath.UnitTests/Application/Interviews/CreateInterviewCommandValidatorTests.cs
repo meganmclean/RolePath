@@ -109,7 +109,6 @@ public class CreateInterviewCommandValidatorTests
         result.ShouldNotHaveAnyValidationErrors();
     }
 
-
     [Theory]
     [InlineData(2048, true)]
     [InlineData(2049, false)]

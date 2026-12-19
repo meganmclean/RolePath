@@ -32,6 +32,5 @@ public abstract class InterviewDetailsCommandValidator<T> : AbstractValidator<T>
         RuleFor(interview => interview.Notes)
             .MaximumLength(5000)
             .WithMessage("Notes can be no longer than 5000 characters.");
-
     }
 }
