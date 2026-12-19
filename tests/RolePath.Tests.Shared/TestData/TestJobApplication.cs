@@ -15,8 +15,8 @@ public static class TestJobApplication
     {
         if(RequiresAppliedOn(status) && appliedOn is null)
             throw new ArgumentException($"{status} requires appliedOn", nameof(appliedOn));
-        
-        var now = DateTime.UtcNow;
+
+        var timestamp = DateTime.UtcNow;
         return new JobApplication
         {
             Id = Guid.NewGuid(),
@@ -35,8 +35,8 @@ public static class TestJobApplication
             SalaryPeriod = null,
             Notes = null,
             IsArchived = isArchived,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now,
+            CreatedAtUtc = timestamp,
+            UpdatedAtUtc = timestamp,
             Version = Guid.NewGuid(),
         };
     }

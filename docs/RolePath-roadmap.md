@@ -169,7 +169,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Optional (else 7.1):** "Applied on" field in `AddEditJobApplicationDialog` so a stored date can be corrected.
 - **Tests (bUnit, 2–3):** status change success refreshes status and timeline; conflict message shown.
 
-### Milestone 4 — Kanban board (about 6 h)
+### Milestone 4 — Kanban board (about 6 h) ✅ Complete (18 Dec 2026)
 
 **4.1 Board endpoint — 1 h ✅ Complete** (PR #39, 16 Dec 2026): `BoardCardResponse` (three stored dates, computed `AllowedNextStatuses`); `GetBoardAsync` (one query, Mapperly `ProjectToBoardCard` with `RequiredMappingStrategy.Target`); `GET /applications/board`; integration tests (archived excluded, user-scoped, ordering), API (200 with own cards, 401 row).
 
@@ -190,7 +190,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Decided (18 Dec 2026, working notes 4.2 D6–D8):** a progress bar over the board and a faded card while a move is in flight (`StateHasChanged()` after marking it busy); non-terminal moves send no note or `AppliedOn` (null means "no change" in the status command), so they record no note; `ConcurrencyMessage` is a `public const` for the 4.3 tests (no `InternalsVisibleTo`).
 - **Next:** before 4.3, packages (done, PR #42) and the existing build warnings (done; `TreatWarningsAsErrors` on, working notes W1–W5).
 
-**4.3 Board tests — 1.5 h**
+**4.3 Board tests — 1.5 h ✅ Complete** (PR #45, 18 Dec 2026): five bUnit tests through the card menu (move changes column; command carries the original version; unreachable API rolls back with an error; cancelling the terminal dialog rolls back without an API call; menu disabled in flight and enabled after); `data-status` on columns; `BoardCardResponses` builder; `OpenMenuItemAsync` lists the items present on a miss.
 
 - **bUnit (via the menu path):** a move succeeds and the card changes column; a failed move rolls back with an error; cancelling the terminal confirmation rolls back; after a move (success or failure) the card's menu is enabled again (a card stayed disabled after 4.2, working notes 4.2 D1).
 - **Decided (18 Dec 2026, working notes 4.3 D1–D3):** columns carry `data-status`; tests locate a card's column with `[data-status='…']`, not MudBlazor's markup. Moves are driven through the menu; drag-and-drop is checked manually (bUnit doesn't run MudBlazor's drag JS). The status command is asserted as a whole record.
@@ -203,6 +203,8 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Files:** C `Application/Interviews/*`, C `Infrastructure/Services/InterviewService`, C Mapperly mapper, C `Api/Endpoints/InterviewEndpoints`, T DI.
 - **Watch out:** Every query filters on `JobApplicationId == applicationId && JobApplication.UserId == userId`; a child under the wrong parent → 404. `CreatedAtRoute` needs both route values. Order by `ScheduledStartUtc`, then `CreatedAtUtc`.
 - **Tests:** API: 201 + `Location`; cross-user 404; wrong-parent 404. One validator test set.
+- **Decided (18–19 Dec 2026, working notes 5.1 D1–D6):** list on a missing or foreign application → 404 `job_application_not_found`; item routes → `job_application_not_found` for the parent, `interview_not_found` for the interview (new code and exception); the service throws both and returns non-nullable results; validators on a generic base like the job application ones; interview changes don't touch the parent's `Version` or `UpdatedAtUtc`; the parent ID comes only from the route (`BaseRoute` includes `{applicationId:guid}`, no `JobApplicationId` in the commands); ties ordered by `CreatedAtUtc`.
+- **Follow-up (own branch after 5.1, about 15 min):** move the validator-only builders out of `Tests.Shared` into `RolePath.UnitTests`, so other test projects can't use them by mistake. These are the no-argument `JobApplicationCommands.ValidCreate()` / `ValidUpdate()` (random `CompanyId`/`Version`; only the unit validator tests use them), plus `InterviewCommands` if 5.1's API tests don't use it. The `companyId` overloads stay shared (API and integration tests use them), so the moved methods need their own class name in UnitTests (a class can't span assemblies). Before moving, check usages with a search for `ValidCreate()` / `ValidUpdate()`. Rejected: `internal` plus `InternalsVisibleTo` (4.2 D8 preferred public members over `InternalsVisibleTo`).
 
 **5.2 Follow-ups API — 3 h**
 

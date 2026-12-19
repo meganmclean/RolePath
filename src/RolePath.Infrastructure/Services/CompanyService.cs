@@ -15,14 +15,15 @@ public class CompanyService : ICompanyService
 {
     private readonly ApplicationDbContext _dbContext;
     private readonly TimeProvider _timeProvider;
-    
+
     public CompanyService(ApplicationDbContext dbContext, TimeProvider timeProvider)
     {
         _dbContext = dbContext;
         _timeProvider = timeProvider;
     }
 
-    public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(CompanyQuery query, string userId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CompanyResponse>> GetAllAsync(CompanyQuery query, string userId,
+        CancellationToken ct = default)
     {
         var companies = _dbContext.Companies
             .AsNoTracking()
@@ -33,7 +34,7 @@ public class CompanyService : ICompanyService
             var normalisedSearch = CompanyNameNormaliser.Normalise(query.Search);
             companies = companies.Where(c => c.NormalisedName.Contains(normalisedSearch));
         }
-        
+
         return await companies
             .OrderBy(c => c.Name)
             .ProjectToResponse()
@@ -125,7 +126,6 @@ public class CompanyService : ICompanyService
         {
             throw new CompanyHasApplicationsException();
         }
-        
     }
 
     private async Task SaveChangesOrThrowDuplicateCompanyNameAsync(CancellationToken ct)
@@ -147,7 +147,7 @@ public class CompanyService : ICompanyService
 
         return company ?? throw new CompanyNotFoundException();
     }
-    
+
     private async Task EnsureUniqueNameAsync(string userId, string normalisedName, Guid? excludedId,
         CancellationToken ct)
     {
@@ -178,7 +178,7 @@ public class CompanyService : ICompanyService
                    "FOREIGN KEY constraint failed",
                    StringComparison.Ordinal);
     }
-    
+
     private static bool IsDuplicateCompanyNameViolation(
         DbUpdateException exception)
     {

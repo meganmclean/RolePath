@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RolePath.Application.Companies;
+using RolePath.Application.Interviews;
 using RolePath.Application.JobApplications;
 using RolePath.Infrastructure.Persistence;
 using RolePath.Infrastructure.Services;
@@ -24,7 +25,7 @@ public static class DependencyInjection
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(connectionString));
 
         AddIdentityStoreOptions(services);
-        
+
         return services;
     }
 
@@ -45,6 +46,7 @@ public static class DependencyInjection
     {
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IJobApplicationService, JobApplicationService>();
+        services.AddScoped<IInterviewService, InterviewService>();
 
         return services;
     }

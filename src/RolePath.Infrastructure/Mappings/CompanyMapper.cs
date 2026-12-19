@@ -14,5 +14,4 @@ public static partial class CompanyMapper
     public static partial CompanyResponse ToResponse(Company company);
 
     public static partial IQueryable<CompanyResponse> ProjectToResponse(this IQueryable<Company> companies);
-
 }
