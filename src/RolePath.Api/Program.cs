@@ -20,9 +20,9 @@ if (app.Environment.IsDevelopment())
 {
     await using var scope = app.Services.CreateAsyncScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    
+
     await dbContext.Database.MigrateAsync();
-    
+
     app.MapOpenApi();
 }
 
@@ -34,6 +34,7 @@ app.UseAuthorization();
 
 app.MapCompanyEndpoints();
 app.MapJobApplicationEndpoints();
+app.MapInterviewEndpoints();
 
 app.MapGet("/health", () => TypedResults.Ok(new { Status = "Healthy" }));
 
