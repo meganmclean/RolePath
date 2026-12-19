@@ -8,6 +8,7 @@ public static class ApiErrorCodes
     public const string ConcurrencyConflict = "concurrency_conflict";
     public const string JobApplicationNotFound = "job_application_not_found";
     public const string InterviewNotFound = "interview_not_found";
+    public const string FollowUpNotFound = "follow_up_not_found";
     public const string AppliedOnRequired = "applied_on_required";
     public const string AppliedOnCannotBeRemoved = "applied_on_cannot_be_removed";
     public const string InvalidStatusTransition = "invalid_status_transition";

@@ -13,6 +13,7 @@ public static class ApiErrorMessages
         [ApiErrorCodes.CompanyNotFound] = "This company no longer exists.",
         [ApiErrorCodes.JobApplicationNotFound] = "This job application no longer exists.",
         [ApiErrorCodes.InterviewNotFound] = "This interview no longer exists.",
+        [ApiErrorCodes.FollowUpNotFound] = "This follow-up no longer exists.",
         [ApiErrorCodes.DuplicateCompanyName] = "A company with this name already exists.",
         [ApiErrorCodes.CompanyHasApplications] =
             "This company has job applications. Delete or reassign them before deleting the company.",
