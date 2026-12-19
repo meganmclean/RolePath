@@ -2,7 +2,7 @@
 using RolePath.Application.JobApplications.Validation;
 using RolePath.Domain.Enums;
 using RolePath.Tests.Shared.Infrastructure;
-using RolePath.Tests.Shared.TestData;
+using RolePath.UnitTests.TestData;
 
 namespace RolePath.UnitTests.Application.JobApplications.Validation;
 
@@ -21,32 +21,32 @@ public class ChangeJobApplicationStatusCommandValidatorTests
     [Fact]
     public void Command_WhenValid_Passes()
     {
-        var result = _validator.TestValidate(JobApplicationCommands.ValidChangeStatus());
+        var result = _validator.TestValidate(JobApplicationValidatorCommands.ValidChangeStatus());
         result.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void Status_WhenNotDefined_Fails()
     {
-        var command = JobApplicationCommands.ValidChangeStatus() with { Status = (ApplicationStatus)99 };
+        var command = JobApplicationValidatorCommands.ValidChangeStatus() with { Status = (ApplicationStatus)99 };
         var result = _validator.TestValidate(command);
 
         result.ShouldHaveValidationErrorFor(jobApplication => jobApplication.Status);
     }
-    
+
     [Fact]
     public void Version_WhenEmpty_Fails()
     {
-        var command = JobApplicationCommands.ValidChangeStatus() with { Version = Guid.Empty };
+        var command = JobApplicationValidatorCommands.ValidChangeStatus() with { Version = Guid.Empty };
         var result = _validator.TestValidate(command);
 
         result.ShouldHaveValidationErrorFor(jobApplication => jobApplication.Version);
     }
-    
+
     [Fact]
     public void AppliedOn_WhenTomorrow_Fails()
     {
-        var command = JobApplicationCommands.ValidChangeStatus() with { AppliedOn = _clock.Today.AddDays(1) };
+        var command = JobApplicationValidatorCommands.ValidChangeStatus() with { AppliedOn = _clock.Today.AddDays(1) };
         var result = _validator.TestValidate(command);
 
         result.ShouldHaveValidationErrorFor(jobApplication => jobApplication.AppliedOn);
@@ -57,7 +57,7 @@ public class ChangeJobApplicationStatusCommandValidatorTests
     [InlineData(1001, false)]
     public void Note_AtMaximumLength_PassesUpTo1000(int length, bool expectedValid)
     {
-        var command = JobApplicationCommands.ValidChangeStatus() with { Note = new string('a', length) };
+        var command = JobApplicationValidatorCommands.ValidChangeStatus() with { Note = new string('a', length) };
         var result = _validator.TestValidate(command);
 
         if (expectedValid)
