@@ -15,7 +15,7 @@ public class CompanyService : ICompanyService
 {
     private readonly ApplicationDbContext _dbContext;
     private readonly TimeProvider _timeProvider;
-    
+
     public CompanyService(ApplicationDbContext dbContext, TimeProvider timeProvider)
     {
         _dbContext = dbContext;
@@ -33,7 +33,7 @@ public class CompanyService : ICompanyService
             var normalisedSearch = CompanyNameNormaliser.Normalise(query.Search);
             companies = companies.Where(c => c.NormalisedName.Contains(normalisedSearch));
         }
-        
+
         return await companies
             .OrderBy(c => c.Name)
             .ProjectToResponse()
@@ -57,20 +57,7 @@ public class CompanyService : ICompanyService
 
         await EnsureUniqueNameAsync(userId, normalisedName, null, ct);
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
-
-        var company = new Company
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            Name = name,
-            NormalisedName = normalisedName,
-            WebsiteUrl = command.WebsiteUrl,
-            Location = command.Location,
-            Notes = command.Notes,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now
-        };
+        var company = CompanyMapper.CreateCommandToEntity(command with { Name = name }, userId, normalisedName);
 
         _dbContext.Companies.Add(company);
 
@@ -125,7 +112,7 @@ public class CompanyService : ICompanyService
         {
             throw new CompanyHasApplicationsException();
         }
-        
+
     }
 
     private async Task SaveChangesOrThrowDuplicateCompanyNameAsync(CancellationToken ct)
@@ -147,7 +134,7 @@ public class CompanyService : ICompanyService
 
         return company ?? throw new CompanyNotFoundException();
     }
-    
+
     private async Task EnsureUniqueNameAsync(string userId, string normalisedName, Guid? excludedId,
         CancellationToken ct)
     {
@@ -178,7 +165,7 @@ public class CompanyService : ICompanyService
                    "FOREIGN KEY constraint failed",
                    StringComparison.Ordinal);
     }
-    
+
     private static bool IsDuplicateCompanyNameViolation(
         DbUpdateException exception)
     {

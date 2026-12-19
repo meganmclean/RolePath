@@ -1,4 +1,5 @@
 ﻿using Riok.Mapperly.Abstractions;
+using RolePath.Application.Companies.Commands;
 using RolePath.Application.Companies.Responses;
 using RolePath.Domain.Entities;
 
@@ -14,5 +15,11 @@ public static partial class CompanyMapper
     public static partial CompanyResponse ToResponse(Company company);
 
     public static partial IQueryable<CompanyResponse> ProjectToResponse(this IQueryable<Company> companies);
+
+    [MapperIgnoreTarget(nameof(Company.Id))]
+    [MapperIgnoreTarget(nameof(Company.JobApplications))]
+    [MapperIgnoreTarget(nameof(Company.CreatedAtUtc))]
+    [MapperIgnoreTarget(nameof(Company.UpdatedAtUtc))]
+    public static partial Company CreateCommandToEntity(CreateCompanyCommand command, string userId, string normalisedName);
 
 }
