@@ -1,6 +1,6 @@
 ﻿# RolePath — Working Notes and Handover
 
-**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 18 Dec 2026 (4.2 complete, PR #41; packages, PR #42; build warnings cleared; 4.3 complete, PR #45, Milestone 4 complete).
+**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 18 Dec 2026 (4.2 complete, PR #41; packages, PR #42; build warnings cleared; 4.3 complete, PR #45, Milestone 4 complete; 19 Dec 2026: 5.1 complete, PR #46).
 **Purpose:** decisions and working agreements from chat that aren't recorded elsewhere. Read with the roadmap and the two review docs.
 
 ---
@@ -31,7 +31,8 @@
 - **Board fix** (after #42): a card moved via the menu stayed disabled; `SetMoving` now refreshes the zones (4.2 D1).
 - **Build warnings cleared** (`fix/build-warnings`): 0 warnings on a full rebuild; `TreatWarningsAsErrors` on for every project via the root `Directory.Build.props`. Fixed a status-filter test that couldn't fail (unawaited `WaitForAssertionAsync`) and the `CompanyDetails` menu label (`"_company actions"`).
 - **4.3 complete** (PR #45): board move tests through the card menu. **Milestone 4 complete.**
-- **Next step:** 5.1 interviews API.
+- **5.1 complete** (PR #46): interviews API nested under applications.
+- **Next step:** move the validator-only test builders into UnitTests (roadmap 5.1 follow-up), then 5.2 follow-ups API.
 
 ### 5.1 decisions (18 Dec 2026)
 
