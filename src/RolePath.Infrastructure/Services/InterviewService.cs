@@ -31,7 +31,7 @@ public class InterviewService : IInterviewService
             .AsNoTracking()
             .Where(i => i.JobApplicationId == applicationId)
             .OrderBy(i => i.ScheduledStartUtc)
-            .ThenBy(i => i.UpdatedAtUtc)
+            .ThenBy(i => i.CreatedAtUtc)
             .ProjectToResponse()
             .ToListAsync(ct);
     }
@@ -79,6 +79,7 @@ public class InterviewService : IInterviewService
 
         interview.UpdatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
 
+        // Last write wins, as per the §8.5 in the spec
         await _dbContext.SaveChangesAsync(ct);
 
         return InterviewMapper.ToResponse(interview);

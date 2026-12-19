@@ -7,8 +7,8 @@ public static class TestInterview
 {
     public static Interview Create(Guid applicationId)
     {
-        var timestamp = DateTime.UtcNow.AddDays(-1);
-        var scheduledStart = DateTime.Today.AddDays(1);
+        var timestamp = new DateTime(2026, 12, 19, 10, 0, 0, DateTimeKind.Utc);
+        var scheduledStart = new DateTime(2026, 12, 28, 10, 0, 0, DateTimeKind.Utc);
 
         return new Interview
         {

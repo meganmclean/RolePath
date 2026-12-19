@@ -12,8 +12,6 @@ namespace RolePath.Api.Tests.Endpoints;
 
 public class InterviewEndpointTests
 {
-    private static readonly DateTime ScheduledStart = new(2016, 12, 20, 1, 0, 0, DateTimeKind.Utc);
-
     [Theory]
     [InlineData("GET", "/api/v1/applications/00000000-0000-0000-0000-000000000001/interviews")]
     [InlineData("GET", "/api/v1/applications/00000000-0000-0000-0000-000000000001/interviews/00000000-0000-0000-0000-000000000002")]
@@ -54,7 +52,7 @@ public class InterviewEndpointTests
 
         var command = new CreateInterviewCommand(
             InterviewType: InterviewType.Phone,
-            ScheduledStartUtc: ScheduledStart,
+            ScheduledStartUtc: new(2026, 12, 20, 1, 0, 0, DateTimeKind.Utc),
             DurationMinutes: 10,
             Interviewer: "Bert",
             LocationOrMeetingUrl: null,
@@ -70,6 +68,7 @@ public class InterviewEndpointTests
         result.JobApplicationId.Should().Be(application.Id);
         result.ScheduledStartUtc.Should().Be(command.ScheduledStartUtc);
         result.InterviewType.Should().Be(command.InterviewType);
+        result.Status.Should().Be(InterviewStatus.Scheduled);
 
         response.Headers.Location.Should().NotBeNull();
         response.Headers.Location.AbsolutePath.Should()
@@ -82,7 +81,7 @@ public class InterviewEndpointTests
         await using var factory = await RolePathApiFactory.CreateAsync();
 
         var user = TestUser.Create();
-        var otherUser = TestUser.Create("Other@example.com");
+        var otherUser = TestUser.Create("other@example.com");
         var otherUsersCompany = TestCompany.Create(otherUser.Id);
         var otherUsersApplication = TestJobApplication.Create(otherUser.Id, otherUsersCompany.Id);
         var otherUsersInterview = TestInterview.Create(otherUsersApplication.Id);
@@ -102,7 +101,7 @@ public class InterviewEndpointTests
     }
 
     [Fact]
-    public async Task GetById_WhenInterviewUnderAnotherApplication_ReturnsJobApplicationNotFound()
+    public async Task GetById_WhenInterviewUnderAnotherApplication_ReturnsInterviewNotFound()
     {
         await using var factory = await RolePathApiFactory.CreateAsync();
 
