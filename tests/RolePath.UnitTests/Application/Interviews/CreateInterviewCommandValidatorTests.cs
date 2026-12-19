@@ -34,7 +34,8 @@ public class CreateInterviewCommandValidatorTests
         var command = InterviewCommands.ValidCreate() with { ScheduledStartUtc = default };
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.ScheduledStartUtc);
+        result.ShouldHaveValidationErrorFor(x => x.ScheduledStartUtc)
+            .WithErrorMessage("Scheduled start is required.");
     }
 
     [Theory]
