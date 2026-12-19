@@ -197,7 +197,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 
 ### Milestone 5 — Interviews and follow-ups (about 11.5 h)
 
-**5.1 Interviews API — 2.5 h**
+**5.1 Interviews API — 2.5 h ✅ Complete** (PR #46, 19 Dec 2026): create/update commands and validators (UTC start, duration 1–480, lengths); `InterviewResponse`; `InterviewService` (ownership check first, then the interview under its parent; ordered by start then creation time); `InterviewMapper`; five endpoints under `/applications/{applicationId}/interviews`; `interview_not_found`; validator unit tests; API tests (401s, 201 + `Location`, cross-user and wrong-parent 404s, list 404 for a foreign application).
 
 - **Goal:** Create/Update commands (Update includes `Status`; Create starts as Scheduled), validators (duration 1–480, lengths, `ScheduledStartUtc` must be UTC), `InterviewResponse`, `InterviewService`, five nested endpoints under `/applications/{id:guid}/interviews`.
 - **Files:** C `Application/Interviews/*`, C `Infrastructure/Services/InterviewService`, C Mapperly mapper, C `Api/Endpoints/InterviewEndpoints`, T DI.

@@ -1,16 +1,12 @@
 ﻿using RolePath.Application.Interviews.Commands;
 using RolePath.Domain.Enums;
 
-namespace RolePath.Tests.Shared.TestData;
+namespace RolePath.UnitTests.TestData;
 
-public static class InterviewCommands
+internal static class InterviewValidatorCommands
 {
-    /// <summary>
-    /// For validator tests only.
-    /// </summary>
-    public static CreateInterviewCommand ValidCreate()
-    {
-        return new CreateInterviewCommand(
+    public static CreateInterviewCommand ValidCreate() =>
+        new(
             InterviewType: InterviewType.Phone,
             ScheduledStartUtc: DateTime.UtcNow.AddDays(1),
             Interviewer: "Bert",
@@ -18,14 +14,9 @@ public static class InterviewCommands
             DurationMinutes: 60,
             Notes: "This is a test note."
         );
-    }
 
-    /// <summary>
-    /// For validator tests only.
-    /// </summary>
-    public static UpdateInterviewCommand ValidUpdate()
-    {
-        return new UpdateInterviewCommand(
+    public static UpdateInterviewCommand ValidUpdate() =>
+        new(
             InterviewType: InterviewType.Phone,
             ScheduledStartUtc: DateTime.UtcNow.AddDays(1),
             Interviewer: "Bert",
@@ -34,5 +25,4 @@ public static class InterviewCommands
             DurationMinutes: 60,
             Notes: "This is a test note."
         );
-    }
 }

@@ -3,7 +3,7 @@ using RolePath.Application.JobApplications.Commands;
 using RolePath.Application.JobApplications.Validation;
 using RolePath.Domain.Enums;
 using RolePath.Tests.Shared.Infrastructure;
-using RolePath.Tests.Shared.TestData;
+using RolePath.UnitTests.TestData;
 
 namespace RolePath.UnitTests.Application.JobApplications.Validation;
 
@@ -22,14 +22,14 @@ public class UpdateJobApplicationCommandValidatorTests
     [Fact]
     public void Command_WhenValid_Passes()
     {
-        var result = _validator.TestValidate(JobApplicationCommands.ValidUpdate());
+        var result = _validator.TestValidate(JobApplicationValidatorCommands.ValidUpdate());
         result.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void Version_WhenEmpty_Fails()
     {
-        var command = JobApplicationCommands.ValidUpdate() with { Version = Guid.Empty };
+        var command = JobApplicationValidatorCommands.ValidUpdate() with { Version = Guid.Empty };
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.Version);
     }
@@ -40,22 +40,22 @@ public class UpdateJobApplicationCommandValidatorTests
     {
         {
             nameof(UpdateJobApplicationCommand.CompanyId),
-            JobApplicationCommands.ValidUpdate() with { CompanyId = Guid.Empty }
+            JobApplicationValidatorCommands.ValidUpdate() with { CompanyId = Guid.Empty }
         },
 
         {
             nameof(UpdateJobApplicationCommand.JobTitle),
-            JobApplicationCommands.ValidUpdate() with { JobTitle = "" }
+            JobApplicationValidatorCommands.ValidUpdate() with { JobTitle = "" }
         },
 
         {
             nameof(UpdateJobApplicationCommand.JobUrl),
-            JobApplicationCommands.ValidUpdate() with { JobUrl = "javascript:alert(1)" }
+            JobApplicationValidatorCommands.ValidUpdate() with { JobUrl = "javascript:alert(1)" }
         },
 
         {
             nameof(UpdateJobApplicationCommand.SalaryMax),
-            JobApplicationCommands.ValidUpdate() with
+            JobApplicationValidatorCommands.ValidUpdate() with
             {
                 SalaryMin = 120_000, SalaryMax = 100_000, SalaryCurrency = "AUD", SalaryPeriod = SalaryPeriod.Annual
             }
