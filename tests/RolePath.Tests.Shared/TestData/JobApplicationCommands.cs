@@ -84,11 +84,11 @@ public static class JobApplicationCommands
             Version: application.Version);
     }
 
-    /// <summary>For validator tests only.</summary>
-    public static ChangeJobApplicationStatusCommand ValidChangeStatus() =>
-        new(Status: ApplicationStatus.Applied, Version: Guid.NewGuid(), AppliedOn: null, Note: null);
-
     public static ChangeJobApplicationStatusCommand ChangeStatusFor(JobApplication application,
         ApplicationStatus status, DateOnly? appliedOn = null) =>
         new(status, application.Version, AppliedOn: appliedOn, Note: null);
+
+    /// <summary>For validator tests only.</summary>
+    public static ChangeJobApplicationStatusCommand ValidChangeStatus() =>
+        new(Status: ApplicationStatus.Applied, Version: Guid.NewGuid(), AppliedOn: null, Note: null);
 }

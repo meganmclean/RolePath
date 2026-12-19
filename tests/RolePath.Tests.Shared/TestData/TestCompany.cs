@@ -9,7 +9,7 @@ public static class TestCompany
         string userId,
         string name = "Lego")
     {
-        var now = DateTime.UtcNow;
+        var timestamp = DateTime.UtcNow;
         return new Company
         {
             Id = Guid.NewGuid(),
@@ -19,8 +19,8 @@ public static class TestCompany
             WebsiteUrl = null,
             Location = null,
             Notes = null,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now
+            CreatedAtUtc = timestamp,
+            UpdatedAtUtc = timestamp
         };
     }
 }
