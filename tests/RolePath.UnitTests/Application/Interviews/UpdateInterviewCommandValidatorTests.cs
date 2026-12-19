@@ -10,11 +10,11 @@ public class UpdateInterviewCommandValidatorTests
     private readonly UpdateInterviewCommandValidator _validator = new();
 
     [Fact]
-    public void InterviewType_WhenInvalid_Fails()
+    public void InterviewStatus_WhenInvalid_Fails()
     {
-        var command = InterviewCommands.ValidUpdate() with { InterviewStatus = (InterviewStatus)99 };
+        var command = InterviewCommands.ValidUpdate() with { Status = (InterviewStatus)99 };
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrors();
+        result.ShouldHaveValidationErrorFor(x => x.Status);
     }
 }

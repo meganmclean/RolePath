@@ -3,11 +3,10 @@
 namespace RolePath.Application.Interviews.Commands;
 
 public record UpdateInterviewCommand(
-    Guid JobApplicationId,
     InterviewType InterviewType,
     DateTime ScheduledStartUtc,
     int? DurationMinutes,
     string? Interviewer,
     string? LocationOrMeetingUrl,
-    InterviewStatus InterviewStatus,
+    InterviewStatus Status,
     string? Notes) : IInterviewDetailsCommand;

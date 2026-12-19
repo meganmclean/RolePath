@@ -3,11 +3,11 @@ using RolePath.Application.Interviews.Commands;
 
 namespace RolePath.Application.Interviews.Validation;
 
-public class UpdateInterviewCommandValidator : InterviewDetailsCommandValidator<UpdateInterviewCommand>
+public sealed class UpdateInterviewCommandValidator : InterviewDetailsCommandValidator<UpdateInterviewCommand>
 {
     public UpdateInterviewCommandValidator()
     {
-        RuleFor(interview => interview.InterviewStatus)
+        RuleFor(interview => interview.Status)
             .IsInEnum();
     }
 }

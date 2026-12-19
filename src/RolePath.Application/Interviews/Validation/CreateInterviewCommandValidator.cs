@@ -2,6 +2,6 @@
 
 namespace RolePath.Application.Interviews.Validation;
 
-public class CreateInterviewCommandValidator : InterviewDetailsCommandValidator<CreateInterviewCommand>
+public sealed class CreateInterviewCommandValidator : InterviewDetailsCommandValidator<CreateInterviewCommand>
 {
 }

@@ -7,10 +7,6 @@ public abstract class InterviewDetailsCommandValidator<T> : AbstractValidator<T>
 {
     protected InterviewDetailsCommandValidator()
     {
-        RuleFor(interview => interview.JobApplicationId)
-            .NotEmpty()
-            .WithMessage("Job application is required.");
-
         RuleFor(interview => interview.InterviewType)
             .IsInEnum();
 
@@ -19,7 +15,7 @@ public abstract class InterviewDetailsCommandValidator<T> : AbstractValidator<T>
             .NotEmpty()
             .WithMessage("Scheduled start is required.")
             .Must(start => start.Kind == DateTimeKind.Utc)
-            .WithMessage("Scheduled start must be a UTC time (ending in Z)");
+            .WithMessage("Scheduled start must be a UTC time (ending in Z).");
 
         RuleFor(interview => interview.DurationMinutes)
             .InclusiveBetween(1, 480)
@@ -31,7 +27,7 @@ public abstract class InterviewDetailsCommandValidator<T> : AbstractValidator<T>
 
         RuleFor(interview => interview.LocationOrMeetingUrl)
             .MaximumLength(2048)
-            .WithMessage("Location or Meeting URL can be no longer than 2048 characters");
+            .WithMessage("Location or meeting URL can be no longer than 2048 characters.");
 
         RuleFor(interview => interview.Notes)
             .MaximumLength(5000)

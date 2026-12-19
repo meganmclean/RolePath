@@ -1,5 +1,6 @@
 ﻿using FluentValidation.TestHelper;
 using RolePath.Application.Interviews.Validation;
+using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
 using RolePath.Tests.Shared.TestData;
 
@@ -19,33 +20,21 @@ public class CreateInterviewCommandValidatorTests
     }
 
     [Fact]
-    public void JobTitle_WhenEmpty_Fails()
-    {
-        var command = InterviewCommands.ValidCreate() with {JobApplicationId = Guid.Empty};
-        var result = _validator.TestValidate(command);
-
-        result.ShouldHaveValidationErrors();
-    }
-
-    [Fact]
     public void InterviewType_WhenInvalid_Fails()
     {
         var command = InterviewCommands.ValidCreate() with { InterviewType = (InterviewType)99 };
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrors();
+        result.ShouldHaveValidationErrorFor(x => x.InterviewType);
     }
 
     [Fact]
-    public void ScheduledStartUtc_WhenUtc_Passes()
+    public void ScheduledStartUtc_WhenMissing_Fails()
     {
-        var command = InterviewCommands.ValidCreate() with
-        {
-            ScheduledStartUtc = new DateTime(2026, 12, 20, 1, 0, 0, DateTimeKind.Utc)
-        };
+        var command = InterviewCommands.ValidCreate() with { ScheduledStartUtc = default };
         var result = _validator.TestValidate(command);
 
-        result.ShouldNotHaveAnyValidationErrors();
+        result.ShouldHaveValidationErrorFor(x => x.ScheduledStartUtc);
     }
 
     [Theory]
@@ -55,17 +44,17 @@ public class CreateInterviewCommandValidatorTests
     {
         var command = InterviewCommands.ValidCreate() with
         {
-            ScheduledStartUtc = new DateTime(2026, 12, 20, 1, 0, 0, kind)
+            ScheduledStartUtc = DateTime.SpecifyKind(new DateTime(2026, 12, 20, 1, 0, 0), kind)
         };
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrors();
+        result.ShouldHaveValidationErrorFor(x => x.ScheduledStartUtc);
     }
 
     [Fact]
     public void DurationMinutes_WhenNull_Passes()
     {
-        var command = InterviewCommands.ValidCreate() with {DurationMinutes = null};
+        var command = InterviewCommands.ValidCreate() with { DurationMinutes = null };
         var result = _validator.TestValidate(command);
 
         result.ShouldNotHaveAnyValidationErrors();
@@ -76,21 +65,21 @@ public class CreateInterviewCommandValidatorTests
     [InlineData(1, true)]
     [InlineData(480, true)]
     [InlineData(481, false)]
-    public void DurationMinutes_AtLengthLimits_PassesFrom1To150(int length, bool expectedValid)
+    public void DurationMinutes_AtLimits_PassesFrom1To480(int minutes, bool expectedValid)
     {
-        var command = InterviewCommands.ValidCreate() with {DurationMinutes = length};
+        var command = InterviewCommands.ValidCreate() with { DurationMinutes = minutes };
         var result = _validator.TestValidate(command);
 
         if (expectedValid)
             result.ShouldNotHaveAnyValidationErrors();
         else
-            result.ShouldHaveValidationErrors();
+            result.ShouldHaveValidationErrorFor(x => x.DurationMinutes);
     }
 
     [Fact]
     public void Interviewer_WhenNull_Passes()
     {
-        var command = InterviewCommands.ValidCreate() with {Interviewer = null};
+        var command = InterviewCommands.ValidCreate() with { Interviewer = null };
         var result = _validator.TestValidate(command);
 
         result.ShouldNotHaveAnyValidationErrors();
@@ -107,13 +96,13 @@ public class CreateInterviewCommandValidatorTests
         if (expectedValid)
             result.ShouldNotHaveAnyValidationErrors();
         else
-            result.ShouldHaveValidationErrors();
+            result.ShouldHaveValidationErrorFor(x => x.Interviewer);
     }
 
     [Fact]
     public void LocationOrMeetingUrl_WhenNull_Passes()
     {
-        var command = InterviewCommands.ValidCreate() with {LocationOrMeetingUrl = null};
+        var command = InterviewCommands.ValidCreate() with { LocationOrMeetingUrl = null };
         var result = _validator.TestValidate(command);
 
         result.ShouldNotHaveAnyValidationErrors();
@@ -131,17 +120,16 @@ public class CreateInterviewCommandValidatorTests
         if (expectedValid)
             result.ShouldNotHaveAnyValidationErrors();
         else
-            result.ShouldHaveValidationErrors();
+            result.ShouldHaveValidationErrorFor(x => x.LocationOrMeetingUrl);
     }
 
     [Fact]
     public void Notes_WhenNull_Passes()
     {
-        var command = InterviewCommands.ValidCreate() with {Notes = null};
+        var command = InterviewCommands.ValidCreate() with { Notes = null };
         var result = _validator.TestValidate(command);
 
         result.ShouldNotHaveAnyValidationErrors();
-
     }
 
     [Theory]
@@ -155,6 +143,6 @@ public class CreateInterviewCommandValidatorTests
         if (expectedValid)
             result.ShouldNotHaveAnyValidationErrors();
         else
-            result.ShouldHaveValidationErrors();
+            result.ShouldHaveValidationErrorFor(x => x.Notes);
     }
 }

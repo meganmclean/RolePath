@@ -11,7 +11,6 @@ public static class InterviewCommands
     public static CreateInterviewCommand ValidCreate()
     {
         return new CreateInterviewCommand(
-            JobApplicationId: Guid.NewGuid(),
             InterviewType: InterviewType.Phone,
             ScheduledStartUtc: DateTime.UtcNow.AddDays(1),
             Interviewer: "Bert",
@@ -27,12 +26,11 @@ public static class InterviewCommands
     public static UpdateInterviewCommand ValidUpdate()
     {
         return new UpdateInterviewCommand(
-            JobApplicationId: Guid.NewGuid(),
             InterviewType: InterviewType.Phone,
             ScheduledStartUtc: DateTime.UtcNow.AddDays(1),
             Interviewer: "Bert",
             LocationOrMeetingUrl: "+61 (0)400 000 000",
-            InterviewStatus: InterviewStatus.Scheduled,
+            Status: InterviewStatus.Scheduled,
             DurationMinutes: 60,
             Notes: "This is a test note."
         );
