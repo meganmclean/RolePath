@@ -20,7 +20,7 @@ public class CreateFollowUpCommandValidatorTests
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
-    public void Title_WhenEmptyOrWhitespace_Fails(string title)
+    public void Title_WhenEmptyOrWhitespace_FailsAsRequired(string title)
     {
         var command = FollowUpValidatorCommands.ValidCreate() with { Title = title };
         var result = _validator.TestValidate(command);
