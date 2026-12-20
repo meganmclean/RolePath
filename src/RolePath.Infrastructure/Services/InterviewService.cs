@@ -3,7 +3,6 @@ using RolePath.Application.Interviews;
 using RolePath.Application.Interviews.Commands;
 using RolePath.Application.Interviews.Exceptions;
 using RolePath.Application.Interviews.Responses;
-using RolePath.Application.JobApplications.Exceptions;
 using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
 using RolePath.Infrastructure.Mappings;
@@ -80,7 +79,7 @@ public class InterviewService : IInterviewService
 
         interview.UpdatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
 
-        // Last write wins: interviews have no concurrency token, and changing on
+        // Last write wins: interviews have no concurrency token, and changing one
         // doesn't touch the application's Version or UpdatedAtUtc (spec §8.5).
         await _dbContext.SaveChangesAsync(ct);
 

@@ -2,7 +2,7 @@
 
 namespace RolePath.Application.FollowUps.Validation;
 
-public class UpdateFollowUpCommandValidator : FollowUpDetailsCommandValidator<UpdateFollowUpCommand>
+public sealed class UpdateFollowUpCommandValidator : FollowUpDetailsCommandValidator<UpdateFollowUpCommand>
 {
 
 }
