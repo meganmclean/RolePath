@@ -8,6 +8,7 @@ using RolePath.Domain.Entities;
 using RolePath.Domain.Enums;
 using RolePath.Infrastructure.Mappings;
 using RolePath.Infrastructure.Persistence;
+using RolePath.Infrastructure.Persistence.Queries;
 
 namespace RolePath.Infrastructure.Services;
 
@@ -25,7 +26,7 @@ public class InterviewService : IInterviewService
     public async Task<IReadOnlyList<InterviewResponse>> GetForApplicationAsync(Guid applicationId, string userId,
         CancellationToken ct = default)
     {
-        await EnsureApplicationOwnedAsync(applicationId, userId, ct);
+        await _dbContext.JobApplications.EnsureOwnedAsync(applicationId, userId, ct);
 
         return await _dbContext.Interviews
             .AsNoTracking()
@@ -39,7 +40,7 @@ public class InterviewService : IInterviewService
     public async Task<InterviewResponse> GetByIdAsync(Guid applicationId, Guid id, string userId,
         CancellationToken ct = default)
     {
-        await EnsureApplicationOwnedAsync(applicationId, userId, ct);
+        await _dbContext.JobApplications.EnsureOwnedAsync(applicationId, userId, ct);
 
         return await _dbContext.Interviews
                    .AsNoTracking()
@@ -52,7 +53,7 @@ public class InterviewService : IInterviewService
     public async Task<InterviewResponse> CreateAsync(Guid applicationId, CreateInterviewCommand command, string userId,
         CancellationToken ct = default)
     {
-        await EnsureApplicationOwnedAsync(applicationId, userId, ct);
+        await _dbContext.JobApplications.EnsureOwnedAsync(applicationId, userId, ct);
 
         var now = _timeProvider.GetUtcNow().UtcDateTime;
 
@@ -71,7 +72,7 @@ public class InterviewService : IInterviewService
     public async Task<InterviewResponse> UpdateAsync(Guid applicationId, Guid id, UpdateInterviewCommand command,
         string userId, CancellationToken ct = default)
     {
-        await EnsureApplicationOwnedAsync(applicationId, userId, ct);
+        await _dbContext.JobApplications.EnsureOwnedAsync(applicationId, userId, ct);
 
         var interview = await GetInterviewOrThrowAsync(applicationId, id, ct);
 
@@ -79,7 +80,8 @@ public class InterviewService : IInterviewService
 
         interview.UpdatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
 
-        // Last write wins, as per the §8.5 in the spec
+        // Last write wins: interviews have no concurrency token, and changing on
+        // doesn't touch the application's Version or UpdatedAtUtc (spec §8.5).
         await _dbContext.SaveChangesAsync(ct);
 
         return InterviewMapper.ToResponse(interview);
@@ -88,7 +90,7 @@ public class InterviewService : IInterviewService
     public async Task DeleteAsync(Guid applicationId, Guid id, string userId,
         CancellationToken ct = default)
     {
-        await EnsureApplicationOwnedAsync(applicationId, userId, ct);
+        await _dbContext.JobApplications.EnsureOwnedAsync(applicationId, userId, ct);
 
         var interview = await GetInterviewOrThrowAsync(applicationId, id, ct);
 
@@ -101,14 +103,5 @@ public class InterviewService : IInterviewService
         return await _dbContext.Interviews
                    .FirstOrDefaultAsync(i => i.Id == id && i.JobApplicationId == applicationId, ct)
                ?? throw new InterviewNotFoundException();
-    }
-
-    private async Task EnsureApplicationOwnedAsync(Guid applicationId, string userId, CancellationToken ct = default)
-    {
-        var owned = await _dbContext.JobApplications
-            .AnyAsync(a => a.Id == applicationId && a.UserId == userId, ct);
-
-        if (!owned)
-            throw new JobApplicationNotFoundException();
     }
 }
