@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RolePath.Application.Companies;
+using RolePath.Application.FollowUps;
 using RolePath.Application.Interviews;
 using RolePath.Application.JobApplications;
 using RolePath.Infrastructure.Persistence;
@@ -47,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IJobApplicationService, JobApplicationService>();
         services.AddScoped<IInterviewService, InterviewService>();
+        services.AddScoped<IFollowUpService, FollowUpService>();
 
         return services;
     }
