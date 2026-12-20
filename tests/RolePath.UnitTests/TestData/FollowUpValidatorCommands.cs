@@ -6,7 +6,7 @@ internal static class FollowUpValidatorCommands
 {
     public static CreateFollowUpCommand ValidCreate()
     {
-        var dueOn = DateOnly.FromDateTime(new DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc));
+        var dueOn = new DateOnly(2026, 12, 20);
 
         return new CreateFollowUpCommand(
             Title: "Test Title",

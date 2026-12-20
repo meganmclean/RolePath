@@ -2,10 +2,10 @@
 
 public record FollowUpResponse(
     Guid Id,
-    Guid ApplicationId,
+    Guid JobApplicationId,
     string Title,
     string? Description,
     DateOnly DueOn,
     DateTime? CompletedAtUtc,
-    DateOnly CreatedAtUtc,
+    DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc);

@@ -25,7 +25,8 @@ public class CreateFollowUpCommandValidatorTests
         var command = FollowUpValidatorCommands.ValidCreate() with { Title = title };
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.Title);
+        result.ShouldHaveValidationErrorFor(x => x.Title)
+            .WithErrorMessage("Title is required.");
     }
 
     [Theory]
@@ -63,7 +64,7 @@ public class CreateFollowUpCommandValidatorTests
         var command = FollowUpValidatorCommands.ValidCreate() with { Description = new string('a', length) };
         var result = _validator.TestValidate(command);
 
-        if(expectedValid)
+        if (expectedValid)
             result.ShouldNotHaveAnyValidationErrors();
         else
             result.ShouldHaveValidationErrorFor(x => x.Description);
