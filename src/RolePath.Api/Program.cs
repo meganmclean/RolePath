@@ -35,6 +35,7 @@ app.UseAuthorization();
 app.MapCompanyEndpoints();
 app.MapJobApplicationEndpoints();
 app.MapInterviewEndpoints();
+app.MapFollowUpEndpoints();
 
 app.MapGet("/health", () => TypedResults.Ok(new { Status = "Healthy" }));
 

@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using RolePath.Api.Tests.Infrastructure;
 using RolePath.Application.Common;
 using RolePath.Application.Interviews.Commands;
@@ -148,5 +149,68 @@ public class InterviewEndpointTests
 
         problem.Should().NotBeNull();
         problem.Code().Should().Be(ApiErrorCodes.JobApplicationNotFound);
+    }
+
+    [Fact]
+    public async Task Update_WithValidCommand_PersistsChanges()
+    {
+        await using var factory = await RolePathApiFactory.CreateAsync();
+
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id);
+        var interview = TestInterview.Create(application.Id);
+
+        await factory.SeedAsync(user, company, application, interview);
+
+        var scheduledStart = new DateTime(2026, 12, 29, 10, 0, 0, DateTimeKind.Utc);
+        var command = new UpdateInterviewCommand(
+            InterviewType: InterviewType.InPerson,
+            ScheduledStartUtc: scheduledStart,
+            DurationMinutes: null,
+            Interviewer: "Bert",
+            LocationOrMeetingUrl: null,
+            Status: InterviewStatus.Completed,
+            Notes: null);
+
+        using var client = factory.CreateAuthenticatedClient(user.Id);
+
+        using var response = await client.PutAsJsonAsync($"{TestRoutes.Interviews(application.Id)}/{interview.Id}",
+            command, TestJsonOptions.Default);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var persisted = await factory.QueryAsync(db => db.Interviews
+            .AsNoTracking()
+            .SingleAsync(i => i.Id == interview.Id));
+
+        persisted.InterviewType.Should().Be(command.InterviewType);
+        persisted.ScheduledStartUtc.Should().Be(command.ScheduledStartUtc);
+        persisted.Status.Should().Be(command.Status);
+        persisted.Interviewer.Should().Be(command.Interviewer);
+    }
+
+    [Fact]
+    public async Task Delete_WhenOwned_RemovesInterview()
+    {
+        await using var factory = await RolePathApiFactory.CreateAsync();
+
+        var user = TestUser.Create();
+        var company = TestCompany.Create(user.Id);
+        var application = TestJobApplication.Create(user.Id, company.Id);
+        var interview = TestInterview.Create(application.Id);
+
+        await factory.SeedAsync(user, company, application, interview);
+
+        using var client = factory.CreateAuthenticatedClient(user.Id);
+
+        using var response = await client.DeleteAsync($"{TestRoutes.Interviews(application.Id)}/{interview.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var persisted = await factory.QueryAsync(db => db.Interviews
+            .AnyAsync(i => i.Id == interview.Id));
+
+        persisted.Should().BeFalse();
     }
 }
