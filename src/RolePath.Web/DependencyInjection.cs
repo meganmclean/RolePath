@@ -11,6 +11,8 @@ using RolePath.Infrastructure.Identity;
 using RolePath.Infrastructure.Persistence;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
+using RolePath.Web.ApiClients.FollowUps;
+using RolePath.Web.ApiClients.Interviews;
 using RolePath.Web.ApiClients.JobApplications;
 using RolePath.Web.Authentication;
 using RolePath.Web.Components.Account;
@@ -21,7 +23,8 @@ namespace RolePath.Web;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddWeb(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    public static IServiceCollection AddWeb(this IServiceCollection services, IConfiguration configuration,
+        IHostEnvironment environment)
     {
         services.AddRazorComponents()
             .AddInteractiveServerComponents();
@@ -31,9 +34,9 @@ public static class DependencyInjection
         services.AddApplication();
         services.AddUserClock<CircuitUserTimeZoneSource>();
         services.AddScoped<CircuitHandler, UserTimeZoneCircuitHandler>();
-        
+
         services.AddPersistence(configuration, environment.ContentRootPath);
-        
+
         services.AddCascadingAuthenticationState();
         services.AddScoped<IdentityRedirectManager>();
         services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
@@ -101,13 +104,16 @@ public static class DependencyInjection
         services.AddSingleton<IDelegatedTokenService, DelegatedTokenService>();
 
         services.AddSingleton<IApiCallRunner, ApiCallRunner>();
-        
+
         var baseUrl = configuration["RolePathApi:BaseUrl"]
                       ?? throw new InvalidOperationException("RolePath API base URL is not configured.");
 
         services.AddHttpClient<ICompanyApiClient, CompanyApiClient>(client => client.BaseAddress = new Uri(baseUrl));
-        services.AddHttpClient<IJobApplicationApiClient, JobApplicationApiClient>(client => client.BaseAddress = new Uri(baseUrl));
-
+        services.AddHttpClient<IJobApplicationApiClient, JobApplicationApiClient>(client =>
+            client.BaseAddress = new Uri(baseUrl));
+        services.AddHttpClient<IInterviewApiClient, InterviewApiClient>(client =>
+            client.BaseAddress = new Uri(baseUrl));
+        services.AddHttpClient<IFollowUpApiClient, FollowUpApiClient>(client => client.BaseAddress = new Uri(baseUrl));
         return services;
     }
 }
