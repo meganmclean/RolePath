@@ -17,7 +17,7 @@ public class FollowUpServiceTests
         new(context, _time.Provider, _time.Clock);
 
     [Fact]
-    public async Task Complete_WhenOpen_SetsCompleteAndUpdatedAtToNow()
+    public async Task Complete_WhenOpen_SetsCompletedAndUpdatedAtToNow()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
@@ -48,19 +48,19 @@ public class FollowUpServiceTests
         var company = TestCompany.Create(user.Id);
         var application = TestJobApplication.Create(user.Id, company.Id);
         // Earlier than the clock, so an overwrite with "now" can't look like a kept value.
-        var completedOn = TestTime.NowUtc.AddDays(-1);
-        var followUp = TestFollowUp.Create(application.Id, completedOn: completedOn);
+        var completedAtUtc = TestTime.NowUtc.AddDays(-1);
+        var followUp = TestFollowUp.Create(application.Id, completedAtUtc: completedAtUtc);
 
         await context.SeedAsync(user, company, application, followUp);
 
         var response = await CreateService(context).CompleteAsync(application.Id, followUp.Id, user.Id);
 
-        response.CompletedAtUtc.Should().Be(completedOn);
+        response.CompletedAtUtc.Should().Be(completedAtUtc);
 
         var persisted = await context.FollowUps
             .AsNoTracking()
             .SingleAsync(f => f.Id == followUp.Id);
-        persisted.CompletedAtUtc.Should().Be(completedOn);
+        persisted.CompletedAtUtc.Should().Be(completedAtUtc);
         persisted.UpdatedAtUtc.Should().Be(followUp.UpdatedAtUtc);
     }
 
@@ -74,8 +74,8 @@ public class FollowUpServiceTests
         var company = TestCompany.Create(user.Id);
         var application = TestJobApplication.Create(user.Id, company.Id);
 
-        var completedOn = TestTime.NowUtc.AddDays(-1);
-        var followUp = TestFollowUp.Create(application.Id, completedOn: completedOn);
+        var completedAtUtc = TestTime.NowUtc.AddDays(-1);
+        var followUp = TestFollowUp.Create(application.Id, completedAtUtc: completedAtUtc);
 
         await context.SeedAsync(user, company, application, followUp);
 
@@ -154,8 +154,6 @@ public class FollowUpServiceTests
         var company = TestCompany.Create(user.Id);
         var application = TestJobApplication.Create(user.Id, company.Id);
 
-        await context.SeedAsync(user, company, application);
-
         var yesterday = TestTime.Today.AddDays(-1);
         var today = TestTime.Today;
         var todayPlusUpcomingDays = TestTime.Today.AddDays(FollowUpDueRules.UpcomingDays);
@@ -166,7 +164,7 @@ public class FollowUpServiceTests
         var dueOnLastUpcomingDay = TestFollowUp.Create(application.Id, dueOn: todayPlusUpcomingDays);
         var dueAfterWindow = TestFollowUp.Create(application.Id, dueOn: todayPlusUpcomingDaysPlusOne);
 
-        await context.SeedAsync(dueYesterday, dueToday, dueOnLastUpcomingDay, dueAfterWindow);
+        await context.SeedAsync(user, company, application, dueYesterday, dueToday, dueOnLastUpcomingDay, dueAfterWindow);
 
         var response = await CreateService(context).GetOutstandingAsync(user.Id);
 
@@ -209,7 +207,7 @@ public class FollowUpServiceTests
         var application = TestJobApplication.Create(user.Id, company.Id);
         var archivedApplication = TestJobApplication.Create(user.Id, company.Id, isArchived: true);
 
-        var completed = TestFollowUp.Create(application.Id, completedOn: TestTime.NowUtc, dueOn: TestTime.Today);
+        var completed = TestFollowUp.Create(application.Id, completedAtUtc: TestTime.NowUtc, dueOn: TestTime.Today);
         var forArchivedApplication = TestFollowUp.Create(archivedApplication.Id, dueOn: TestTime.Today);
         var shouldAppear = TestFollowUp.Create(application.Id, dueOn: TestTime.Today);
 
@@ -225,7 +223,7 @@ public class FollowUpServiceTests
     }
 
     [Fact]
-    public async Task GetOutstanding_LaterEveningUtc_UsesUsersToday()
+    public async Task GetOutstanding_UsesUsersTodayNotUtcDate()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
@@ -249,7 +247,7 @@ public class FollowUpServiceTests
     }
 
     [Fact]
-    public async Task DeleteApplication_RemovesItsFollowUps()
+    public async Task DeleteApplication_RemovesItsInterviewsAndFollowUps()
     {
         await using var database = await SqliteTestDbContextFactory.CreateAsync();
         var context = database.DbContext;
@@ -257,17 +255,25 @@ public class FollowUpServiceTests
         var user = TestUser.Create();
         var company = TestCompany.Create(user.Id);
         var application = TestJobApplication.Create(user.Id, company.Id);
+        var interview = TestInterview.Create(application.Id);
         var followUp = TestFollowUp.Create(application.Id);
 
-        await context.SeedAsync(user, company, application, followUp);
+        await context.SeedAsync(user, company, application, interview, followUp);
 
         context.JobApplications.Remove(application);
         await context.SaveChangesAsync();
 
-        var persisted = await context.FollowUps
+        var persistedFollowUp = await context.FollowUps
             .AsNoTracking()
             .FirstOrDefaultAsync(f => f.Id == followUp.Id);
 
-        persisted.Should().BeNull();
+        persistedFollowUp.Should().BeNull();
+
+        var persistedInterview = await context.Interviews
+            .AsNoTracking()
+            .FirstOrDefaultAsync(i => i.Id == interview.Id);
+
+        persistedInterview.Should().BeNull();
+
     }
 }

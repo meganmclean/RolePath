@@ -209,7 +209,7 @@ public class InterviewEndpointTests
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var persisted = await factory.QueryAsync(db => db.Interviews
-            .AnyAsync());
+            .AnyAsync(i => i.Id == interview.Id));
 
         persisted.Should().BeFalse();
     }
