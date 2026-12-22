@@ -12,5 +12,4 @@ public static class UserTimeExtensions
 
     public static DateTime ToUtc(this IUserClock clock, DateOnly date, TimeOnly time) =>
         TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(time), clock.TimeZone);
-
 }

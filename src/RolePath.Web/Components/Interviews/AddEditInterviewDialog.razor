@@ -40,7 +40,7 @@
                                Variant="Variant.Outlined"
                                Margin="Margin.Dense"
                                @bind-Value="_model.InterviewType"
-                               @bind-Value:after="() => ClearServerError(nameof(Interview.InterviewType))"
+                               @bind-Value:after="() => ClearServerError(nameof(IInterviewDetailsCommand.InterviewType))"
                                For="@(() => _model.InterviewType)"
                                Disabled="IsSaving">
                         @foreach (var type in Enum.GetValues<InterviewType>())
@@ -68,7 +68,7 @@
                                            Label="Time"
                                            Variant="Variant.Outlined"
                                            Margin="Margin.Dense"
-                                           TimeFormat="HH:mm"
+                                           TimeFormat="h:mm tt"
                                            @bind-Time="_model.Time"
                                            @bind-Time:after="() => ClearServerError(nameof(IInterviewDetailsCommand.ScheduledStartUtc))"
                                            For="@(() => _model.Time)"
@@ -81,8 +81,9 @@
                                              Variant="Variant.Outlined"
                                              Margin="Margin.Dense"
                                              Min="1"
+                                             Max="480"
                                              @bind-Value="_model.DurationMinutes"
-                                             @bind-Value:after="() => ClearServerError(nameof(Interview.DurationMinutes))"
+                                             @bind-Value:after="() => ClearServerError(nameof(IInterviewDetailsCommand.DurationMinutes))"
                                              For="@(() => _model.DurationMinutes)"
                                              Disabled="IsSaving"/>
                         </MudItem>
@@ -93,7 +94,7 @@
                                   Variant="Variant.Outlined"
                                   Margin="Margin.Dense"
                                   @bind-Value="_model.Interviewer"
-                                  @bind-Value:after="() => ClearServerError(nameof(Interview.Interviewer))"
+                                  @bind-Value:after="() => ClearServerError(nameof(IInterviewDetailsCommand.Interviewer))"
                                   For="@(() => _model.Interviewer)"
                                   Disabled="IsSaving"/>
 
@@ -102,26 +103,28 @@
                                   Variant="Variant.Outlined"
                                   Margin="Margin.Dense"
                                   @bind-Value="_model.LocationOrMeetingUrl"
-                                  @bind-Value:after="() => ClearServerError(nameof(Interview.LocationOrMeetingUrl))"
+                                  @bind-Value:after="() => ClearServerError(nameof(IInterviewDetailsCommand.LocationOrMeetingUrl))"
                                   For="@(() => _model.LocationOrMeetingUrl)"
                                   Disabled="IsSaving"/>
 
-                    <MudSelect T="InterviewStatus"
-                               Label="Interview status"
-                               Variant="Variant.Outlined"
-                               Margin="Margin.Dense"
-                               @bind-Value="_model.Status"
-                               @bind-Value:after="() => ClearServerError(nameof(Interview.Status))"
-                               For="@(() => _model.Status)"
-                               Disabled="IsSaving">
-                        @foreach (var status in Enum.GetValues<InterviewStatus>())
-                        {
-                            <MudSelectItem T="InterviewStatus" Value="@status">
-                                @Humanise(status)
-                            </MudSelectItem>
-                        }
-                    </MudSelect>
-
+                    @if (IsEditMode)
+                    {
+                        <MudSelect T="InterviewStatus"
+                                   Label="Interview status"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   @bind-Value="_model.Status"
+                                   @bind-Value:after="() => ClearServerError(nameof(UpdateInterviewCommand.Status))"
+                                   For="@(() => _model.Status)"
+                                   Disabled="IsSaving">
+                            @foreach (var status in Enum.GetValues<InterviewStatus>())
+                            {
+                                <MudSelectItem T="InterviewStatus" Value="@status">
+                                    @Humanise(status)
+                                </MudSelectItem>
+                            }
+                        </MudSelect>
+                    }
                     <MudTextField T="string"
                                   Label="Notes (optional)"
                                   Variant="Variant.Outlined"
@@ -129,7 +132,7 @@
                                   Lines="4"
                                   MaxLines="8"
                                   @bind-Value="_model.Notes"
-                                  @bind-Value:after="() => ClearServerError(nameof(Interview.Notes))"
+                                  @bind-Value:after="() => ClearServerError(nameof(IInterviewDetailsCommand.Notes))"
                                   For="@(() => _model.Notes)"
                                   Disabled="IsSaving"/>
 
@@ -148,7 +151,7 @@
 
         <MudButton Variant="Variant.Filled"
                    Color="Color.Primary"
-                   Disabled="@(IsSaving && !HasUnsavedChanges)"
+                   Disabled="@(IsSaving || !HasUnsavedChanges)"
                    OnClick="SaveAsync">
             @(IsEditMode ? "Save changes" : "Add interview")
         </MudButton>

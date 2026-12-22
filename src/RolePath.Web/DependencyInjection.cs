@@ -114,6 +114,7 @@ public static class DependencyInjection
         services.AddHttpClient<IInterviewApiClient, InterviewApiClient>(client =>
             client.BaseAddress = new Uri(baseUrl));
         services.AddHttpClient<IFollowUpApiClient, FollowUpApiClient>(client => client.BaseAddress = new Uri(baseUrl));
+
         return services;
     }
 }

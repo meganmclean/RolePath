@@ -69,7 +69,7 @@ public partial class AddEditInterviewDialog : FormDialogBase
             yesText: "Discard changes",
             cancelText: "Keep editing");
 
-        if(discard == true)
+        if (discard == true)
             MudDialog.Cancel();
     }
 
