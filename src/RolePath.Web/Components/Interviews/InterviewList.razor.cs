@@ -17,7 +17,7 @@ public partial class InterviewList : ComponentBase
     private const string LoadError = "Failed to fetch interviews. Please try again.";
     private const string DeleteError = "Failed to delete interview. Please try again.";
     private IReadOnlyList<InterviewResponse> _interviews = [];
-    private string? _errorMessage = string.Empty;
+    private string _errorMessage = string.Empty;
     private PageState _state = PageState.Loading;
     private Guid? _deletingId;
     private Guid? _loadedFor;

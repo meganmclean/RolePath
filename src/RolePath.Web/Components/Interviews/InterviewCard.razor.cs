@@ -13,7 +13,7 @@ public partial class InterviewCard : ComponentBase
     private IUserClock Clock { get; set; } = default!;
 
     [Parameter, EditorRequired]
-    public InterviewResponse Interview { get; set; }
+    public InterviewResponse Interview { get; set; } = default!;
 
     [Parameter]
     public bool Disabled { get; set; }

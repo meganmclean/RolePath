@@ -13,7 +13,7 @@ public partial class StatusTimeline : ComponentBase
     private const string LoadFailedMessage = "Couldn't load the status history. Please try again.";
 
     private IReadOnlyList<StatusHistoryEntryResponse>? _history;
-    private string? _error;
+    private string? _errorMessage;
     private (Guid Id, Guid Version)? _loadedFor;
 
     [Inject]
@@ -44,7 +44,7 @@ public partial class StatusTimeline : ComponentBase
     private async Task LoadAsync()
     {
         var requestedFor = _loadedFor;
-        _error = null;
+        _errorMessage = null;
 
         var result = await ApiCallRunner.RunAsync(
             () => ApiClient.GetStatusHistoryAsync(ApplicationId),
@@ -57,7 +57,7 @@ public partial class StatusTimeline : ComponentBase
 
         if (!result.Succeeded)
         {
-            _error = result.ErrorMessage ?? LoadFailedMessage;
+            _errorMessage = result.ErrorMessage ?? LoadFailedMessage;
             return;
         }
 

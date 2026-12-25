@@ -5,16 +5,18 @@
         Status history
     </MudText>
 
-    @if (_error is not null)
+    @if (_errorMessage is not null)
     {
         <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
-            @_error
-            <MudButton Variant="Variant.Text"
-                       Color="Color.Error"
-                       Size="Size.Small"
-                       OnClick="LoadAsync">
-                Try again
-            </MudButton>
+           <div>
+            <span>@_errorMessage</span>
+                <MudButton Variant="Variant.Text"
+                           Color="Color.Error"
+                           Size="Size.Small"
+                           OnClick="LoadAsync">
+                    Try again
+                </MudButton>
+           </div>
         </MudAlert>
     }
     else if (_history is null)
