@@ -1,7 +1,6 @@
 ﻿@using RolePath.Web.Enums
 <MudPaper Outlined="true"
-          Class="pa-4"
-          Style="width: 100%; max-width: 400px;">
+          Class="pa-4">
 
     <MudStack Spacing="3">
 
@@ -16,7 +15,8 @@
             <MudIconButton Icon="@Icons.Material.Filled.Add"
                            Color="Color.Primary"
                            Size="Size.Small"
-                           OnClick="AddAsync"/>
+                           OnClick="AddAsync"
+                           aria-label="Add interview"/>
         </MudStack>
 
         @switch (_state)
@@ -33,6 +33,9 @@
                         </MudButton>
                     </div>
                 </MudAlert>
+                break;
+            case PageState.Loading:
+                <MudProgressLinear Color="Color.Info" Indeterminate="true" />
                 break;
             case PageState.Loaded when _interviews.Count == 0:
                 <MudStack AlignItems="AlignItems.Center"
