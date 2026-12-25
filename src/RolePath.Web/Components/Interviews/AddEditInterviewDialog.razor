@@ -3,7 +3,7 @@
 
 @inherits RolePath.Web.Components.Shared.FormDialogBase
 
-<MudDialog Style="width: 100%; max-width: 600px;">
+<MudDialog Style="width: 100%; max-width: 650px;">
     <TitleContent>
         <MudStack Spacing="1">
             <MudText Typo="Typo.h6">
@@ -52,7 +52,7 @@
                     </MudSelect>
 
                     <MudGrid Spacing="2">
-                        <MudItem xs="12" sm="5">
+                        <MudItem xs="12" sm="4">
                             <MudDatePicker Label="Scheduled date"
                                            Variant="Variant.Outlined"
                                            Margin="Margin.Dense"
@@ -63,12 +63,13 @@
                                            Disabled="IsSaving"/>
                         </MudItem>
 
-                        <MudItem xs="12" sm="3">
+                        <MudItem xs="12" sm="4">
                             <MudTimePicker @ref="_timePicker"
                                            Label="Time"
                                            Variant="Variant.Outlined"
                                            Margin="Margin.Dense"
                                            TimeFormat="h:mm tt"
+                                           AmPm="true"
                                            @bind-Time="_model.Time"
                                            @bind-Time:after="() => ClearServerError(nameof(IInterviewDetailsCommand.ScheduledStartUtc))"
                                            For="@(() => _model.Time)"

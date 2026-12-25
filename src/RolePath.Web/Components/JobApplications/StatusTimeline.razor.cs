@@ -11,16 +11,10 @@ namespace RolePath.Web.Components.JobApplications;
 public partial class StatusTimeline : ComponentBase
 {
     private const string LoadFailedMessage = "Couldn't load the status history. Please try again.";
-    
+
     private IReadOnlyList<StatusHistoryEntryResponse>? _history;
     private string? _error;
     private (Guid Id, Guid Version)? _loadedFor;
-    
-    [Parameter, EditorRequired]
-    public Guid ApplicationId { get; set; }
-
-    [Parameter, EditorRequired]
-    public Guid Version { get; set; }
 
     [Inject]
     private IJobApplicationApiClient ApiClient { get; set; } = default!;
@@ -31,11 +25,17 @@ public partial class StatusTimeline : ComponentBase
     [Inject]
     private IUserClock Clock { get; set; } = default!;
 
+    [Parameter, EditorRequired]
+    public Guid ApplicationId { get; set; }
+
+    [Parameter, EditorRequired]
+    public Guid Version { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
         if (_loadedFor == (ApplicationId, Version))
             return;
-        
+
         _loadedFor = (ApplicationId, Version);
 
         await LoadAsync();

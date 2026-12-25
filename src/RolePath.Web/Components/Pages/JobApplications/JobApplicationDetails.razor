@@ -1,6 +1,7 @@
 ﻿@attribute [Route(AppRoutes.ApplicationDetails)]
 
 @using System.Globalization
+@using RolePath.Web.Components.Interviews
 @using RolePath.Web.Components.JobApplications
 @using RolePath.Web.Enums
 @using RolePath.Web.Formatting
@@ -214,6 +215,18 @@
                                     : Application.Notes)
                             </MudText>
                         </MudPaper>
+
+                        <MudGrid Spacing="3">
+
+                            <MudItem xs="12" sm="6">
+                                @* Reserved for FOLLOW-UPS *@
+                            </MudItem>
+
+                            <MudItem xs="12" sm="6">
+                                <InterviewList ApplicationId="@Application!.Id"/>
+                            </MudItem>
+
+                        </MudGrid>
                     </MudStack>
                 </MudItem>
 
@@ -260,4 +273,4 @@
             </MudGrid>
             break;
     }
-</MudContainer> 
+</MudContainer>
