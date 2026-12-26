@@ -14,7 +14,7 @@ namespace RolePath.Web.Components.Interviews;
 public partial class AddEditInterviewDialog : FormDialogBase
 {
     private InterviewFormModel _model = default!;
-    private InterviewFormModel _originalModel = new();
+    private InterviewFormModel _originalModel = default!;
     private MudTimePicker? _timePicker;
 
     [Inject]
@@ -67,7 +67,7 @@ public partial class AddEditInterviewDialog : FormDialogBase
             title: "Discard unsaved changes?",
             message: "You have unsaved changes. If you close the dialog, your changes will be lost.",
             yesText: "Discard changes",
-            cancelText: "Keep editing");
+            cancelText: "Cancel");
 
         if (discard == true)
             MudDialog.Cancel();
