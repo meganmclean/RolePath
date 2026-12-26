@@ -1,0 +1,76 @@
+﻿@using RolePath.Web.Enums
+<MudPaper Outlined="true"
+          Class="pa-4">
+
+    <MudStack Spacing="3">
+
+        <MudStack Row="true"
+                  AlignItems="AlignItems.Center"
+                  Justify="Justify.SpaceBetween">
+
+            <MudText Typo="Typo.h6">
+                Interviews
+            </MudText>
+
+            <MudIconButton Icon="@Icons.Material.Filled.Add"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           OnClick="AddAsync"
+                           aria-label="Add interview"/>
+        </MudStack>
+
+        @switch (_state)
+        {
+            case PageState.Error:
+                <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+                    <div>
+                        <span>@_errorMessage</span>
+                        <MudButton Variant="Variant.Text"
+                                   Color="Color.Error"
+                                   Size="Size.Small"
+                                   OnClick="LoadAsync">
+                            Try again
+                        </MudButton>
+                    </div>
+                </MudAlert>
+                break;
+            case PageState.Loading:
+                <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+                break;
+            case PageState.Loaded when _interviews.Count == 0:
+                <MudStack AlignItems="AlignItems.Center"
+                          Spacing="2"
+                          Class="py-4">
+
+                    <MudIcon Icon="@Icons.Material.Outlined.EventAvailable"
+                             Color="Color.Secondary"
+                             Size="Size.Large"/>
+
+                    <MudText Typo="Typo.body2"
+                             Color="Color.Secondary">
+                        No interviews scheduled.
+                    </MudText>
+
+                    <MudButton Variant="Variant.Text"
+                               Color="Color.Primary"
+                               OnClick="AddAsync">
+                        Add interview
+                    </MudButton>
+
+                </MudStack>
+                break;
+            default:
+                <MudStack Spacing="2">
+                    @foreach (var interview in _interviews)
+                    {
+                        <InterviewCard @key="interview.Id"
+                                       Interview="@interview"
+                                       Disabled="@(_deletingId == interview.Id)"
+                                       OnEdit="EditAsync"
+                                       OnDelete="DeleteAsync"/>
+                    }
+                </MudStack>
+                break;
+        }
+    </MudStack>
+</MudPaper>

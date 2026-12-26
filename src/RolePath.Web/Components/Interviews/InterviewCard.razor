@@ -1,0 +1,178 @@
+﻿@using System.Globalization
+
+<MudPaper Outlined="true"
+          Class="pa-3"
+          Elevation="0">
+
+    <MudStack Spacing="2">
+
+        <MudStack Row="true"
+                  AlignItems="AlignItems.Center"
+                  Spacing="1">
+
+            <MudIcon Icon="@GetTypeIcon(Interview.InterviewType)"
+                     Color="Color.Secondary"
+                     Size="Size.Medium"/>
+
+            <MudText Typo="Typo.subtitle1">
+                @Humanise(Interview.InterviewType)
+            </MudText>
+
+            <MudSpacer/>
+
+            <MudChip T="string"
+                     Size="Size.Small"
+                     Variant="Variant.Outlined"
+                     Color="@GetStatusColor(Interview.Status)">
+                @Humanise(Interview.Status)
+            </MudChip>
+
+            <MudMenu Icon="@Icons.Material.Filled.MoreVert"
+                     Size="Size.Small"
+                     Disabled="Disabled"
+                     Dense="true"
+                     AriaLabel=@($"Actions for {Humanise(Interview.InterviewType)} interview")>
+
+                <MudMenuItem Icon="@Icons.Material.Filled.Edit"
+                             OnClick="EditAsync">
+                    Edit
+                </MudMenuItem>
+
+                <MudMenuItem Icon="@Icons.Material.Filled.Delete"
+                             OnClick="DeleteAsync">
+                    Delete
+                </MudMenuItem>
+
+            </MudMenu>
+
+        </MudStack>
+
+        <MudDivider/>
+
+        <MudStack Row="true"
+                  AlignItems="AlignItems.Start"
+                  Spacing="2">
+
+            <MudIcon Icon="@Icons.Material.Outlined.Event"
+                     Color="Color.Secondary"
+                     Size="Size.Small"
+                     Class="mt-1"/>
+
+            <MudStack Spacing="0">
+
+                <MudText Typo="Typo.body2">
+                    <b>@LocalStart.ToString("ddd, d MMM yyyy", CultureInfo.InvariantCulture)</b>
+                </MudText>
+
+                <MudText Typo="Typo.caption"
+                         Color="Color.Secondary">
+                    @LocalStart.ToString("h:mm tt", CultureInfo.InvariantCulture)
+
+                    @if (Interview.DurationMinutes is { } minutes)
+                    {
+                        <text>· @FormatDuration(minutes)</text>
+                    }
+
+                </MudText>
+
+            </MudStack>
+
+        </MudStack>
+
+        @if (!string.IsNullOrWhiteSpace(Interview.Interviewer))
+        {
+            <MudStack Row="true"
+                      AlignItems="AlignItems.Start"
+                      Spacing="2">
+
+                <MudIcon Icon="@Icons.Material.Outlined.Person"
+                         Color="Color.Secondary"
+                         Size="Size.Small"
+                         Class="mt-1"/>
+
+                <MudStack Spacing="0">
+
+                    <MudText Typo="Typo.caption"
+                             Color="Color.Secondary">
+                        Interviewer
+                    </MudText>
+
+                    <MudText Typo="Typo.body2">
+                        @Interview.Interviewer
+                    </MudText>
+
+                </MudStack>
+
+            </MudStack>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Interview.LocationOrMeetingUrl))
+        {
+            <MudStack Row="true"
+                      AlignItems="AlignItems.Start"
+                      Spacing="2">
+
+                <MudIcon Icon="@(HasMeetingLink
+                                   ? Icons.Material.Outlined.Link
+                                   : Icons.Material.Outlined.LocationOn)"
+                         Color="Color.Secondary"
+                         Size="Size.Small"
+                         Class="mt-1"/>
+
+                <MudStack Spacing="0"
+                          Style="min-width: 0;">
+
+                    <MudText Typo="Typo.caption"
+                             Color="Color.Secondary">
+                        @(HasMeetingLink
+                            ? "Meeting link"
+                            : "Location")
+                    </MudText>
+
+                    @if (HasMeetingLink)
+                    {
+                        <MudLink Href="@Interview.LocationOrMeetingUrl"
+                                 Target="_blank"
+                                 Typo="Typo.body2"
+                                 Style="overflow-wrap: anywhere;"
+                                 rel="noopener noreferrer">
+                            Join meeting
+                            <MudIcon Icon="@Icons.Material.Filled.OpenInNew"
+                                     Size="Size.Small"/>
+                        </MudLink>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2"
+                                 Style="overflow-wrap: anywhere;">
+                            @Interview.LocationOrMeetingUrl
+                        </MudText>
+                    }
+
+                </MudStack>
+
+            </MudStack>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Interview.Notes))
+        {
+            <MudDivider/>
+
+            <MudStack Spacing="1">
+
+                <MudText Typo="Typo.caption"
+                         Color="Color.Secondary">
+                    Notes
+                </MudText>
+
+                <MudText Typo="Typo.body2"
+                         Style="white-space: pre-wrap; overflow-wrap: anywhere;">
+                    @Interview.Notes
+                </MudText>
+
+            </MudStack>
+        }
+
+    </MudStack>
+
+</MudPaper>

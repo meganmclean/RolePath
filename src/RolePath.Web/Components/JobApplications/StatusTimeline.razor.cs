@@ -11,16 +11,10 @@ namespace RolePath.Web.Components.JobApplications;
 public partial class StatusTimeline : ComponentBase
 {
     private const string LoadFailedMessage = "Couldn't load the status history. Please try again.";
-    
-    private IReadOnlyList<StatusHistoryEntryResponse>? _history;
-    private string? _error;
-    private (Guid Id, Guid Version)? _loadedFor;
-    
-    [Parameter, EditorRequired]
-    public Guid ApplicationId { get; set; }
 
-    [Parameter, EditorRequired]
-    public Guid Version { get; set; }
+    private IReadOnlyList<StatusHistoryEntryResponse>? _history;
+    private string? _errorMessage;
+    private (Guid Id, Guid Version)? _loadedFor;
 
     [Inject]
     private IJobApplicationApiClient ApiClient { get; set; } = default!;
@@ -31,11 +25,17 @@ public partial class StatusTimeline : ComponentBase
     [Inject]
     private IUserClock Clock { get; set; } = default!;
 
+    [Parameter, EditorRequired]
+    public Guid ApplicationId { get; set; }
+
+    [Parameter, EditorRequired]
+    public Guid Version { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
         if (_loadedFor == (ApplicationId, Version))
             return;
-        
+
         _loadedFor = (ApplicationId, Version);
 
         await LoadAsync();
@@ -44,7 +44,7 @@ public partial class StatusTimeline : ComponentBase
     private async Task LoadAsync()
     {
         var requestedFor = _loadedFor;
-        _error = null;
+        _errorMessage = null;
 
         var result = await ApiCallRunner.RunAsync(
             () => ApiClient.GetStatusHistoryAsync(ApplicationId),
@@ -57,7 +57,7 @@ public partial class StatusTimeline : ComponentBase
 
         if (!result.Succeeded)
         {
-            _error = result.ErrorMessage ?? LoadFailedMessage;
+            _errorMessage = result.ErrorMessage ?? LoadFailedMessage;
             return;
         }
 

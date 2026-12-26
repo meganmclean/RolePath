@@ -221,6 +221,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Files:** C both clients, C `Components/Interviews/InterviewList` + `AddEditInterviewDialog`, C `Components/FollowUps/FollowUpList` + `AddEditFollowUpDialog`, T `JobApplicationDetails`, T Web DI.
 - **Watch out:** Each section loads its own data from the application id (pattern from 3.6 D3); the page only lays them out. Convert local date+time ↔ UTC with the user's zone in Web (one helper). Reuse `FormDialogBase` and the server error mapping. Location rendered as a link only if absolute http/https.
 - **Tests (bUnit, 1):** follow-up completion feedback.
+- **Decided (21 Dec 2026, working notes 5.3 D1–D5):** clients named `IInterviewApiClient` / `IFollowUpApiClient` (singular, like the existing clients; the spec's plural names aren't used); deletes confirm with a message box and the list calls the API; reload after add/edit/delete, replace in place after complete/reopen; follow-ups grouped Pending then Completed; plus unit tests for the local → UTC helper and safe links.
 
 **5.4 Follow-ups page — 2.5 h**
 
