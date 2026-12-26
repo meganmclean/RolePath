@@ -30,6 +30,10 @@ public partial class FollowUpCard : ComponentBase
         date?.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
         ?? "Not specified";
 
+    private static string FormatDate(DateTime? date) =>
+        date?.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
+        ?? "Not specified";
+
     private void IsCompletedChanged(bool complete)
     {
         if (complete)
