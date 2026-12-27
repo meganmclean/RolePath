@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using System.Globalization;
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using RolePath.Application.Common;
 using RolePath.Application.FollowUps.Responses;
@@ -19,8 +20,8 @@ public partial class FollowUpList : ComponentBase
     private IReadOnlyList<FollowUpResponse> _followUps = [];
     private string _errorMessage = string.Empty;
     private PageState _state = PageState.Loading;
-    private Guid? _deletingId;
-    private Guid _loadedFor;
+    private Guid? _busyId;
+    private Guid? _loadedFor;
 
     [Inject]
     private IFollowUpApiClient ApiClient { get; set; } = default!;
@@ -36,6 +37,12 @@ public partial class FollowUpList : ComponentBase
 
     [Parameter, EditorRequired]
     public Guid ApplicationId { get; set; }
+
+    private IEnumerable<FollowUpResponse> Pending =>
+        _followUps.Where(followUp => followUp.CompletedAtUtc is null);
+
+    private IEnumerable<FollowUpResponse> Completed =>
+        _followUps.Where(followUp => followUp.CompletedAtUtc is not null);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -88,9 +95,22 @@ public partial class FollowUpList : ComponentBase
             await LoadAsync();
     }
 
-    private async Task DeleteAsync(Guid followUpId)
+    private async Task DeleteAsync(FollowUpResponse followUp)
     {
-        _deletingId = followUpId;
+        var dueDate = followUp.DueOn.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+        var result = await DialogService.ShowMessageBoxAsync(
+            title: "Delete follow-up?",
+            message: $"Are you sure you want to delete the {followUp.Title} follow-up? This can't be undone.",
+            yesText: "Delete",
+            cancelText: "Cancel");
+
+        if (result == true)
+            await DeleteFollowUpAsync(followUp.Id);
+    }
+
+    private async Task DeleteFollowUpAsync(Guid followUpId)
+    {
+        _busyId = followUpId;
 
         try
         {
@@ -111,40 +131,60 @@ public partial class FollowUpList : ComponentBase
         }
         finally
         {
-            _deletingId = null;
+            _busyId = null;
         }
     }
 
-    private async Task CompleteAsync(Guid followUpId)
+    private Task CompleteAsync(Guid followUpId) =>
+        ChangeCompletionAsync(
+            followUpId,
+            () => ApiClient.CompleteAsync(ApplicationId, followUpId),
+            successMessage: "Follow-up completed",
+            errorMessage: CompleteError);
+
+    private Task ReopenAsync(Guid followUpId) =>
+        ChangeCompletionAsync(
+            followUpId,
+            () => ApiClient.ReopenAsync(ApplicationId, followUpId),
+            successMessage: "Follow-up reopened",
+            errorMessage: ReopenError);
+
+    // Complete and reopen return the updated follow-up, and its position can't change
+    // (the order is by due date), so it's replaced in place rather than reloaded (5.3 D3).
+    private async Task ChangeCompletionAsync(
+        Guid followUpId,
+        Func<Task<FollowUpResponse>> call,
+        string successMessage,
+        string errorMessage)
     {
-        var result =
-            await ApiCallRunner.RunAsync(() => ApiClient.CompleteAsync(ApplicationId, followUpId), CompleteError);
+        _busyId = followUpId;
 
-        if (result.Succeeded)
+        try
         {
-            Snackbar.Add("Completed follow-up", Severity.Success);
-            await LoadAsync();
-            return;
-        }
+            var result = await ApiCallRunner.RunAsync(call, errorMessage);
 
-        Snackbar.Add(result.ErrorMessage ?? CompleteError, Severity.Error);
-        if (result.ErrorCode == ApiErrorCodes.FollowUpNotFound)
-            await LoadAsync();
+            if (result is { Succeeded: true, Value: { } updated })
+            {
+                ReplaceFollowUp(updated);
+                Snackbar.Add(successMessage, Severity.Success);
+                return;
+            }
+
+            Snackbar.Add(result.ErrorMessage ?? errorMessage, Severity.Error);
+
+            if (result.ErrorCode == ApiErrorCodes.FollowUpNotFound)
+                await LoadAsync();
+        }
+        finally
+        {
+            _busyId = null;
+        }
     }
 
-    private async Task ReopenAsync(Guid followUpId)
+    private void ReplaceFollowUp(FollowUpResponse updated)
     {
-        var result = await ApiCallRunner.RunAsync(() => ApiClient.ReopenAsync(ApplicationId, followUpId), ReopenError);
-
-        if (result.Succeeded)
-        {
-            Snackbar.Add("Reopened follow-up", Severity.Success);
-            await LoadAsync();
-            return;
-        }
-
-        Snackbar.Add(result.ErrorMessage ?? ReopenError, Severity.Error);
-        if (result.ErrorCode == ApiErrorCodes.FollowUpNotFound)
-            await LoadAsync();
+        _followUps = _followUps
+            .Select(followUp => followUp.Id == updated.Id ? updated : followUp)
+            .ToList();
     }
 }

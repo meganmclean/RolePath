@@ -1,4 +1,5 @@
-﻿@using RolePath.Web.Enums
+﻿@using RolePath.Application.FollowUps.Responses
+@using RolePath.Web.Enums
 <MudPaper Outlined="true"
           Class="pa-4">
 
@@ -61,18 +62,45 @@
                 break;
             default:
                 <MudStack Spacing="2">
-                    @foreach (var followUp in _followUps)
+
+                    @if (!Pending.Any())
                     {
-                        <FollowUpCard @key="followUp.Id"
-                                      FollowUp="followUp"
-                                      Disabled="@(_deletingId == followUp.Id)"
-                                      OnEdit="EditAsync"
-                                      OnDelete="DeleteAsync"
-                                      OnComplete="CompleteAsync"
-                                      OnReopen="ReopenAsync"  />
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">
+                            Nothing outstanding.
+                        </MudText>
                     }
+
+                    @foreach (var followUp in Pending)
+                    {
+                        @RenderCard(followUp)
+                    }
+
+                    @if (Completed.Any())
+                    {
+                        <MudText Typo="Typo.subtitle1"
+                                 Class="mt-2" Style="font-weight: 500;">
+                            Completed
+                        </MudText>
+
+                        @foreach (var followUp in Completed)
+                        {
+                            @RenderCard(followUp)
+                        }
+                    }
+
                 </MudStack>
                 break;
         }
     </MudStack>
 </MudPaper>
+
+@code {
+    private RenderFragment RenderCard(FollowUpResponse followUp) =>
+        @<FollowUpCard @key="followUp.Id"
+                       FollowUp="followUp"
+                       Disabled="@(_busyId == followUp.Id)"
+                       OnEdit="EditAsync"
+                       OnDelete="DeleteAsync"
+                       OnComplete="CompleteAsync"
+                       OnReopen="ReopenAsync"/>;
+}

@@ -1,4 +1,5 @@
-﻿<MudPaper Outlined="true"
+﻿@using RolePath.Web.Formatting
+<MudPaper Outlined="true"
           Elevation="0"
           Class="pa-3">
 
@@ -22,13 +23,13 @@
                           AlignItems="AlignItems.Center"
                           Spacing="1">
 
-                    <MudIcon Icon="@Icons.Material.Outlined.CheckCircle"
+                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle"
                              Color="Color.Secondary"
                              Size="Size.Small" />
 
                     <MudText Typo="Typo.caption"
                              Color="Color.Secondary">
-                        Completed @FormatDate(FollowUp.CompletedAtUtc)
+                        Completed @FormatDate(Clock.ToUserDate(FollowUp.CompletedAtUtc!.Value))
                     </MudText>
 
                 </MudStack>
@@ -74,22 +75,21 @@
                          Size="Size.Small"
                          Disabled="Disabled"
                          AriaLabel="@(IsCompleted
-                             ? "Reopen follow-up"
-                             : "Complete follow-up")" />
+                             ? $"Reopen {FollowUp.Title} follow-up"
+                             : $"Mark {FollowUp.Title } as complete")" />
 
             <MudMenu Icon="@Icons.Material.Filled.MoreVert"
                      Size="Size.Small"
                      Dense="true"
                      Disabled="Disabled"
-                     AriaLabel="Follow-up actions">
+                     AriaLabel=@($"Follow-up actions for ${FollowUp.Title}")>
 
-                <MudMenuItem Icon="@Icons.Material.Outlined.Edit"
+                <MudMenuItem Icon="@Icons.Material.Filled.Edit"
                              OnClick="Edit">
                     Edit
                 </MudMenuItem>
 
-                <MudMenuItem Icon="@Icons.Material.Outlined.Delete"
-                             IconColor="Color.Error"
+                <MudMenuItem Icon="@Icons.Material.Filled.Delete"
                              OnClick="Delete">
                     Delete
                 </MudMenuItem>

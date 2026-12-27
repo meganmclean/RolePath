@@ -1,13 +1,17 @@
 ﻿using System.Globalization;
 using Microsoft.AspNetCore.Components;
+using RolePath.Application.Common.Time;
 using RolePath.Application.FollowUps.Responses;
 
 namespace RolePath.Web.Components.FollowUps;
 
 public partial class FollowUpCard : ComponentBase
 {
+    [Inject]
+    private IUserClock Clock { get; set; } = default!;
+
     [Parameter, EditorRequired]
-    public FollowUpResponse FollowUp { get; set; }
+    public FollowUpResponse FollowUp { get; set; } = default!;
 
     [Parameter]
     public bool Disabled { get; set; }
@@ -16,7 +20,7 @@ public partial class FollowUpCard : ComponentBase
     public EventCallback<FollowUpResponse> OnEdit { get; set; }
 
     [Parameter]
-    public EventCallback<Guid> OnDelete { get; set; }
+    public EventCallback<FollowUpResponse> OnDelete { get; set; }
 
     [Parameter]
     public EventCallback<Guid> OnComplete { get; set; }
@@ -26,23 +30,18 @@ public partial class FollowUpCard : ComponentBase
 
     private bool IsCompleted => FollowUp.CompletedAtUtc != null;
 
-    private static string FormatDate(DateOnly? date) =>
-        date?.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
-        ?? "Not specified";
+    private static string FormatDate(DateOnly date) =>
+        date.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
 
-    private static string FormatDate(DateTime? date) =>
-        date?.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
-        ?? "Not specified";
-
-    private void IsCompletedChanged(bool complete)
+    private Task IsCompletedChanged(bool complete)
     {
         if (complete)
-            OnComplete.InvokeAsync(FollowUp.Id);
-        else
-            OnReopen.InvokeAsync(FollowUp.Id);
+            return OnComplete.InvokeAsync(FollowUp.Id);
+
+        return OnReopen.InvokeAsync(FollowUp.Id);
     }
 
-    private void Edit() => OnEdit.InvokeAsync(FollowUp);
+    private Task Edit() => OnEdit.InvokeAsync(FollowUp);
 
-    private void Delete() => OnDelete.InvokeAsync(FollowUp.Id);
+    private Task Delete() => OnDelete.InvokeAsync(FollowUp);
 }

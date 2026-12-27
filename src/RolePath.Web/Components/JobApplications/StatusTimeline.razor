@@ -8,15 +8,15 @@
     @if (_errorMessage is not null)
     {
         <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
-           <div>
-            <span>@_errorMessage</span>
+            <div>
+                <span>@_errorMessage</span>
                 <MudButton Variant="Variant.Text"
                            Color="Color.Error"
                            Size="Size.Small"
                            OnClick="LoadAsync">
                     Try again
                 </MudButton>
-           </div>
+            </div>
         </MudAlert>
     }
     else if (_history is null)
