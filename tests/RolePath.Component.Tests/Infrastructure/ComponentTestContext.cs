@@ -14,6 +14,8 @@ using RolePath.Application.JobApplications.Validation;
 using RolePath.Tests.Shared.Infrastructure;
 using RolePath.Web.ApiClients;
 using RolePath.Web.ApiClients.Companies;
+using RolePath.Web.ApiClients.FollowUps;
+using RolePath.Web.ApiClients.Interviews;
 using RolePath.Web.ApiClients.JobApplications;
 
 namespace RolePath.Component.Tests.Infrastructure;
@@ -22,6 +24,10 @@ internal sealed class ComponentTestContext : BunitContext
 {
     public ICompanyApiClient CompanyApiClient { get; } = Substitute.For<ICompanyApiClient>();
     public IJobApplicationApiClient JobApplicationApiClient { get; } = Substitute.For<IJobApplicationApiClient>();
+
+    public IInterviewApiClient InterviewApiClient { get; } = Substitute.For<IInterviewApiClient>();
+
+    public IFollowUpApiClient FollowUpApiClient { get; } = Substitute.For<IFollowUpApiClient>();
 
     public IRenderedComponent<MudDialogProvider> RenderDialogProvider() => Render<MudDialogProvider>();
 
@@ -33,6 +39,8 @@ internal sealed class ComponentTestContext : BunitContext
         Services.AddMudServices();
         Services.AddSingleton(CompanyApiClient);
         Services.AddSingleton(JobApplicationApiClient);
+        Services.AddSingleton(InterviewApiClient);
+        Services.AddSingleton(FollowUpApiClient);
         Services.AddSingleton<IApiCallRunner>(new ApiCallRunner(NullLoggerFactory.Instance));
         Services.AddSingleton<IUserClock>(Clock);
         Services.AddSingleton<IValidator<CreateCompanyCommand>, CreateCompanyCommandValidator>();
