@@ -68,21 +68,32 @@
                   Spacing="0"
                   Style="flex-shrink: 0;">
 
-            <MudCheckBox T="bool"
-                         Value="@IsCompleted"
-                         ValueChanged="IsCompletedChanged"
-                         Color="Color.Primary"
-                         Size="Size.Small"
-                         Disabled="Disabled"
-                         AriaLabel="@(IsCompleted
-                             ? $"Reopen {FollowUp.Title} follow-up"
-                             : $"Mark {FollowUp.Title } as complete")" />
+            @* <MudCheckBox T="bool" *@
+            @*              Value="@IsCompleted" *@
+            @*              ValueChanged="IsCompletedChanged" *@
+            @*              Color="Color.Primary" *@
+            @*              Size="Size.Small" *@
+            @*              Disabled="Disabled" *@
+            @*              AriaLabel="@(IsCompleted *@
+            @*                  ? $"Mark {FollowUp.Title} as not complete" *@
+            @*                  : $"Mark {FollowUp.Title} as complete")" /> *@
+
+            <MudIconButton Icon="@(IsCompleted
+                            ? Icons.Material.Filled.CheckBox
+                            : Icons.Material.Outlined.CheckBoxOutlineBlank)"
+                            Color="Color.Primary"
+                            Size="Size.Small"
+                            Disabled="Disabled"
+                            OnClick="ToggleCompletedAsync"
+                            aria-label="@(IsCompleted
+                                ? $"Mark {FollowUp.Title} as not complete"
+                                : $"Mark {FollowUp.Title} as complete")"/>
 
             <MudMenu Icon="@Icons.Material.Filled.MoreVert"
                      Size="Size.Small"
                      Dense="true"
                      Disabled="Disabled"
-                     AriaLabel=@($"Follow-up actions for ${FollowUp.Title}")>
+                     AriaLabel=@($"Follow-up actions for {FollowUp.Title}")>
 
                 <MudMenuItem Icon="@Icons.Material.Filled.Edit"
                              OnClick="Edit">

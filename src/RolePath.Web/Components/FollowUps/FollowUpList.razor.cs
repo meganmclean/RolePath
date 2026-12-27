@@ -97,10 +97,9 @@ public partial class FollowUpList : ComponentBase
 
     private async Task DeleteAsync(FollowUpResponse followUp)
     {
-        var dueDate = followUp.DueOn.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
         var result = await DialogService.ShowMessageBoxAsync(
             title: "Delete follow-up?",
-            message: $"Are you sure you want to delete the {followUp.Title} follow-up? This can't be undone.",
+            message: $"Are you sure you want to delete the follow-up \"{followUp.Title}\"? This can't be undone.",
             yesText: "Delete",
             cancelText: "Cancel");
 

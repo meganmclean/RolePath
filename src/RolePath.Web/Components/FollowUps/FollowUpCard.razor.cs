@@ -33,12 +33,11 @@ public partial class FollowUpCard : ComponentBase
     private static string FormatDate(DateOnly date) =>
         date.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
 
-    private Task IsCompletedChanged(bool complete)
+    private Task ToggleCompletedAsync()
     {
-        if (complete)
-            return OnComplete.InvokeAsync(FollowUp.Id);
-
-        return OnReopen.InvokeAsync(FollowUp.Id);
+        if (IsCompleted)
+            return OnReopen.InvokeAsync(FollowUp.Id);
+        return OnComplete.InvokeAsync(FollowUp.Id);
     }
 
     private Task Edit() => OnEdit.InvokeAsync(FollowUp);
