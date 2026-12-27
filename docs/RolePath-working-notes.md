@@ -37,6 +37,15 @@
 - **5.3 complete** (PR #50): interview and follow-up sections on the details page.
 - **Next step:** 5.4 Follow-ups page.
 
+### 5.4 decisions (27 Dec 2026)
+
+- **D1 — The page shows the API's groups as they are.** `GET /follow-ups/outstanding` already classifies by the user's today (5.2 D4, D5), orders each group and excludes archived applications; the page doesn't filter, sort or compare dates (an optional "3 days overdue" is display only). Rejected: classifying in the Web (a second copy of `FollowUpDueRules` that could disagree with the dashboard).
+- **D2 — Completing removes the item locally;** refetch only on `follow_up_not_found` or `job_application_not_found` (5.3 D9). A completed follow-up is no longer outstanding, and completing one doesn't change any other item's group. Rejected: refetching after every completion (a request and a flicker for nothing, as in 5.3 D3).
+- **D3 — A separate, simple item with a one-way "Mark complete" button, not `FollowUpCard`.** The data differs (`OutstandingFollowUpResponse` has job title and company, no description or completion date) and so do the actions (no edit, delete or reopen: those are on the details page, which each item links to). The button is stateless (5.3 D7), with an `aria-label` naming the title. Rejected: reusing `FollowUpCard` with optional parameters (one component with flags for two things that change for different reasons); a toggle (there's nothing to reopen here).
+- **D4 — Snackbar on success and failure.** The item disappears, which without confirmation can look like an error; "Follow-up completed" also matches the details page. Rejected: failure only, as on the board (4.2 D4), where the card visibly lands in its new column.
+- **D5 — All three sections are always shown,** with a count in each heading ("Overdue (2)") and a short line when empty ("Nothing overdue"); "You're all caught up" when all three are empty. The layout stays stable as items are completed. Rejected: hiding empty sections.
+- **Known limitation:** the groups reflect the user's today at load time; a page left open past midnight is a day stale until reloaded.
+
 ### 5.3 decisions (21–27 Dec 2026)
 
 - **D1 — Web clients are singular:** `IInterviewApiClient` / `IFollowUpApiClient`, matching `ICompanyApiClient` and `IJobApplicationApiClient`. The spec (§8) and roadmap say `IInterviewsApiClient` / `IFollowUpsApiClient`; the code's existing convention wins. Rejected: the spec's plural names (two conventions side by side).
