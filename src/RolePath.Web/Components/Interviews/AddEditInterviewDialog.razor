@@ -1,0 +1,160 @@
+﻿@using RolePath.Application.Interviews.Commands
+@using RolePath.Domain.Enums
+
+@inherits RolePath.Web.Components.Shared.FormDialogBase
+
+<MudDialog Style="width: 100%; max-width: 650px;">
+    <TitleContent>
+        <MudStack Spacing="1">
+            <MudText Typo="Typo.h6">
+                @(IsEditMode ? "Edit interview" : "Add interview")
+            </MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                @(IsEditMode
+                    ? "Update the interview details."
+                    : "Add an interview to this application.")
+            </MudText>
+        </MudStack>
+    </TitleContent>
+
+    <DialogContent>
+        @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+        {
+            <MudAlert Severity="Severity.Error"
+                      Variant="Variant.Outlined"
+                      Dense="true"
+                      Class="mb-4">
+                @ErrorMessage
+            </MudAlert>
+        }
+
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudForm @ref="Form"
+                     Model="@_model"
+                     Validation="FieldValidation">
+
+                <MudStack Spacing="3">
+
+                    <MudSelect T="InterviewType"
+                               Label="Interview type"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               @bind-Value="_model.InterviewType"
+                               @bind-Value:after="() => ClearServerError(nameof(IInterviewDetailsCommand.InterviewType))"
+                               For="@(() => _model.InterviewType)"
+                               Disabled="IsSaving">
+                        @foreach (var type in Enum.GetValues<InterviewType>())
+                        {
+                            <MudSelectItem T="InterviewType" Value="@type">
+                                @Humanise(type)
+                            </MudSelectItem>
+                        }
+                    </MudSelect>
+
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12" sm="4">
+                            <MudDatePicker Label="Scheduled date"
+                                           Variant="Variant.Outlined"
+                                           Margin="Margin.Dense"
+                                           DateFormat="d MMM yyyy"
+                                           @bind-Date="_model.Date"
+                                           @bind-Date:after="OnDateChangedAsync"
+                                           For="@(() => _model.Date)"
+                                           Disabled="IsSaving"/>
+                        </MudItem>
+
+                        <MudItem xs="12" sm="4">
+                            <MudTimePicker @ref="_timePicker"
+                                           Label="Time"
+                                           Variant="Variant.Outlined"
+                                           Margin="Margin.Dense"
+                                           TimeFormat="h:mm tt"
+                                           AmPm="true"
+                                           @bind-Time="_model.Time"
+                                           @bind-Time:after="() => ClearServerError(nameof(IInterviewDetailsCommand.ScheduledStartUtc))"
+                                           For="@(() => _model.Time)"
+                                           Disabled="IsSaving"/>
+                        </MudItem>
+
+                        <MudItem xs="12" sm="4">
+                            <MudNumericField T="int?"
+                                             Label="Duration (min)"
+                                             Variant="Variant.Outlined"
+                                             Margin="Margin.Dense"
+                                             Min="1"
+                                             Max="480"
+                                             @bind-Value="_model.DurationMinutes"
+                                             @bind-Value:after="() => ClearServerError(nameof(IInterviewDetailsCommand.DurationMinutes))"
+                                             For="@(() => _model.DurationMinutes)"
+                                             Disabled="IsSaving"/>
+                        </MudItem>
+                    </MudGrid>
+
+                    <MudTextField T="string"
+                                  Label="Interviewer"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  @bind-Value="_model.Interviewer"
+                                  @bind-Value:after="() => ClearServerError(nameof(IInterviewDetailsCommand.Interviewer))"
+                                  For="@(() => _model.Interviewer)"
+                                  Disabled="IsSaving"/>
+
+                    <MudTextField T="string"
+                                  Label="Location or meeting URL"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  @bind-Value="_model.LocationOrMeetingUrl"
+                                  @bind-Value:after="() => ClearServerError(nameof(IInterviewDetailsCommand.LocationOrMeetingUrl))"
+                                  For="@(() => _model.LocationOrMeetingUrl)"
+                                  Disabled="IsSaving"/>
+
+                    @if (IsEditMode)
+                    {
+                        <MudSelect T="InterviewStatus"
+                                   Label="Interview status"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   @bind-Value="_model.Status"
+                                   @bind-Value:after="() => ClearServerError(nameof(UpdateInterviewCommand.Status))"
+                                   For="@(() => _model.Status)"
+                                   Disabled="IsSaving">
+                            @foreach (var status in Enum.GetValues<InterviewStatus>())
+                            {
+                                <MudSelectItem T="InterviewStatus" Value="@status">
+                                    @Humanise(status)
+                                </MudSelectItem>
+                            }
+                        </MudSelect>
+                    }
+                    <MudTextField T="string"
+                                  Label="Notes (optional)"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Lines="4"
+                                  MaxLines="8"
+                                  @bind-Value="_model.Notes"
+                                  @bind-Value:after="() => ClearServerError(nameof(IInterviewDetailsCommand.Notes))"
+                                  For="@(() => _model.Notes)"
+                                  Disabled="IsSaving"/>
+
+                </MudStack>
+            </MudForm>
+        </MudPaper>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Variant="Variant.Text"
+                   Color="Color.Secondary"
+                   Disabled="IsSaving"
+                   OnClick="CancelAsync">
+            Cancel
+        </MudButton>
+
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Disabled="@(IsSaving || !HasUnsavedChanges)"
+                   OnClick="SaveAsync">
+            @(IsEditMode ? "Save changes" : "Add interview")
+        </MudButton>
+    </DialogActions>
+</MudDialog>

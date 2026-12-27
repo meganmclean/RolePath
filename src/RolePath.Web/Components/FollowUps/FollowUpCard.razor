@@ -1,0 +1,104 @@
+﻿@using RolePath.Web.Formatting
+<MudPaper Outlined="true"
+          Elevation="0"
+          Class="pa-3">
+
+    <MudStack Row="true"
+              AlignItems="AlignItems.Start"
+              Spacing="1">
+
+        <MudStack Spacing="1"
+                  Style="@($"flex: 1; min-width: 0; overflow-wrap: anywhere; {(IsCompleted ? "opacity: 0.65;" : "")}")">
+
+            <MudText Typo="Typo.subtitle2"
+                     Color="@(IsCompleted
+                         ? Color.Secondary
+                         : Color.Default)">
+                @FollowUp.Title
+            </MudText>
+
+            @if (IsCompleted)
+            {
+                <MudStack Row="true"
+                          AlignItems="AlignItems.Center"
+                          Spacing="1">
+
+                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle"
+                             Color="Color.Secondary"
+                             Size="Size.Small" />
+
+                    <MudText Typo="Typo.caption"
+                             Color="Color.Secondary">
+                        Completed @FormatDate(Clock.ToUserDate(FollowUp.CompletedAtUtc!.Value))
+                    </MudText>
+
+                </MudStack>
+            }
+            else
+            {
+                <MudStack Row="true"
+                          AlignItems="AlignItems.Center"
+                          Spacing="1">
+
+                    <MudIcon Icon="@Icons.Material.Outlined.CalendarToday"
+                             Color="Color.Secondary"
+                             Size="Size.Small" />
+
+                    <MudText Typo="Typo.caption"
+                             Color="Color.Secondary">
+                        Due @FormatDate(FollowUp.DueOn)
+                    </MudText>
+
+                </MudStack>
+
+                @if (!string.IsNullOrWhiteSpace(FollowUp.Description))
+                {
+                    <MudText Typo="Typo.body2"
+                             Class="mt-1"
+                             Style="white-space: pre-wrap;">
+                        @FollowUp.Description
+                    </MudText>
+                }
+            }
+
+        </MudStack>
+
+        <MudStack Row="true"
+                  AlignItems="AlignItems.Center"
+                  Spacing="0"
+                  Style="flex-shrink: 0;">
+
+            <MudIconButton Icon="@(IsCompleted
+                            ? Icons.Material.Filled.CheckBox
+                            : Icons.Material.Outlined.CheckBoxOutlineBlank)"
+                            Color="Color.Primary"
+                            Size="Size.Small"
+                            Disabled="Disabled"
+                            OnClick="ToggleCompletedAsync"
+                            aria-label="@(IsCompleted
+                                ? $"Mark {FollowUp.Title} as not complete"
+                                : $"Mark {FollowUp.Title} as complete")"/>
+
+            <MudMenu Icon="@Icons.Material.Filled.MoreVert"
+                     Size="Size.Small"
+                     Dense="true"
+                     Disabled="Disabled"
+                     AriaLabel=@($"Follow-up actions for {FollowUp.Title}")>
+
+                <MudMenuItem Icon="@Icons.Material.Filled.Edit"
+                             OnClick="Edit">
+                    Edit
+                </MudMenuItem>
+
+                <MudMenuItem Icon="@Icons.Material.Filled.Delete"
+                             OnClick="Delete">
+                    Delete
+                </MudMenuItem>
+
+            </MudMenu>
+
+        </MudStack>
+
+    </MudStack>
+
+</MudPaper>

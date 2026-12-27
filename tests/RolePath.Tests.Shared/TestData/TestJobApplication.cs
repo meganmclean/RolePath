@@ -37,7 +37,7 @@ public static class TestJobApplication
             IsArchived = isArchived,
             CreatedAtUtc = timestamp,
             UpdatedAtUtc = timestamp,
-            Version = Guid.NewGuid(),
+            Version = Guid.NewGuid()
         };
     }
 

@@ -36,6 +36,14 @@
 - **5.2 complete** (PR #48): follow-ups API and the outstanding list.
 - **Next step:** 5.3 details page sections.
 
+### 5.3 decisions (21 Dec 2026)
+
+- **D1 — Web clients are singular:** `IInterviewApiClient` / `IFollowUpApiClient`, matching `ICompanyApiClient` and `IJobApplicationApiClient`. The spec (§8) and roadmap say `IInterviewsApiClient` / `IFollowUpsApiClient`; the code's existing convention wins. Rejected: the spec's plural names (two conventions side by side).
+- **D2 — Interview and follow-up deletes confirm with `ShowMessageBoxAsync`;** the list makes the API call and shows a snackbar. Company and application delete dialogs exist because those deletes have failures worth showing in the dialog (company in use, concurrency); these have only "already gone", which a snackbar covers. The list owns the data, so it changes it (3.6 D1). Rejected: `DeleteInterviewDialog` / `DeleteFollowUpDialog` (four files for a yes/no).
+- **D3 — After a change:** reload the section after add, edit and delete (the API's order is the truth; no sorting rule repeated in the Web); replace the item in place after complete and reopen (the response is the updated follow-up and the order can't change). Rejected: always reload (a flicker and a request for no benefit); always in place (re-sorting in the Web).
+- **D4 — Follow-ups show as Pending, then Completed (dimmed),** each in the API's order (due date, then creation). One list would put old completed follow-ups above the ones still to do. A `Where` in the component, no re-sorting; completing or reopening moves the item between groups, which is feedback in itself.
+- **D5 — Tests:** the roadmap's bUnit test (follow-up completion feedback) plus unit tests for the two pure helpers: local → UTC conversion (`America/New_York`, per the time-zone test convention) and safe links (http, https, `javascript:`, relative). A wrong conversion saves silently, and a `javascript:` link is a security hole, so they're worth ten minutes.
+
 ### 5.2 decisions (19–21 Dec 2026)
 
 - **D1 — Two commands, one set of rules:** `CreateFollowUpCommand` and `UpdateFollowUpCommand` (both `Title`, `Description`, `DueOn`) implement `IFollowUpDetailsCommand`, validated by a generic `FollowUpDetailsCommandValidator<T>`, as for interviews (5.1 D3). They're separate contracts that can diverge, and `ValidationFilter<T>` needs one type per endpoint. Neither has `CompletedAtUtc` (completion has its own actions) or a parent ID (5.1 D5). Rejected: one shared command for both (less code, but unlike every other resource).

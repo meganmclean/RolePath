@@ -1,0 +1,92 @@
+﻿@using RolePath.Application.FollowUps.Commands
+@inherits RolePath.Web.Components.Shared.FormDialogBase
+
+<MudDialog Style="width: 100%; max-width: 650px;">
+
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            @(IsEditMode ? "Edit follow-up" : "Add follow-up")
+        </MudText>
+    </TitleContent>
+
+    <DialogContent>
+
+        <MudStack Spacing="3">
+
+            @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+            {
+                <MudAlert Severity="Severity.Error"
+                          Variant="Variant.Outlined">
+                    @ErrorMessage
+                </MudAlert>
+            }
+
+            <MudPaper Outlined="true"
+                      Class="pa-4">
+
+                <MudForm @ref="Form"
+                         Model="@_model"
+                         Validation="FieldValidation">
+
+                    <MudStack Spacing="3">
+
+                        <MudTextField @bind-Value="_model.Title"
+                                      @bind-Value:after="() => ClearServerError(nameof(CreateFollowUpCommand.Title))"
+                                      For="@(() => _model.Title)"
+                                      Label="Title"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Immediate="true"
+                                      Disabled="IsSaving"
+                                      FullWidth="true" />
+
+                        <MudTextField @bind-Value="_model.Description"
+                                      @bind-Value:after="() => ClearServerError(nameof(CreateFollowUpCommand.Description))"
+                                      For="@(() => _model.Description)"
+                                      Label="Description (optional)"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Lines="4"
+                                      Immediate="true"
+                                      Disabled="IsSaving"
+                                      FullWidth="true"
+                                      Counter="2000"/>
+
+                        <MudDatePicker @bind-Date="_model.DueOn"
+                                       @bind-Date:after="() => ClearServerError(nameof(CreateFollowUpCommand.DueOn))"
+                                       For="@(() => _model.DueOn)"
+                                       Label="Due date"
+                                       DateFormat="d MMM yyyy"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense"
+                                       Disabled="IsSaving"/>
+
+                    </MudStack>
+
+                </MudForm>
+
+            </MudPaper>
+
+        </MudStack>
+
+    </DialogContent>
+
+    <DialogActions>
+
+        <MudButton Variant="Variant.Text"
+                   Color="Color.Secondary"
+                   Disabled="IsSaving"
+                   OnClick="CancelAsync">
+            Cancel
+        </MudButton>
+
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Disabled="IsSaving || !HasUnsavedChanges"
+                   OnClick="SaveAsync">
+            @(IsEditMode ? "Save changes" : "Add follow-up")
+        </MudButton>
+
+    </DialogActions>
+
+</MudDialog>
