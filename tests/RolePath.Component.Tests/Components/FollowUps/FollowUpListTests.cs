@@ -26,13 +26,11 @@ public class FollowUpListTests
             id: Guid.NewGuid(),
             applicationId: applicationId,
             title: "Call recruiter",
-            description: null,
-            dueOn: new DateOnly(2026, 12, 30),
-            completedAtUtc: null);
+            dueOn: new DateOnly(2026, 12, 30));
 
-        var now = new DateTime(2026, 12, 27, 10, 0, 0, DateTimeKind.Utc);
+        var completedUtc = new DateTime(2026, 12, 27, 10, 0, 0, DateTimeKind.Utc);
 
-        var completed = pending with { CompletedAtUtc = now };
+        var completed = pending with { CompletedAtUtc = completedUtc };
 
         context.FollowUpApiClient.GetForApplicationAsync(applicationId, Arg.Any<CancellationToken>())
             .Returns([pending]);
@@ -53,6 +51,8 @@ public class FollowUpListTests
         followUpList.WaitForAssertion(() =>
             followUpList.FindAll("button[aria-label='Mark Call recruiter as not complete']")
                 .Should().HaveCount(1));
+
+        await context.FollowUpApiClient.Received(1).GetForApplicationAsync(applicationId, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -66,9 +66,7 @@ public class FollowUpListTests
             id: Guid.NewGuid(),
             applicationId: applicationId,
             title: "Call recruiter",
-            description: null,
-            dueOn: new DateOnly(2026, 12, 30),
-            completedAtUtc: null);
+            dueOn: new DateOnly(2026, 12, 30));
 
         context.FollowUpApiClient.GetForApplicationAsync(applicationId, Arg.Any<CancellationToken>())
             .Returns([pending]);
@@ -85,5 +83,9 @@ public class FollowUpListTests
 
         context.Services.GetRequiredService<ISnackbar>().ShownSnackbars.Should().ContainSingle(s =>
             s.Message == ApiErrorMessages.ConnectionFailed && s.Severity == Severity.Error);
+
+        followUpList.WaitForAssertion(() =>
+            followUpList.FindAll("button[aria-label='Mark Call recruiter as complete']")
+                .Should().HaveCount(1));
     }
 }
