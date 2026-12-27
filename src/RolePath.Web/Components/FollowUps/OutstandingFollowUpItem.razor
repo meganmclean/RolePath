@@ -1,0 +1,57 @@
+﻿@using System.Globalization
+@using RolePath.Web.Routing
+
+<MudPaper Outlined="true"
+          Elevation="0"
+          Class="pa-3">
+
+    <MudStack Row="true"
+              AlignItems="AlignItems.Start"
+              Spacing="2">
+
+        <MudStack Spacing="1"
+                  Style="flex: 1; min-width: 0; overflow-wrap: anywhere;">
+
+            <MudLink Href="@AppRoutes.Application(FollowUp.JobApplicationId)" Typo="Typo.subtitle2">
+                @FollowUp.Title
+            </MudLink>
+
+            <MudStack Row="true"
+                      AlignItems="AlignItems.Center"
+                      Spacing="1">
+
+                <MudIcon Icon="@Icons.Material.Outlined.CalendarToday"
+                         Color="Color.Secondary"
+                         Size="Size.Small" />
+
+                <MudText Typo="Typo.caption"
+                         Color="Color.Secondary">
+                    <text>Due @FollowUp.DueOn.ToString(
+                        "d MMM yyyy",
+                        CultureInfo.InvariantCulture)</text>
+                </MudText>
+
+            </MudStack>
+
+            <MudText Typo="Typo.body2">
+                @FollowUp.JobTitle
+            </MudText>
+
+            <MudText Typo="Typo.caption"
+                     Color="Color.Secondary">
+                @FollowUp.CompanyName
+            </MudText>
+
+        </MudStack>
+
+        <MudIconButton Icon="@Icons.Material.Outlined.CheckCircle"
+                       Color="Color.Primary"
+                       Size="Size.Small"
+                       Disabled="Disabled"
+                       OnClick="CompleteAsync"
+                       Style="flex-shrink: 0;"
+                       aria-label="@($"Mark {FollowUp.Title} as complete")"/>
+
+    </MudStack>
+
+</MudPaper>
