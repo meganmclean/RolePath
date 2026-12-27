@@ -56,7 +56,7 @@ public class FollowUpApiClient : ApiClientBase, IFollowUpApiClient
             ct: ct);
     }
 
-    public async Task<OutstandingFollowUpsResponse> GetOutstandingFollowUpsAsync(CancellationToken ct = default)
+    public async Task<OutstandingFollowUpsResponse> GetOutstandingAsync(CancellationToken ct = default)
     {
         return await SendForJsonAsync<OutstandingFollowUpsResponse>(HttpMethod.Get, OutstandingRoute, ct: ct);
     }

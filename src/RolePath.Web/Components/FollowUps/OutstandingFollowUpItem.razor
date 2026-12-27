@@ -6,15 +6,15 @@
           Class="pa-3">
 
     <MudStack Row="true"
-              AlignItems="AlignItems.Start"
+              AlignItems="AlignItems.Center"
               Spacing="2">
 
         <MudStack Spacing="1"
                   Style="flex: 1; min-width: 0; overflow-wrap: anywhere;">
 
-            <MudLink Href="@AppRoutes.Application(FollowUp.JobApplicationId)" Typo="Typo.subtitle2">
+            <MudText Typo="Typo.subtitle2">
                 @FollowUp.Title
-            </MudLink>
+            </MudText>
 
             <MudStack Row="true"
                       AlignItems="AlignItems.Center"
@@ -22,24 +22,48 @@
 
                 <MudIcon Icon="@Icons.Material.Outlined.CalendarToday"
                          Color="Color.Secondary"
-                         Size="Size.Small" />
+                         Size="Size.Small"
+                         Style="font-size: 1rem;" />
 
                 <MudText Typo="Typo.caption"
                          Color="Color.Secondary">
-                    <text>Due @FollowUp.DueOn.ToString(
+
+                    Due @FollowUp.DueOn.ToString(
                         "d MMM yyyy",
-                        CultureInfo.InvariantCulture)</text>
+                        CultureInfo.InvariantCulture)
+
+                    @if (DaysOverdue > 0)
+                    {
+                        <text> · </text>
+
+                        <MudText Typo="Typo.caption"
+                                 Color="Color.Error"
+                                 Inline="true">
+                            @DaysOverdue
+                            @(DaysOverdue == 1 ? "day" : "days")
+                            overdue
+                        </MudText>
+                    }
+
                 </MudText>
 
             </MudStack>
 
             <MudText Typo="Typo.body2">
-                @FollowUp.JobTitle
-            </MudText>
 
-            <MudText Typo="Typo.caption"
-                     Color="Color.Secondary">
-                @FollowUp.CompanyName
+                <MudLink Href="@AppRoutes.Application(FollowUp.JobApplicationId)"
+                         Typo="Typo.body2">
+                    @FollowUp.JobTitle
+                </MudLink>
+
+                <text> · </text>
+
+                <MudText Typo="Typo.body2"
+                         Color="Color.Secondary"
+                         Inline="true">
+                    @FollowUp.CompanyName
+                </MudText>
+
             </MudText>
 
         </MudStack>
@@ -50,7 +74,7 @@
                        Disabled="Disabled"
                        OnClick="CompleteAsync"
                        Style="flex-shrink: 0;"
-                       aria-label="@($"Mark {FollowUp.Title} as complete")"/>
+                       aria-label="Mark follow-up as complete" />
 
     </MudStack>
 
