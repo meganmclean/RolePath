@@ -215,19 +215,22 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Decided (19 Dec 2026, working notes 5.2 D1–D5):** two commands on a shared validator base, as for interviews; the parent ownership check becomes one extension method shared with `InterviewService`; complete and reopen are idempotent no-ops (timestamps change only when the state does); outstanding is one query grouped in memory by `FollowUpDueRules.Classify`; today is read once per request. **Test change:** the 23:30 UTC → Perth boundary is already covered by `UserClockTests` (where today is computed; the pure rule only sees dates); the service gets an integration test that it uses the user's today, not the UTC date (`GetOutstanding_UsesUsersTodayNotUtcDate`).
 - **Carried forward from 5.1 ✅ Done (PR #48):** API tests that interview writes reach the database: `Update_WithValidCommand_PersistsChanges` (PUT, then read the row back with `factory.QueryAsync`, as `Update_WithInvalidCommand_ReturnsBadRequestAndLeavesRowUnchanged` does) and `Delete_WhenOwned_RemovesInterview`. No current test fails if the update's load becomes `AsNoTracking()` (the response still shows the new values) or the `Remove` is dropped (still 204). Write the same pair for follow-ups. Ordering and "parent untouched" (5.1 D4, D6) stay untested: low risk.
 
-**5.3 Details page sections — 3.5 h**
+**5.3 Details page sections — 3.5 h ✅ Complete** (PR #50, 27 Dec 2026): `IInterviewApiClient` / `IFollowUpApiClient`; `ToUtc` and `ExternalLinks.IsHttpUrl` helpers with unit tests; `AddEditInterviewDialog` (separate date and time pickers, each reporting its own error, including the daylight-saving gap; status in edit mode only); `InterviewList` + `InterviewCard` (local times, safe meeting links, delete with confirmation); `AddEditFollowUpDialog` (`DateOnly` due date, no conversion); `FollowUpList` + `FollowUpCard` (Pending then Completed, complete/reopen replaced in place, stateless completion toggle); both sections on the details page; bUnit tests for completion feedback (success and failure).
 
 - **Goal:** `IInterviewsApiClient`, `IFollowUpsApiClient`; interview and follow-up sections on the details page with add/edit dialogs, delete confirmation, complete/reopen.
 - **Files:** C both clients, C `Components/Interviews/InterviewList` + `AddEditInterviewDialog`, C `Components/FollowUps/FollowUpList` + `AddEditFollowUpDialog`, T `JobApplicationDetails`, T Web DI.
 - **Watch out:** Each section loads its own data from the application id (pattern from 3.6 D3); the page only lays them out. Convert local date+time ↔ UTC with the user's zone in Web (one helper). Reuse `FormDialogBase` and the server error mapping. Location rendered as a link only if absolute http/https.
 - **Tests (bUnit, 1):** follow-up completion feedback.
 - **Decided (21 Dec 2026, working notes 5.3 D1–D5):** clients named `IInterviewApiClient` / `IFollowUpApiClient` (singular, like the existing clients; the spec's plural names aren't used); deletes confirm with a message box and the list calls the API; reload after add/edit/delete, replace in place after complete/reopen; follow-ups grouped Pending then Completed; plus unit tests for the local → UTC helper and safe links.
+- **Decided during the step (22–27 Dec 2026, working notes 5.3 D6–D10):** per-picker validation for the combined start time; a stateless `MudIconButton` as the completion toggle; presentational cards with one callback per intent; not-found on a list action reloads the section; `ComponentTestContext` gives the details page's child sections empty defaults. **Test change:** a second bUnit test covers the failure path (error snackbar, follow-up still pending).
+- **Known limitations (accepted):** editing an interview or follow-up that another session deleted shows "no longer exists", but the section isn't reloaded until its next load. Interviews and follow-ups are last-write-wins (§8.5).
+- **Carried forward to 7.1:** see the 7.1 list (the repeated `CancelAsync`, `JobTitle` trimming).
 
 **5.4 Follow-ups page — 2.5 h**
 
 - **Goal:** `/follow-ups` with Overdue, Due today and Upcoming sections, inline complete and a link to each application; nav entry.
 - **Files:** C `Pages/FollowUps/FollowUps.razor(.cs)`, T nav and routes, T follow-ups client.
-- **Watch out:** After completing, refetch (or remove locally) so the item doesn't stay in Overdue. If the buffer runs out, ship Overdue and Due today only (S11).
+- **Watch out:** After completing, refetch (or remove locally) so the item doesn't stay in Overdue. If the buffer runs out, ship Overdue and Due today only (S11). Use a stateless control for the complete action, as in 5.3 (D7: a `MudCheckBox` stays ticked after a failed call); `FollowUpDueRules` already defines the groups, so the page doesn't classify anything itself.
 
 ### Milestone 6 — Dashboard (about 3 h)
 
@@ -239,7 +242,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 
 ### Milestone 7 — Finalisation (about 6 h)
 
-**7.1 Clean-up — 1 h:** "Applied on" field in the edit dialog if not done in 3.6; finish sentence case (and update tests that assert on text), hide passkey UI, remove the `JobApplicationSortBy.Status` value if still unused, update any `docs/` copies in the repo.
+**7.1 Clean-up — 1 h:** "Applied on" field in the edit dialog if not done in 3.6; finish sentence case (and update tests that assert on text), hide passkey UI, remove the `JobApplicationSortBy.Status` value if still unused, update any `docs/` copies in the repo. From 5.2–5.3: move the discard-changes `CancelAsync` (copied in four dialogs) into `FormDialogBase`; trim `JobTitle` in `JobApplicationService` (follow-up titles already are); consider a shared base for `InterviewList`/`FollowUpList` only if a third section appears; optionally rename `TestFollowUp`'s `completedOn` to `completedAtUtc`.
 
 **7.2 Developer experience — 2 h:** Development seed data (demo account with companies, applications across statuses, interviews and follow-ups; Development only); key provisioning steps with user secrets (or a small script); relative DB path and `dotnet ef database update` instructions; GitHub Actions workflow running build and all tests.
 
