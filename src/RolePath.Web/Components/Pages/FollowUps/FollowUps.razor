@@ -1,6 +1,5 @@
 ﻿@using RolePath.Web.Components.FollowUps
 @using RolePath.Web.Enums
-@using RolePath.Web.Formatting
 @using RolePath.Web.Routing
 
 @attribute [Route(AppRoutes.FollowUps)]
@@ -47,7 +46,6 @@
 
             </MudStack>
 
-            @* Overdue *@
             <MudStack Spacing="3">
 
                 <MudText Typo="Typo.h6"
@@ -69,13 +67,13 @@
                         <OutstandingFollowUpItem
                             @key="followUp.Id"
                             FollowUp="@followUp"
+                            Disabled="@(_busyId == followUp.Id)"
                             OnComplete="CompleteAsync" />
                     }
                 }
 
             </MudStack>
 
-            @* Due today *@
             <MudStack Spacing="3">
 
                 <MudText Typo="Typo.h6">
@@ -96,13 +94,13 @@
                         <OutstandingFollowUpItem
                             @key="followUp.Id"
                             FollowUp="@followUp"
+                            Disabled="@(_busyId == followUp.Id)"
                             OnComplete="CompleteAsync" />
                     }
                 }
 
             </MudStack>
 
-            @* Upcoming *@
             <MudStack Spacing="3">
 
                 <MudText Typo="Typo.h6">
@@ -123,6 +121,7 @@
                         <OutstandingFollowUpItem
                             @key="followUp.Id"
                             FollowUp="@followUp"
+                            Disabled="@(_busyId == followUp.Id)"
                             OnComplete="@CompleteAsync" />
                     }
                 }

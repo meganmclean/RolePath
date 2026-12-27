@@ -75,7 +75,7 @@ public partial class FollowUps : ComponentBase
                 return;
             }
 
-            Snackbar.Add(result.ErrorMessage ?? CompleteError);
+            Snackbar.Add(result.ErrorMessage ?? CompleteError, Severity.Error);
 
             if (result.ErrorCode is ApiErrorCodes.FollowUpNotFound or ApiErrorCodes.JobApplicationNotFound)
                 await LoadAsync();
