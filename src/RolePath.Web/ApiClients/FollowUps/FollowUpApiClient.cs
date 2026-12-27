@@ -6,6 +6,7 @@ namespace RolePath.Web.ApiClients.FollowUps;
 public class FollowUpApiClient : ApiClientBase, IFollowUpApiClient
 {
     private const string ApplicationsRoute = "api/v1/applications";
+    private const string OutstandingRoute = "api/v1/follow-ups/outstanding";
 
     private static string CollectionRoute(Guid applicationId) => $"{ApplicationsRoute}/{applicationId}/follow-ups";
     private static string ItemRoute(Guid applicationId, Guid id) => $"{CollectionRoute(applicationId)}/{id}";
@@ -53,5 +54,10 @@ public class FollowUpApiClient : ApiClientBase, IFollowUpApiClient
     {
         return await SendForJsonAsync<FollowUpResponse>(HttpMethod.Post, ActionRoute(applicationId, id, "reopen"),
             ct: ct);
+    }
+
+    public async Task<OutstandingFollowUpsResponse> GetOutstandingFollowUpsAsync(CancellationToken ct = default)
+    {
+        return await SendForJsonAsync<OutstandingFollowUpsResponse>(HttpMethod.Get, OutstandingRoute, ct: ct);
     }
 }
