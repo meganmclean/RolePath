@@ -138,7 +138,7 @@ public partial class FollowUpList : ComponentBase
         ChangeCompletionAsync(
             followUpId,
             () => ApiClient.CompleteAsync(ApplicationId, followUpId),
-            successMessage: "follow-up complete",
+            successMessage: "Follow-up completed",
             errorMessage: CompleteError);
 
     private Task ReopenAsync(Guid followUpId) =>

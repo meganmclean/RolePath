@@ -71,7 +71,7 @@ public class FollowUpsTests
         page.WaitForAssertion(() =>
         {
             snackbars.ShownSnackbars.Should().ContainSingle(s =>
-                s.Message == "Follow-up complete" && s.Severity == Severity.Success);
+                s.Message == "Follow-up completed" && s.Severity == Severity.Success);
 
             page.FindAll("h6")
                 .Select(h => h.TextContent.Trim())

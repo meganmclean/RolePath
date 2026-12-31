@@ -4,13 +4,13 @@
 
 @attribute [Route(AppRoutes.FollowUps)]
 
-<MudContainer MaxWidth="MaxWidth.Large"
+<MudContainer MaxWidth="MaxWidth.Medium"
               Class="py-6">
 
     @if (_state == PageState.Loading)
     {
         <MudProgressCircular Color="Color.Secondary"
-                             Indeterminate="true" />
+                             Indeterminate="true"/>
     }
     else if (_state == PageState.Error)
     {
@@ -45,88 +45,129 @@
                 </MudText>
 
             </MudStack>
+            @if (_followUps is not null &&
+                 _followUps.Overdue.Count == 0 &&
+                 _followUps.DueToday.Count == 0 &&
+                 _followUps.Upcoming.Count == 0)
+            {
+                <MudPaper Outlined="true"
+                          Class="pa-8">
 
-            <MudStack Spacing="3">
+                    <MudStack AlignItems="AlignItems.Center"
+                              Spacing="3">
 
-                <MudText Typo="Typo.h6"
-                         Color="Color.Error">
-                    Overdue (@_followUps?.Overdue.Count)
-                </MudText>
+                        <MudIcon Icon="@Icons.Material.Outlined.TaskAlt"
+                                 Size="Size.Large"
+                                 Color="Color.Secondary"
+                                 Style="font-size: 3rem;"/>
 
-                @if (_followUps?.Overdue.Count == 0)
-                {
-                    <MudText Typo="Typo.body2"
-                             Color="Color.Secondary">
-                        No overdue follow-ups.
+                        <MudText Typo="Typo.h5">
+                            You're all caught up
+                        </MudText>
+
+                        <MudText Typo="Typo.body1"
+                                 Color="Color.Secondary"
+                                 Align="Align.Center">
+                            You have no outstanding follow-ups across your
+                            active applications.
+                        </MudText>
+
+                        <MudButton Href="@AppRoutes.Dashboard"
+                                   Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Outlined.Dashboard"
+                                   Class="mt-2">
+                            Back to dashboard
+                        </MudButton>
+
+                    </MudStack>
+
+                </MudPaper>
+            }
+            else
+            {
+                <MudStack Spacing="3">
+
+                    <MudText Typo="Typo.h6"
+                             Color="Color.Error">
+                        Overdue (@_followUps?.Overdue.Count)
                     </MudText>
-                }
-                else
-                {
-                    @foreach (var followUp in _followUps!.Overdue)
+
+                    @if (_followUps?.Overdue.Count == 0)
                     {
-                        <OutstandingFollowUpItem
-                            @key="followUp.Id"
-                            FollowUp="@followUp"
-                            Disabled="@(_busyId == followUp.Id)"
-                            OnComplete="CompleteAsync" />
+                        <MudText Typo="Typo.body2"
+                                 Color="Color.Secondary">
+                            No overdue follow-ups.
+                        </MudText>
                     }
-                }
+                    else
+                    {
+                        @foreach (var followUp in _followUps!.Overdue)
+                        {
+                            <OutstandingFollowUpItem
+                                @key="followUp.Id"
+                                FollowUp="@followUp"
+                                Disabled="@(_busyId == followUp.Id)"
+                                OnComplete="CompleteAsync"/>
+                        }
+                    }
 
-            </MudStack>
+                </MudStack>
 
-            <MudStack Spacing="3">
+                <MudStack Spacing="3">
 
-                <MudText Typo="Typo.h6">
-                    Due today (@_followUps?.DueToday.Count)
-                </MudText>
-
-                @if (_followUps?.DueToday.Count == 0)
-                {
-                    <MudText Typo="Typo.body2"
-                             Color="Color.Secondary">
-                        Nothing due today.
+                    <MudText Typo="Typo.h6">
+                        Due today (@_followUps?.DueToday.Count)
                     </MudText>
-                }
-                else
-                {
-                    @foreach (var followUp in _followUps!.DueToday)
+
+                    @if (_followUps?.DueToday.Count == 0)
                     {
-                        <OutstandingFollowUpItem
-                            @key="followUp.Id"
-                            FollowUp="@followUp"
-                            Disabled="@(_busyId == followUp.Id)"
-                            OnComplete="CompleteAsync" />
+                        <MudText Typo="Typo.body2"
+                                 Color="Color.Secondary">
+                            Nothing due today.
+                        </MudText>
                     }
-                }
+                    else
+                    {
+                        @foreach (var followUp in _followUps!.DueToday)
+                        {
+                            <OutstandingFollowUpItem
+                                @key="followUp.Id"
+                                FollowUp="@followUp"
+                                Disabled="@(_busyId == followUp.Id)"
+                                OnComplete="CompleteAsync"/>
+                        }
+                    }
 
-            </MudStack>
+                </MudStack>
 
-            <MudStack Spacing="3">
+                <MudStack Spacing="3">
 
-                <MudText Typo="Typo.h6">
-                    Upcoming (@_followUps?.Upcoming.Count)
-                </MudText>
-
-                @if (_followUps?.Upcoming.Count == 0)
-                {
-                    <MudText Typo="Typo.body2"
-                             Color="Color.Secondary">
-                        No upcoming follow-ups.
+                    <MudText Typo="Typo.h6">
+                        Upcoming (@_followUps?.Upcoming.Count)
                     </MudText>
-                }
-                else
-                {
-                    @foreach (var followUp in _followUps!.Upcoming)
-                    {
-                        <OutstandingFollowUpItem
-                            @key="followUp.Id"
-                            FollowUp="@followUp"
-                            Disabled="@(_busyId == followUp.Id)"
-                            OnComplete="@CompleteAsync" />
-                    }
-                }
 
-            </MudStack>
+                    @if (_followUps?.Upcoming.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2"
+                                 Color="Color.Secondary">
+                            No upcoming follow-ups.
+                        </MudText>
+                    }
+                    else
+                    {
+                        @foreach (var followUp in _followUps!.Upcoming)
+                        {
+                            <OutstandingFollowUpItem
+                                @key="followUp.Id"
+                                FollowUp="@followUp"
+                                Disabled="@(_busyId == followUp.Id)"
+                                OnComplete="CompleteAsync"/>
+                        }
+                    }
+
+                </MudStack>
+            }
 
         </MudStack>
     }

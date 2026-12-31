@@ -19,10 +19,6 @@ public partial class FollowUps : ComponentBase
     private OutstandingFollowUpsResponse? _followUps;
     private Guid? _busyId;
 
-
-    [Inject]
-    private IUserClock Clock { get; set; } = default!;
-
     [Inject]
     private IApiCallRunner ApiCallRunner { get; set; } = default!;
 
@@ -71,7 +67,7 @@ public partial class FollowUps : ComponentBase
                     Upcoming = Without(_followUps.Upcoming, followUp.Id)
                 };
 
-                Snackbar.Add("Follow-up complete", Severity.Success);
+                Snackbar.Add("Follow-up completed", Severity.Success);
                 return;
             }
 
