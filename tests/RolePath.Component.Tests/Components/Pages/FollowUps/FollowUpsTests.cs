@@ -102,7 +102,7 @@ public class FollowUpsTests
 
         context.FollowUpApiClient.GetOutstandingAsync(Arg.Any<CancellationToken>())
             .Returns(new OutstandingFollowUpsResponse(
-                Overdue: [toKeep, toComplete],
+                Overdue: [toComplete, toKeep],
                 DueToday: [],
                 Upcoming: []));
 
