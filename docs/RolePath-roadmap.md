@@ -231,6 +231,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Goal:** `/follow-ups` with Overdue, Due today and Upcoming sections, inline complete and a link to each application; nav entry.
 - **Files:** C `Pages/FollowUps/FollowUps.razor(.cs)`, T nav and routes, T follow-ups client.
 - **Watch out:** After completing, refetch (or remove locally) so the item doesn't stay in Overdue. If the buffer runs out, ship Overdue and Due today only (S11). Use a stateless control for the complete action, as in 5.3 (D7: a `MudCheckBox` stays ticked after a failed call); `FollowUpDueRules` already defines the groups, so the page doesn't classify anything itself.
+- **Decided (27 Dec 2026, working notes 5.4 D1–D5):** show the API's three groups as they are; completing removes the item locally (refetch only on not-found); a simple item with a stateless "Mark complete" button and a link to the application, not `FollowUpCard`; snackbar on success and failure; all three sections always shown with counts and empty lines. **Tests:** none required (rules and query tested in 5.2, completion feedback in 5.3); if time allows, one bUnit test that completing an overdue item removes it and shows the snackbar.
 
 ### Milestone 6 — Dashboard (about 3 h)
 

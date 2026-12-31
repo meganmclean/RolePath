@@ -1,0 +1,81 @@
+﻿@using System.Globalization
+@using RolePath.Web.Routing
+
+<MudPaper Outlined="true"
+          Elevation="0"
+          Class="pa-3">
+
+    <MudStack Row="true"
+              AlignItems="AlignItems.Center"
+              Spacing="2">
+
+        <MudStack Spacing="1"
+                  Style="flex: 1; min-width: 0; overflow-wrap: anywhere;">
+
+            <MudText Typo="Typo.subtitle2">
+                @FollowUp.Title
+            </MudText>
+
+            <MudStack Row="true"
+                      AlignItems="AlignItems.Center"
+                      Spacing="1">
+
+                <MudIcon Icon="@Icons.Material.Outlined.CalendarToday"
+                         Color="Color.Secondary"
+                         Size="Size.Small"
+                         Style="font-size: 1rem;" />
+
+                <MudText Typo="Typo.caption"
+                         Color="Color.Secondary">
+
+                    Due @FollowUp.DueOn.ToString(
+                        "d MMM yyyy",
+                        CultureInfo.InvariantCulture)
+
+                    @if (DaysOverdue > 0)
+                    {
+                        <text> · </text>
+
+                        <MudText Typo="Typo.caption"
+                                 Color="Color.Error"
+                                 Inline="true">
+                            @DaysOverdue
+                            @(DaysOverdue == 1 ? "day" : "days")
+                            overdue
+                        </MudText>
+                    }
+
+                </MudText>
+
+            </MudStack>
+
+            <MudText Typo="Typo.body2">
+
+                <MudLink Href="@AppRoutes.Application(FollowUp.JobApplicationId)"
+                         Typo="Typo.body2">
+                    @FollowUp.JobTitle
+                </MudLink>
+
+                <text> · </text>
+
+                <MudText Typo="Typo.body2"
+                         Color="Color.Secondary"
+                         Inline="true">
+                    @FollowUp.CompanyName
+                </MudText>
+
+            </MudText>
+
+        </MudStack>
+
+        <MudIconButton Icon="@Icons.Material.Outlined.CheckCircle"
+                       Color="Color.Primary"
+                       Size="Size.Small"
+                       Disabled="Disabled"
+                       OnClick="CompleteAsync"
+                       Style="flex-shrink: 0;"
+                       aria-label=@($"Mark {FollowUp.Title} as complete") />
+
+    </MudStack>
+
+</MudPaper>

@@ -19,4 +19,6 @@ public interface IFollowUpApiClient
     Task<FollowUpResponse> CompleteAsync(Guid applicationId, Guid id, CancellationToken ct = default);
 
     Task<FollowUpResponse> ReopenAsync(Guid applicationId, Guid id, CancellationToken ct = default);
+
+    Task<OutstandingFollowUpsResponse> GetOutstandingAsync(CancellationToken ct = default);
 }
