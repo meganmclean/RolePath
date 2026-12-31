@@ -195,7 +195,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **bUnit (via the menu path):** a move succeeds and the card changes column; a failed move rolls back with an error; cancelling the terminal confirmation rolls back; after a move (success or failure) the card's menu is enabled again (a card stayed disabled after 4.2, working notes 4.2 D1).
 - **Decided (18 Dec 2026, working notes 4.3 D1–D3):** columns carry `data-status`; tests locate a card's column with `[data-status='…']`, not MudBlazor's markup. Moves are driven through the menu; drag-and-drop is checked manually (bUnit doesn't run MudBlazor's drag JS). The status command is asserted as a whole record.
 
-### Milestone 5 — Interviews and follow-ups (about 11.5 h)
+### Milestone 5 — Interviews and follow-ups (about 11.5 h) ✅ Complete (31 Dec 2026)
 
 **5.1 Interviews API — 2.5 h ✅ Complete** (PR #46, 19 Dec 2026): create/update commands and validators (UTC start, duration 1–480, lengths); `InterviewResponse`; `InterviewService` (ownership check first, then the interview under its parent; ordered by start then creation time); `InterviewMapper`; five endpoints under `/applications/{applicationId}/interviews`; `interview_not_found`; validator unit tests; API tests (401s, 201 + `Location`, cross-user and wrong-parent 404s, list 404 for a foreign application).
 
@@ -226,12 +226,14 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Known limitations (accepted):** editing an interview or follow-up that another session deleted shows "no longer exists", but the section isn't reloaded until its next load. Interviews and follow-ups are last-write-wins (§8.5).
 - **Carried forward to 7.1:** see the 7.1 list (the repeated `CancelAsync`, `JobTitle` trimming).
 
-**5.4 Follow-ups page — 2.5 h**
+**5.4 Follow-ups page — 2.5 h ✅ Complete** (PR #52, 31 Dec 2026): `/follow-ups` route and sidebar link; `IFollowUpApiClient.GetOutstandingAsync`; `OutstandingFollowUpItem` (title, due date, "N days overdue", job title linking to the application, company, stateless "Mark complete" button labelled with the title); `FollowUps` page (the API's three groups with counts and empty lines via one `RenderSection` template, "You're all caught up", heading kept above loading and error); complete removes the item locally with record `with`, refetches only on not-found; two bUnit tests (success removes the item without a refetch; unreachable API keeps both items).
 
 - **Goal:** `/follow-ups` with Overdue, Due today and Upcoming sections, inline complete and a link to each application; nav entry.
 - **Files:** C `Pages/FollowUps/FollowUps.razor(.cs)`, T nav and routes, T follow-ups client.
 - **Watch out:** After completing, refetch (or remove locally) so the item doesn't stay in Overdue. If the buffer runs out, ship Overdue and Due today only (S11). Use a stateless control for the complete action, as in 5.3 (D7: a `MudCheckBox` stays ticked after a failed call); `FollowUpDueRules` already defines the groups, so the page doesn't classify anything itself.
 - **Decided (27 Dec 2026, working notes 5.4 D1–D5):** show the API's three groups as they are; completing removes the item locally (refetch only on not-found); a simple item with a stateless "Mark complete" button and a link to the application, not `FollowUpCard`; snackbar on success and failure; all three sections always shown with counts and empty lines. **Tests:** none required (rules and query tested in 5.2, completion feedback in 5.3); if time allows, one bUnit test that completing an overdue item removes it and shows the snackbar.
+- **Decided during the step (28–31 Dec 2026, working notes 5.4 D6–D7):** the three sections share one `RenderSection` template, and the page heading sits outside the loading/error switch; new code adopts established wording ("Follow-up completed", as in 5.3), and merged components aren't changed to match it. **Test change:** both optional tests written (success and API unreachable), each with two items so the test proves which one was removed; `OutstandingFollowUpResponses` builder. Sidebar "Job Applications" → "Job applications" (sentence case) rode along.
+- **Known limitation (accepted):** the groups reflect the user's today at load time; a page left open past midnight is a day stale until reloaded.
 
 ### Milestone 6 — Dashboard (about 3 h)
 

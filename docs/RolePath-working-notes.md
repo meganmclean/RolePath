@@ -1,6 +1,6 @@
 ﻿# RolePath — Working Notes and Handover
 
-**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 18 Dec 2026 (4.2 complete, PR #41; packages, PR #42; build warnings cleared; 4.3 complete, PR #45, Milestone 4 complete; 19 Dec 2026: 5.1 complete, PR #46; 21 Dec 2026: 5.2 complete, PR #48; 27 Dec 2026: 5.3 complete, PR #50).
+**Written:** 8 Dec 2026, at the end of Milestone 2 (`main` @ `5339c01`, PR #25). **Updated:** 18 Dec 2026 (4.2 complete, PR #41; packages, PR #42; build warnings cleared; 4.3 complete, PR #45, Milestone 4 complete; 19 Dec 2026: 5.1 complete, PR #46; 21 Dec 2026: 5.2 complete, PR #48; 27 Dec 2026: 5.3 complete, PR #50; 31 Dec 2026: 5.4 complete, PR #52, Milestone 5 complete).
 **Purpose:** decisions and working agreements from chat that aren't recorded elsewhere. Read with the roadmap and the two review docs.
 
 ---
@@ -35,15 +35,18 @@
 - **Validator-only builders moved into UnitTests** (PR #47).
 - **5.2 complete** (PR #48): follow-ups API and the outstanding list.
 - **5.3 complete** (PR #50): interview and follow-up sections on the details page.
-- **Next step:** 5.4 Follow-ups page.
+- **5.4 complete** (PR #52): `/follow-ups` with Overdue, Due today and Upcoming, and inline complete. **Milestone 5 complete.**
+- **Next step:** 6.1 Dashboard (summary, endpoint and page).
 
-### 5.4 decisions (27 Dec 2026)
+### 5.4 decisions (27–31 Dec 2026)
 
 - **D1 — The page shows the API's groups as they are.** `GET /follow-ups/outstanding` already classifies by the user's today (5.2 D4, D5), orders each group and excludes archived applications; the page doesn't filter, sort or compare dates (an optional "3 days overdue" is display only). Rejected: classifying in the Web (a second copy of `FollowUpDueRules` that could disagree with the dashboard).
 - **D2 — Completing removes the item locally;** refetch only on `follow_up_not_found` or `job_application_not_found` (5.3 D9). A completed follow-up is no longer outstanding, and completing one doesn't change any other item's group. Rejected: refetching after every completion (a request and a flicker for nothing, as in 5.3 D3).
 - **D3 — A separate, simple item with a one-way "Mark complete" button, not `FollowUpCard`.** The data differs (`OutstandingFollowUpResponse` has job title and company, no description or completion date) and so do the actions (no edit, delete or reopen: those are on the details page, which each item links to). The button is stateless (5.3 D7), with an `aria-label` naming the title. Rejected: reusing `FollowUpCard` with optional parameters (one component with flags for two things that change for different reasons); a toggle (there's nothing to reopen here).
 - **D4 — Snackbar on success and failure.** The item disappears, which without confirmation can look like an error; "Follow-up completed" also matches the details page. Rejected: failure only, as on the board (4.2 D4), where the card visibly lands in its new column.
-- **D5 — All three sections are always shown,** with a count in each heading ("Overdue (2)") and a short line when empty ("Nothing overdue"); "You're all caught up" when all three are empty. The layout stays stable as items are completed. Rejected: hiding empty sections.
+- **D5 — All three sections are always shown,** with a count in each heading ("Overdue (2)") and a short line when empty ("No overdue follow-ups.", "Nothing due today.", "No upcoming follow-ups."); "You're all caught up", with a link to the dashboard, when all three are empty. The layout stays stable as items are completed. Rejected: hiding empty sections.
+- **D6 — One section template, and a stable page frame (30 Dec 2026).** The three sections differ only in title, items, empty text and heading colour, so they're one `RenderSection(...)` `RenderFragment` in the razor's `@code` (as `RenderCard` in 5.3); the copies had already drifted (`OnComplete="CompleteAsync"` vs `"@CompleteAsync"`). The loaded branch is `else if (_followUps is { } followUps)`, so the markup has no `?` or `!` (W2). The page heading and description sit above the loading/error switch, so the page doesn't jump when the data arrives.
+- **D7 — New code adopts established wording (30 Dec 2026).** The page first said "Follow-up complete", and the merged `FollowUpList` and its test were changed to match (in lower case). Fixed by putting the page on 5.3's "Follow-up completed" and restoring `FollowUpList` exactly (it no longer appears in `git diff main...`). When two places disagree, the merged, tested one is the reference.
 - **Known limitation:** the groups reflect the user's today at load time; a page left open past midnight is a day stale until reloaded.
 
 ### 5.3 decisions (21–27 Dec 2026)
@@ -206,6 +209,11 @@
   - **A parent page's tests need every child's injections.** Adding `FollowUpList` to the details page broke ten `JobApplicationDetailsTests` ("no registered service of type `IFollowUpApiClient`"): bUnit builds its own container, so the app's DI registration doesn't count. Register new clients in `ComponentTestContext`, and run the parent page's tests whenever a nested component gets a new `[Inject]` (5.3; defaults in D10).
   - **Find controls by their accessible name** (`WaitForElement("button[aria-label='Mark Call recruiter as complete']")`), and assert the state change through it (the label switches to "…as not complete"). The label includes the title, so the selector finds that row's control and no other; it survives restyling.
   - **A mirrored test checks the opposite of each assertion.** `…ShowsErrorAndStaysPending` first asserted only the snackbar, so it passed even if the failure path replaced the item. When copying a success test into a failure test, go through its assertions and write each one's opposite (5.3).
+  - **Prove a targeted removal with two items.** With one item, "it's gone" also passes if the page clears the whole list. Seed one to complete and one to keep, assert both are present first, then that only the right one went and the count dropped (`FollowUpsTests`, 5.4). `Received(1).GetOutstandingAsync` pins "removed locally, no refetch".
+  - **Every line in a `WaitForAssertion` lambda must assert.** `FindAll(...).FirstOrDefault(...)` with no `.Should()` can never fail, so the wait has nothing to retry on; and `"mud-typography…"` without a leading `.` is a tag selector that matches nothing (5.4). Match headings by text: `FindAll("h6").Select(h => h.TextContent.Trim()).Should().Contain("Overdue (2)")`; the failure message lists every heading found.
+  - **Builders: required for what tests vary, defaulted for what they don't.** `OutstandingFollowUpResponses.Create` first defaulted `title` and required the IDs; two items then shared "Email recruiter", both buttons had the same `aria-label`, and the selector matched two (5.4). A required `title` makes that impossible; IDs default to `Guid.NewGuid()`.
+  - **A test namespace can hide the component.** Inside `RolePath.Component.Tests.Components.Pages.FollowUps`, `FollowUps` resolves to the namespace, so render `RolePath.Web.Components.Pages.FollowUps.FollowUps` (as `CompaniesTests` does).
+  - **Take expected values from the decision, not the implementation.** The first success test asserted "Follow-up complete" because the page said so; it passed and encoded a slip against D4 (5.4 D7).
 
 ## 5. Workflow
 
@@ -234,5 +242,7 @@
   - **A calendar date is never converted with the clock.** `DueOn` (`DateOnly`) changes type only: `DateOnly.FromDateTime(picked)` going in, `ToDateTime(TimeOnly.MinValue)` coming out (no `DateTimeKind.Utc`, which labels a date as an instant and invites a later `ToLocalTime()` that moves the day). Instants (`ScheduledStartUtc`, `CompletedAtUtc`) go through `Clock.ToUtc` / `ToUserTime` / `ToUserDate`, never `ToLocalTime()` (the server's zone).
   - **`MudIconButton` has no `AriaLabel` parameter;** use the HTML attribute `aria-label` (unknown attributes pass through to the `<button>`, and MUD0002 accepts lower-case `aria-*`). `MudMenu` has the parameter.
   - **C# interpolation is `$"…{x}"`;** `${x}` inside the string is JavaScript's syntax and renders a literal `$`.
+- **Remove an item from an immutable response with record `with`:** `_followUps = _followUps with { Overdue = Without(_followUps.Overdue, id), … }`, filtering every group, since the page doesn't know which one holds the item (5.4).
+- **Reload a file the IDE says changed on disk,** rather than keeping the editor's copy: in 5.4 an edit made outside Rider was overwritten by an older buffer, without an error.
 - **Run your IDE's reformat before committing** (`if (` spacing came up three times in 3.1a).
 - **No trailing comma after the last entry** of collection, dictionary and object initialisers (style choice, 11 Dec 2026). Reviews don't flag it.
