@@ -242,6 +242,7 @@ Build order runs top to bottom; each step leaves the solution green. Estimates a
 - **Goal:** `DashboardSummaryResponse` (FR-08), `DashboardService`, `GET /dashboard/summary`, `IDashboardApiClient`, `Home.razor` as the dashboard: stat cards, status counts, next interviews, follow-up counts linking to `/follow-ups`, first-run prompt.
 - **Watch out:** Every query starts from `UserId == userId`; `CountAsync` and projections only; one `GroupBy` for statuses, zero-filled in memory; reuse `FollowUpDueRules`.
 - **Tests:** integration with seeded edge data (day 29/30 boundary, archived and terminal excluded, other user ignored); API isolation; bUnit empty state.
+- **Decided (31 Dec 2026, working notes 6.1 D1–D8):** "outstanding" follow-ups means what `/follow-ups` shows, counted in memory with `FollowUpDueRules.Classify` over projected due dates; in progress derived from the zero-filled status counts (one `GroupBy`, a list in enum order); interviews use instants (Scheduled, now to now + 14 days), with a separate count and next-five query; an account is empty when it has no companies; several small queries, both clocks read once. **Tests (about 7):** integration for the 30-day boundary, status counts and in progress, the interview window and count vs five, follow-up counts matching the outstanding groups, and another user ignored; API 200 and 401 row; bUnit first-run prompt.
 
 ### Milestone 7 — Finalisation (about 6 h)
 

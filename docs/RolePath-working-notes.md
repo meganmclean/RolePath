@@ -38,6 +38,18 @@
 - **5.4 complete** (PR #52): `/follow-ups` with Overdue, Due today and Upcoming, and inline complete. **Milestone 5 complete.**
 - **Next step:** 6.1 Dashboard (summary, endpoint and page).
 
+### 6.1 decisions (31 Dec 2026)
+
+- **D1 — "Outstanding" follow-ups means exactly what `/follow-ups` shows:** not completed, application not archived, due on or before today + 14 days (Overdue + Due today + Upcoming). The count links to that page, so the two must agree. Rejected: every incomplete follow-up regardless of due date (a count the linked page can't explain).
+- **D2 — Follow-up counts reuse `FollowUpDueRules.Classify` in memory.** The query projects only `DueOn` for the user's incomplete, non-archived follow-ups in the 14-day window; the service counts Overdue and the total by classifying those dates. `Classify` can't run in SQL, and copying its comparisons into the query would be a second copy of the rule (5.4 D1). The window is small.
+- **D3 — In progress is derived from the status counts in memory** (sum of the non-terminal statuses, via `ApplicationStatusTransitions.IsTerminal`). No extra query, `IsTerminal` reused as is (EF can't translate it in a `Where`), and it can't disagree with the breakdown beside it.
+- **D4 — Status counts are a list of (status, count) in enum order, zero-filled** from `Enum.GetValues<ApplicationStatus>()` after one `GroupBy` (archived excluded). `GROUP BY` returns only statuses that exist; a list keeps display order and avoids a JSON dictionary with enum keys.
+- **D5 — The interview window uses instants:** `Status == Scheduled`, `ScheduledStartUtc` from now (UTC, `TimeProvider`) up to now + 14 days, application not archived. Interviews are instants, follow-ups are calendar dates (5.3). The submitted-in-30-days window uses the user's today (`AppliedOn` from today − 29 to today, inclusive; archived excluded, terminal included, as FR-08 says).
+- **D6 — The interview count and the next five are separate queries:** `CountAsync` over the window, plus a projection ordered by start with `Take(5)`. The count must include interviews beyond the fifth.
+- **D7 — An account is empty when it has no companies** (`AnyAsync`, a `bool` in the response). The prompt is "Add your first company", and an application can't exist without one; a user with only archived applications isn't new.
+- **D8 — Several small queries, no transaction.** Each is a cheap `COUNT` or short projection; a figure off by one during a concurrent edit isn't noticeable. Both clocks are read once at the start of `GetSummaryAsync`, so the summary describes one moment.
+- **If the timebox runs short:** keep the summary and its integration tests complete; make the page plain (7.3 can polish it).
+
 ### 5.4 decisions (27–31 Dec 2026)
 
 - **D1 — The page shows the API's groups as they are.** `GET /follow-ups/outstanding` already classifies by the user's today (5.2 D4, D5), orders each group and excludes archived applications; the page doesn't filter, sort or compare dates (an optional "3 days overdue" is display only). Rejected: classifying in the Web (a second copy of `FollowUpDueRules` that could disagree with the dashboard).
