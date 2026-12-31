@@ -22,6 +22,4 @@ public partial class OutstandingFollowUpItem : ComponentBase
         Clock.Today.DayNumber - FollowUp.DueOn.DayNumber;
 
     private Task CompleteAsync() => OnComplete.InvokeAsync(FollowUp);
-
-
 }

@@ -21,13 +21,13 @@ public class FollowUpsTests
     {
         await using var context = new ComponentTestContext();
 
-        var toKeep = OutstandingFollowUpResponses.Create(
-            dueOn: new DateOnly(2026, 12, 23),
-            title: "Email recruiter");
-
         var toComplete = OutstandingFollowUpResponses.Create(
             dueOn: new DateOnly(2026, 12, 20),
             title: "Call recruiter");
+
+        var toKeep = OutstandingFollowUpResponses.Create(
+            dueOn: new DateOnly(2026, 12, 23),
+            title: "Email recruiter");
 
         var completed = FollowUpResponses.Create(
             id: toComplete.Id,
@@ -39,7 +39,7 @@ public class FollowUpsTests
 
         context.FollowUpApiClient.GetOutstandingAsync(Arg.Any<CancellationToken>())
             .Returns(new OutstandingFollowUpsResponse(
-                Overdue: [toKeep, toComplete],
+                Overdue: [toComplete, toKeep],
                 DueToday: [],
                 Upcoming: []));
 
