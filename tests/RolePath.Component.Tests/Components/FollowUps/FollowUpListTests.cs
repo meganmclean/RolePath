@@ -46,7 +46,7 @@ public class FollowUpListTests
         await toggle.ClickAsync();
 
         context.Services.GetRequiredService<ISnackbar>().ShownSnackbars.Should().ContainSingle(s =>
-            s.Message == "Follow-up completed" && s.Severity == Severity.Success);
+            s.Message == "follow-up complete" && s.Severity == Severity.Success);
 
         followUpList.WaitForAssertion(() =>
             followUpList.FindAll("button[aria-label='Mark Call recruiter as not complete']")
